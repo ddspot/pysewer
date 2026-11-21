@@ -8,6 +8,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import pytest
 import rasterio
 from pyproj import Transformer
@@ -538,7 +539,7 @@ def test_buildings_polygons_only(osm, tiles, tmp_path):
     b = inp.buildings
     assert len(b) == 2  # the Point (node 103) is dropped
     assert all(g.geom_type == "Polygon" for g in b.geometry)
-    assert list(b.columns) == ["osmid", "building", "geometry"]
+    assert list(b.columns) == ["osmid", "building", "levels", "height", "geometry"]
     assert b["osmid"].tolist() == ["101", "102"]  # last index level, as str
     assert b["building"].tolist() == ["yes", "house"]
     assert b.crs.to_epsg() == 32633
@@ -1893,3 +1894,10 @@ def test_glo90_network_error_is_fetch_error(monkeypatch, tmp_path):
     assert isinstance(ei.value, ConnectionError)
     assert "No Copernicus DEM tile" not in str(ei.value)
 
+
+def test_numbers_takes_the_first_number_or_none():
+    frame = pd.DataFrame(
+        {"v": ["3", "3;4", "12 m", "2,5", "", None, float("nan"), "low"]}
+    )
+    assert sources._numbers(frame, "v") == [3.0, 3.0, 12.0, 2.5, None, None, None, None]
+    assert sources._numbers(frame, "missing") == [None] * 8

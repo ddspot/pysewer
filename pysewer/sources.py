@@ -407,8 +407,23 @@ def _roads_cache_path(cache_dir: Path, bbox, highway) -> Path:
     return cache_dir / f"roads_{key}.gpkg"
 
 
+_NUMBER = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
+
+
+def _numbers(frame, column: str) -> list:
+    """First number in each value of ``column`` ("3;4" -> 3.0, "12 m" -> 12.0), else None."""
+    if column not in frame:
+        return [None] * len(frame)
+    out = []
+    for v in frame[column]:
+        m = _NUMBER.search(_join(v))
+        out.append(float(m.group().replace(",", ".")) if m else None)
+    return out
+
+
 def _buildings_cache_path(cache_dir: Path, bbox) -> Path:
-    return cache_dir / f"buildings_{_key(_round_bbox(bbox))}.gpkg"
+    # v2: levels and height columns (for the population estimate)
+    return cache_dir / f"buildings_{_key(_round_bbox(bbox), 'osm-buildings-v2')}.gpkg"
 
 
 def _fetch_roads(
@@ -480,6 +495,8 @@ def _fetch_buildings(bbox, cache_dir, offline, retries, retry_wait, overpass_url
         {
             "osmid": np.asarray(ids).astype(str),
             "building": [_join(v) for v in feats["building"]],
+            "levels": _numbers(feats, "building:levels"),
+            "height": _numbers(feats, "height"),
         },
         geometry=feats.geometry.values,
         crs=feats.crs,
@@ -733,7 +750,7 @@ def _overture_roads_path(cache_dir: Path, bbox, release: str, highway) -> Path:
 
 
 def _overture_buildings_path(cache_dir: Path, bbox, release: str) -> Path:
-    key = _key(_round_bbox(bbox), "overture-buildings-v1")
+    key = _key(_round_bbox(bbox), "overture-buildings-v2")
     return cache_dir / f"overture_buildings_{release}_{key}.gpkg"
 
 
@@ -752,7 +769,7 @@ def _resolve_overture_release(release, bbox, cache_dir, offline) -> str:
         return str(release)
     if not offline:
         return _overture_latest_release()
-    key = _key(_round_bbox(bbox), "overture-buildings-v1")
+    key = _key(_round_bbox(bbox), "overture-buildings-v2")
     prefix, suffix = "overture_buildings_", f"_{key}.gpkg"
 
     def _release_key(path: Path) -> tuple:
@@ -824,6 +841,7 @@ def _fetch_overture_buildings(bbox, cache_dir, offline, release):
             "id": raw["id"].astype(str).to_numpy() if "id" in raw else [""] * n,
             "building": [_join(v) for v in classes],
             "height": [None if _join(v) == "" else float(v) for v in height],
+            "levels": _numbers(raw, "num_floors"),
         },
         geometry=raw.geometry.values,
         crs=4326,
@@ -1516,6 +1534,7 @@ def fetch_inputs(
     fetched_at = datetime.fromtimestamp(oldest, timezone.utc)
     provenance = {
         "bbox_wgs84": list(bbox),
+        "cache_dir": str(cache),
         "fetched_at": fetched_at.isoformat(timespec="seconds"),
         **prov_dem,
         **extra,

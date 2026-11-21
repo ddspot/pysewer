@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `pysewer.population` gives each building a number of inhabitants.
+  Before, every fetched building counted as one dwelling with 2 people.
+  - It spreads the people of each GHS-POP E2025 grid cell (100 m, JRC
+    GHSL, CC BY 4.0) over the residential buildings in that cell. The
+    weight of a building is its footprint area times its floors. Each
+    cell keeps its count. People in cells without a residential
+    building are recorded as unassigned.
+  - Non-residential buildings (for example garages, warehouses and
+    schools) and footprints smaller than 25 m2 get no inhabitants.
+  - Floors come from `building:levels` (OSM), `num_floors` (Overture)
+    or the height divided by 3 m. The default is 1 floor.
+  - When no grid is available, the number of inhabitants is the floor
+    area divided by 35 m2 per person.
+  - A local population raster (for example WorldPop or Zensus) can
+    replace GHS-POP.
+- `pipeline.generate` has the options `population`,
+  `population_options`, `cache_dir` and `offline`. Fetched inputs use
+  `"ghsl"` by default. Local inputs keep the old behaviour. The engine
+  reads the result through `optimization.inhabitants_dwelling_attribute_name`
+  for this run only. The bundle provenance records the source, the grid
+  total and the assigned and unassigned people.
+- `pysewer run --population ghsl|floor_area|none|PATH`.
+- Fetched buildings keep `levels` and `height`. The cache file names
+  change, so buildings fetched before are fetched again.
 - `fetch_inputs` and `fetch_dem` use Copernicus GLO-90 (90 m) for a
   1 degree cell that has no GLO-30 tile. GLO-30 has no tiles for Armenia
   and Azerbaijan. The tool resamples the mixed tiles to the 30 m grid.

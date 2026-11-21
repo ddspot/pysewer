@@ -20,6 +20,7 @@ _LAZY_SUBMODULES = (
     "metrics",
     "compare",
     "sources",
+    "population",
     "pipeline",
     "cli",
     "plotting",
