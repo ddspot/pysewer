@@ -245,3 +245,64 @@ The open items above stay open. These items are new.
       4. If the difference is large, add SteinerPy as an optional backend
          (`pysewer[steiner]`).
       5. Share the Amman case when the stormwater repository is public.
+
+## Visualisation and the RustGIS plugin (2026-11-21)
+
+Status: engine work is paused (2026-11-20). The visualisation, data and
+CLI work is in MR !24 (`feat/viz-interchange`). The RustGIS plugin is at
+https://codebase.helmholtz.cloud/wasp/rustgis-pysewer. Development pauses
+here. The open items above stay open. These items are new.
+
+Release and CI:
+
+- [ ] Merge MR !24 when its pipeline passes.
+- [ ] Tag v0.5.0. Decide: PyPI release or git tag only. Then change the
+      plugin CI pin (`PYSEWER_PIN`) and the plugin `requirements.txt` from
+      the branch and the local path to the tag.
+- [ ] Regenerate the conda lockfiles with osmnx and overturemaps. The
+      conda CI job installs them with uv until then.
+- [ ] Remove `allow_failure` from `test-py312-wheels` after it passes
+      several times.
+- [ ] In rustgis-pysewer, allow `wasp/pysewer` in Settings > CI/CD > Job
+      token permissions, so that `plugin-compat` can start the plugin
+      pipeline.
+
+Population (added in 325448b):
+
+- [ ] Give non-residential buildings a load per class (for example
+      offices, schools). Today they get no inhabitants but keep their
+      house connections.
+- [ ] Set default floors per class (for example more floors for
+      `apartments` than for `house`). Overture often has no height, so
+      most buildings get 1 floor.
+- [ ] Count only the grid cells inside the area in `total_grid_population`.
+      Today edge cells count in full, so `unassigned_population` is too
+      high.
+- [ ] Let `pysewer fetch` get the population grid, so that `run --offline`
+      works after a fetch.
+- [ ] Use the Zensus 2022 grid for Germany, as urbanwaterblocks does. GHS-POP
+      has an error of approximately 41 % at block level in Leipzig.
+- [ ] Add a population choice and the GHS-POP attribution (CC BY 4.0) to
+      the plugin and to the HTML report.
+
+Plugin (rustgis-pysewer) and Milestone 2:
+
+- [ ] Find the cause of the RustGIS warning "1 value(s) adjusted ...
+      design".
+- [ ] Design-variant tool, compare tool, profile from the selected node,
+      export tool (GPKG, GeoJSON, GeoParquet). SWMM export is not in
+      scope; it belongs to pysewer-storm.
+- [ ] Test on Windows and Linux. Test the manual test guide on 3 regions
+      (a German town, a sub-Saharan city, an Andean town).
+- [ ] Add a size guard for `host.addLayer` (128 MiB).
+- [ ] Remove short clipped Overture road ends. Map the Overture `class`
+      field when a map layer has no `highway` field.
+- [ ] Decide: post the upstream RustGIS proposal (chart and image widget)
+      and the registry PR. Confirm that the registry accepts GPL plugins
+      and the licence of the plugin test data (OSM, ODbL).
+
+Engine question that the plugin makes visible:
+
+- [ ] min_cover / tmin: 71 of 111 pipes on the test data have a crown
+      cover below 0.25 m. Decide the design rule before the engine work
+      starts again.
