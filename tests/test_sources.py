@@ -63,20 +63,28 @@ def _write_tile(path, lat, lon, step=0.002):
 class FakeTiles:
     """Redirect Copernicus URLs to local tiles; other opens pass through."""
 
-    def __init__(self, monkeypatch, tmp_path, tiles):
+    def __init__(self, monkeypatch, tmp_path, tiles, tiles90=(), error90=None):
         self.opened = []
         self.files = {}
         for lat, lon in tiles:
             f = tmp_path / f"tile_{lat}_{lon}.tif"
             _write_tile(f, lat, lon)
             self.files[sources._tile_url(lat, lon)] = f
+        for lat, lon in tiles90:
+            f = tmp_path / f"tile90_{lat}_{lon}.tif"
+            _write_tile(f, lat, lon, step=0.01)
+            self.files[sources._tile_url(lat, lon, glo90=True)] = f
         real_open = rasterio.open
         outer = self
 
         def fake_open(fp, *args, **kwargs):
             fp_s = str(fp)
-            if fp_s.startswith("https://copernicus-dem-30m"):
+            if fp_s.startswith(
+                ("https://copernicus-dem-30m", "https://copernicus-dem-90m")
+            ):
                 outer.opened.append(fp_s)
+                if error90 and "copernicus-dem-90m" in fp_s:
+                    raise RasterioIOError(error90)
                 if fp_s not in outer.files:
                     raise RasterioIOError(f"HTTP response code: 404 for {fp_s}")
                 return real_open(outer.files[fp_s])
@@ -339,15 +347,17 @@ def test_missing_tiles_are_skipped(osm, monkeypatch, tmp_path):
     ft = FakeTiles(monkeypatch, tmp_path, [(51, 12), (51, 13)])
     FakeOSM(monkeypatch, box)
     inp = fetch_inputs(box, cache_dir=tmp_path / "c")
-    assert len(ft.opened) == 4  # all four tried, two answered 404
+    # all four 30 m cells tried; two answered 404 and then tried 90 m
+    assert len([u for u in ft.opened if "dem-30m" in u]) == 4
     assert Path(inp.dem).exists()
 
 
 def test_all_tiles_missing_raises_value_error(osm, monkeypatch, tmp_path):
     FakeTiles(monkeypatch, tmp_path, [])
     cache = tmp_path / "c"
-    with pytest.raises(FetchError, match="No Copernicus GLO-30 tile"):
+    with pytest.raises(FetchError, match="GLO-30 or GLO-90") as ei:
         fetch_inputs(LEIPZIG, cache_dir=cache)
+    assert "12.30000" in str(ei.value) and "dem_source=PATH" in str(ei.value)
     # no half-written DEM is left behind as the final file
     assert not list(cache.glob("dem_copernicus_*.tif"))
 
@@ -1809,3 +1819,77 @@ def test_fetch_dem_local_file_provenance(tmp_path):
     assert prov["source"] == "file" and prov["path"] == str(dem)
     assert path == dem and prov["cache_hit"] is False
     assert prov["fetched_at"] is None
+
+
+# ------------------------------------------------- GLO-90 fallback (mocked)
+def test_glo90_fallback_for_missing_glo30_cell(monkeypatch, tmp_path, caplog):
+    box = (44.500, 40.170, 44.520, 40.180)
+    ft = FakeTiles(monkeypatch, tmp_path, [], tiles90=[(40, 44)])
+    FakeOSM(monkeypatch, box)
+    with caplog.at_level("WARNING", logger="pysewer"):
+        inp = fetch_inputs(box, cache_dir=tmp_path / "c")
+    prov = inp.provenance["dem"] if hasattr(inp, "provenance") else None
+    assert any("dem-90m" in u for u in ft.opened)
+    assert any("GLO-30 has no tile for N40_E044" in r.message for r in caplog.records)
+    with rasterio.open(inp.dem) as ds:
+        data = ds.read(1)
+        assert (data == -9999.0).sum() == 0
+        assert ds.res == (30.0, 30.0)
+    if prov is not None:
+        assert prov["fallback_glo90_tiles"] == ["N40_E044"]
+        assert "90 m" in prov["resolution_note"]
+
+
+def test_glo90_fallback_provenance_survives_cache_hit(monkeypatch, tmp_path):
+    box = (44.500, 40.170, 44.520, 40.180)
+    FakeTiles(monkeypatch, tmp_path, [], tiles90=[(40, 44)])
+    cache = tmp_path / "c"
+    _, p1 = sources.fetch_dem(box, cache_dir=cache)
+    _, p2 = sources.fetch_dem(box, cache_dir=cache)
+    assert p1["fallback_glo90_tiles"] == ["N40_E044"]
+    assert not p1["cache_hit"] and p2["cache_hit"]
+    assert p2["fallback_glo90_tiles"] == ["N40_E044"]
+    assert "90 m" in p2["resolution_note"]
+
+
+def test_no_fallback_key_content_for_glo30_only(monkeypatch, tmp_path):
+    box = (12.30, 51.31, 12.31, 51.315)
+    FakeTiles(monkeypatch, tmp_path, [(51, 12)])
+    _, p = sources.fetch_dem(box, cache_dir=tmp_path / "c")
+    assert not p.get("fallback_glo90_tiles")
+    assert "resolution_note" not in p
+
+
+def test_mixed_glo30_glo90_mosaic_is_continuous(monkeypatch, tmp_path):
+    # cell lon 12 is GLO-30, cell lon 13 is GLO-90; the surface is planar
+    box = (12.9990, 51.5010, 13.0010, 51.5030)
+    FakeTiles(monkeypatch, tmp_path, [(51, 12)], tiles90=[(51, 13)])
+    path, prov = sources.fetch_dem(box, cache_dir=tmp_path / "c")
+    assert prov["fallback_glo90_tiles"] == ["N51_E013"]
+    with rasterio.open(path) as ds:
+        data = ds.read(1)
+        assert (data == -9999.0).sum() == 0
+        to_ll = Transformer.from_crs(ds.crs, 4326, always_xy=True)
+        for r, c in [(ds.height // 2, ds.width // 2), (ds.height // 2, 2)]:
+            lon, lat = to_ll.transform(*ds.xy(r, c))
+            assert data[r, c] == pytest.approx(float(_elev(lon, lat)), abs=0.5)
+
+
+def test_both_glo30_and_glo90_missing_error_has_bbox(monkeypatch, tmp_path):
+    FakeTiles(monkeypatch, tmp_path, [])
+    box = (44.500, 40.170, 44.520, 40.180)
+    with pytest.raises(FetchError) as ei:
+        sources.fetch_dem(box, cache_dir=tmp_path / "c")
+    msg = str(ei.value)
+    assert "44.50000" in msg and "40.18000" in msg
+    assert "open water" in msg and "dem_source=PATH" in msg
+    assert not isinstance(ei.value, ConnectionError)
+
+
+def test_glo90_network_error_is_fetch_error(monkeypatch, tmp_path):
+    FakeTiles(monkeypatch, tmp_path, [], error90="curl error: Could not resolve host")
+    with pytest.raises(FetchError, match="Could not reach the Copernicus") as ei:
+        sources.fetch_dem((44.5, 40.17, 44.52, 40.18), cache_dir=tmp_path / "c")
+    assert isinstance(ei.value, ConnectionError)
+    assert "No Copernicus DEM tile" not in str(ei.value)
+

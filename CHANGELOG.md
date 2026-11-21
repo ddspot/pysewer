@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `fetch_inputs` and `fetch_dem` use Copernicus GLO-90 (90 m) for a
+  1 degree cell that has no GLO-30 tile. GLO-30 has no tiles for Armenia
+  and Azerbaijan. The tool resamples the mixed tiles to the 30 m grid.
+  It logs a warning and records the GLO-90 cells in
+  `provenance["dem"]["fallback_glo90_tiles"]`. The HTML report names
+  them in the DEM note.
+  When neither tile exists, the error shows the bounding box. A network
+  failure raises `DemConnectionError` (a `FetchError`) instead of a
+  "no tile" message.
 - `fetch_inputs` can get roads and buildings from Overture Maps
   (`source="overture"`) as well as from OpenStreetMap. Overture data
   comes from GeoParquet files on S3, so it works on networks that block

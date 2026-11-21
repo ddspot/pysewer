@@ -362,6 +362,11 @@
       note.textContent =
         `Elevations come from ${known}; a 30 m DSM includes buildings and trees, ` +
         "so ground levels can be too high next to buildings and under tree cover.";
+      const gl90 = ((prov.inputs || {}).dem || {}).fallback_glo90_tiles || [];
+      if (gl90.length) {
+        note.textContent +=
+          ` GLO-30 has no tile for ${gl90.join(", ")}, so GLO-90 (90 m) is used there.`;
+      }
     } else if (!known || /^unknown/i.test(known)) {
       note.hidden = false;
       note.textContent =
