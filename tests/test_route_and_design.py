@@ -102,7 +102,7 @@ def test_returns_the_iteration_with_the_lowest_cost(example_designed):
 
 
 def test_station_cost_decreases_the_stations(example_designed):
-    # Regression test for the pump penalty problem (TODO.md, after 0.4.0):
+    # Regression test for the pump penalty problem (found after 0.4.0):
     # on a network with loops, rerouting around the stations must give
     # fewer stations than the plain routing.
     designed = example_designed
