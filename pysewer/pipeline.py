@@ -9,6 +9,7 @@ sink -> connection graph -> :func:`~pysewer.route_and_design` ->
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import dataclasses
 import logging
@@ -104,6 +105,106 @@ def _align_layer(layer, label: str, dem_crs, notes: list[str]):
     return layer
 
 
+_POPULATION_ATTRIBUTE = "population"
+
+
+def _population_plan(population, inputs: Inputs, config, overrides):
+    """Decide the population mode of a run: ``(mode, source, implicit, skip)``.
+
+    ``mode`` is ``"none"``, ``"ghsl"``, ``"floor_area"`` or ``"file"``. ``skip``
+    is a reason text if the user already chose a population attribute or a
+    number of people per building, else ``None``.
+    """
+    implicit = population is None
+    if implicit:
+        population = "ghsl" if (inputs.provenance or {}).get("bbox_wgs84") else "none"
+    source = None
+    if isinstance(population, str) and population.lower() in (
+        "none",
+        "ghsl",
+        "floor_area",
+    ):
+        mode = population.lower()
+    elif isinstance(population, (str, os.PathLike)):
+        mode, source = "file", population
+    else:
+        raise ValueError(
+            "population must be None, 'none', 'ghsl', 'floor_area' or a raster "
+            f"path, got {population!r}."
+        )
+    skip = None
+    if mode != "none":
+        if config.optimization.inhabitants_dwelling_attribute_name:
+            skip = (
+                "optimization.inhabitants_dwelling_attribute_name is already "
+                f"{config.optimization.inhabitants_dwelling_attribute_name!r}"
+            )
+        elif implicit and "inhabitants_dwelling" in (overrides or {}).get(
+            "optimization", {}
+        ):
+            skip = "optimization.inhabitants_dwelling was set explicitly"
+    return mode, source, implicit, skip
+
+
+def _apply_population(
+    buildings,
+    mode: str,
+    source,
+    implicit: bool,
+    inputs: Inputs,
+    cache_dir,
+    offline: bool,
+    options: Mapping | None,
+    progress: Progress | None,
+    notes: list[str],
+):
+    """Return ``(buildings, provenance)`` with the population column added."""
+    from .population import (
+        assign_population,
+        buildings_bbox_wgs84,
+        fetch_population_grid,
+    )
+
+    if isinstance(buildings, (str, os.PathLike)):
+        buildings = gpd.read_file(buildings)
+    if (
+        buildings.empty
+        or not buildings.geom_type.isin(["Polygon", "MultiPolygon"]).all()
+    ):
+        if implicit:
+            notes.append("population skipped: the buildings are not all polygons")
+            return buildings, {"mode": mode, "skipped": notes[-1]}
+        raise ValueError("Population needs building polygons (footprints).")
+    prov = dict(inputs.provenance or {})
+    grid, grid_prov, method = None, None, "floor_area"
+    if mode in ("ghsl", "file"):
+        bbox = prov.get("bbox_wgs84") or buildings_bbox_wgs84(buildings)
+        try:
+            grid, grid_prov = fetch_population_grid(
+                bbox,
+                cache_dir if cache_dir is not None else prov.get("cache_dir"),
+                "ghsl" if mode == "ghsl" else source,
+                offline,
+                progress=progress,
+            )
+            method = "grid"
+        except (OSError, ValueError) as exc:
+            # Expected failures: FetchError (a ValueError), connection and
+            # offline-cache errors (OSError), unreadable rasters (rasterio's
+            # RasterioIOError is an OSError). A TypeError is a bug: let it out.
+            if not implicit:
+                raise
+            notes.append(
+                f"population grid unavailable ({exc}); floor area is used instead"
+            )
+            logger.warning(notes[-1])
+    _report(progress, "load", 0.1, f"Assigning population ({method})")
+    out = assign_population(buildings, grid, method=method, **dict(options or {}))
+    summary = dict(out.attrs.get("population_provenance", {}))
+    summary.update(mode=mode, grid=grid_prov)
+    return out, summary
+
+
 class _HeartbeatHandler(logging.Handler):
     """Forward engine log records as progress calls, creeping towards ``end``."""
 
@@ -179,6 +280,10 @@ def generate(
     overrides: Mapping | None = None,
     name: str = "network",
     progress: Progress | None = None,
+    population: str | os.PathLike | None = None,
+    population_options: Mapping | None = None,
+    cache_dir: str | os.PathLike | None = None,
+    offline: bool = False,
 ) -> NetworkBundle:
     """
     Design a sewer network from DEM, roads and buildings.
@@ -208,6 +313,28 @@ def generate(
         (fraction between 0.55 and 0.9). The callback can cancel the run: an
         exception it raises aborts the run, propagates to the caller, and the
         config is restored.
+    population : {"ghsl", "floor_area", "none"}, path or None
+        How to give the buildings inhabitants (see :mod:`pysewer.population`).
+        ``"ghsl"`` spreads the GHS-POP grid over the residential buildings,
+        ``"floor_area"`` divides floor area by m2 per person, a raster path
+        uses that grid, ``"none"`` keeps the engine default (one value for
+        each building). ``None`` means ``"ghsl"`` if the inputs come from
+        :func:`pysewer.sources.fetch_inputs` (provenance has ``bbox_wgs84``)
+        and ``"none"`` otherwise. For this run only, the option sets
+        ``optimization.inhabitants_dwelling_attribute_name`` to
+        ``"population"``. It does nothing if the user already set that
+        attribute (or, with ``None``, ``optimization.inhabitants_dwelling``).
+        With ``None``, an unavailable grid falls back to ``"floor_area"``
+        with a note; an explicit grid that fails raises. The result goes to
+        ``provenance["extra"]["population"]`` of the bundle.
+    population_options : mapping, optional
+        Keyword arguments of :func:`pysewer.population.assign_population`
+        (``m2_per_person``, ``default_floors``, ``min_area_m2``, ...).
+    cache_dir : str or os.PathLike, optional
+        Cache folder of the population grid. Default: ``provenance["cache_dir"]``
+        of the inputs, else the folder of :mod:`pysewer.sources`.
+    offline : bool, default False
+        Read the population grid from the cache only.
 
     Returns
     -------
@@ -235,7 +362,8 @@ def generate(
         raise ValueError(f"The DEM file does not exist: {dem_path}")
 
     config = _effective_config(overrides)  # validate before any state change
-    with manager.use_config(config):
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(manager.use_config(config))
         _report(progress, "load", 0.0, "Loading DEM, roads and buildings")
         dem_crs = _dem_crs(dem_path)
         if dem_crs is None:
@@ -248,6 +376,39 @@ def generate(
         notes: list[str] = []
         roads = _align_layer(inputs.roads, "roads", dem_crs, notes)
         buildings = _align_layer(inputs.buildings, "buildings", dem_crs, notes)
+        pop_prov = None
+        mode, pop_source, implicit, skip = _population_plan(
+            population, inputs, config, overrides
+        )
+        if skip is not None:
+            notes.append(f"population skipped: {skip}")
+            pop_prov = {"mode": mode, "skipped": skip}
+        elif mode != "none":
+            buildings, pop_prov = _apply_population(
+                buildings,
+                mode,
+                pop_source,
+                implicit,
+                inputs,
+                cache_dir,
+                offline,
+                population_options,
+                progress,
+                notes,
+            )
+            if "population" in buildings.columns:
+                # this run only: the previous config returns with the stack
+                stack.enter_context(
+                    manager.use_config(
+                        _effective_config(
+                            {
+                                "optimization": {
+                                    "inhabitants_dwelling_attribute_name": _POPULATION_ATTRIBUTE
+                                }
+                            }
+                        )
+                    )
+                )
         md = ModelDomain(str(dem_path), roads, buildings)
         _report(progress, "load", 0.25, "Input data loaded")
 
@@ -282,6 +443,8 @@ def generate(
             ("buildings", inputs.buildings),
         ):
             prov[key] = {**_layer_source(layer), **(prov.get(key) or {})}
+        if pop_prov is not None:
+            prov["population"] = pop_prov
         if notes:
             prov["crs_notes"] = notes
         prov["run"] = {  # lands in provenance["extra"]["run"] of the bundle

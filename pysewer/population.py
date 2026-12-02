@@ -1,0 +1,734 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""
+Give each building a number of inhabitants.
+
+Fetched OSM or Overture buildings carry no population, so the engine assumes
+``optimization.inhabitants_dwelling`` people for each building. This module
+replaces that guess with a derived ``population`` column. The pipeline reads
+it through ``optimization.inhabitants_dwelling_attribute_name = "population"``
+(see :func:`pysewer.pipeline.generate`).
+
+Three methods exist, in this order of preference:
+
+* **Grid** (method "grid"): the people of each population grid cell are
+  spread over the residential buildings that touch the cell. The weight of a
+  building is its footprint area inside the cell times its number of floors.
+  The sum over the buildings of a cell equals the cell count.
+* **Building use**: only residential buildings get residents (see
+  :data:`NON_RESIDENTIAL_CLASSES`). Footprints below ``min_area_m2`` get none.
+* **Floor area** (method "floor_area", fallback): footprint area times floors,
+  divided by ``m2_per_person``. It needs no grid.
+
+The global grid is GHS-POP E2025 (R2023A, 100 m, Mollweide ESRI:54009) from
+the Joint Research Centre. In some countries a national census grid is more
+accurate; pass its raster path as ``source``. The adapter contract is the
+same as for the other optional inputs: optional, derived output only,
+CRS-explicit, deterministic and count-conserving.
+
+Heavy imports (rasterio, shapely, pyproj) happen inside the functions, so
+``import pysewer.population`` stays light.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import logging
+import math
+import os
+import shutil
+import tempfile
+import urllib.error
+import urllib.request
+import zipfile
+from collections.abc import Callable
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+
+from ._cache import cache_key as _key
+from ._cache import default_cache_dir as _default_cache_dir
+from .sources import FetchError, OfflineCacheMissError
+
+__all__ = [
+    "GHSL_ATTRIBUTION",
+    "GHSL_RELEASE",
+    "NON_RESIDENTIAL_CLASSES",
+    "PopulationConnectionError",
+    "assign_population",
+    "classify_building",
+    "fetch_population_grid",
+    "ghsl_tile_name",
+    "ghsl_tiles_for_bounds",
+]
+
+logger = logging.getLogger(__name__)
+Progress = Callable[[str, float, str], None]
+
+# --------------------------------------------------------------------------
+# GHS-POP tiling (verified against the headers of the real tiles R3_C19,
+# R14_C12, R5_C22 and R6_C22)
+# --------------------------------------------------------------------------
+
+GHSL_RELEASE = "GHS-POP E2025 R2023A (ESRI:54009, 100 m, V1-0)"
+GHSL_URL_TEMPLATE = (
+    "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/"
+    "GHS_POP_E2025_GLOBE_R2023A_54009_100/V1-0/tiles/"
+    "GHS_POP_E2025_GLOBE_R2023A_54009_100_V1_0_R{row}_C{col}.zip"
+)
+GHSL_ATTRIBUTION = (
+    "GHS-POP R2023A (E2025), Schiavina, Freire, Carioli, MacManus (2023), "
+    "European Commission, Joint Research Centre (JRC), CC BY 4.0, "
+    "https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php"
+)
+_MOLLWEIDE = "ESRI:54009"
+_TILE_M = 1_000_000.0  # tile size in metres
+_CELL_M = 100.0
+_ORIGIN_X = -18_041_000.0  # left edge of column 1
+_ORIGIN_Y = 9_000_000.0  # top edge of row 1
+_N_ROWS, _N_COLS = 18, 36
+_NODATA = -200.0
+_GRID_MARGIN_M = 300.0
+_DOWNLOAD_TIMEOUT_S = 120
+
+# --------------------------------------------------------------------------
+# Building use
+# --------------------------------------------------------------------------
+
+#: Building classes (OSM ``building=*`` values and Overture ``class`` values,
+#: lower case) that get no residents. Every other class counts as residential:
+#: ``residential``, ``house``, ``apartments``, ``detached``, ``terrace``,
+#: ``semidetached_house``, ``dormitory``, ``yes`` and the empty class (a tagged
+#: building of unknown use). This is the only place where the classes live.
+#: An optional load per class (for example offices or schools) is a follow-up.
+NON_RESIDENTIAL_CLASSES: frozenset[str] = frozenset(
+    {
+        # industry and storage
+        "industrial", "warehouse", "factory", "manufacture", "storage_tank",
+        "silo", "service", "transformer_tower", "military", "hangar",
+        # vehicles
+        "garage", "garages", "carport", "parking", "bunker",
+        # farm and small outbuildings
+        "shed", "barn", "stable", "cowshed", "farm_auxiliary", "greenhouse",
+        "agricultural", "sty", "livestock", "outbuilding", "hut", "roof",
+        "kiosk", "toilets", "container", "allotment_house",
+        # commerce
+        "commercial", "retail", "supermarket", "office", "hotel",
+        # public and civic
+        "school", "kindergarten", "university", "college", "hospital",
+        "church", "chapel", "cathedral", "mosque", "synagogue", "temple",
+        "religious", "shrine", "civic", "government", "public", "fire_station",
+        "train_station", "transportation", "stadium", "sports_hall",
+        "sports_centre", "grandstand", "museum", "pavilion", "entertainment",
+        "education", "medical", "construction", "ruins", "collapsed", "tower",
+    }
+)  # fmt: skip
+
+
+def classify_building(value) -> bool:
+    """
+    Tell if a building class is residential.
+
+    Parameters
+    ----------
+    value : str or None
+        An OSM ``building`` value or an Overture ``class``. Several values
+        joined by ``;`` or ``,`` are residential if any one is.
+
+    Returns
+    -------
+    bool
+        False for a class in :data:`NON_RESIDENTIAL_CLASSES`, else True.
+    """
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return True
+    parts = [p.strip().lower() for p in str(value).replace(",", ";").split(";")]
+    parts = [p for p in parts if p]
+    if not parts:
+        return True
+    return any(p not in NON_RESIDENTIAL_CLASSES for p in parts)
+
+
+# --------------------------------------------------------------------------
+# Tile maths
+# --------------------------------------------------------------------------
+
+
+def ghsl_tile_name(row: int, col: int) -> str:
+    """File stem of the GHS-POP E2025 tile ``(row, col)`` (rows 1-18, columns 1-36)."""
+    return f"GHS_POP_E2025_GLOBE_R2023A_54009_100_V1_0_R{row}_C{col}"
+
+
+def ghsl_tiles_for_bounds(bounds_mollweide) -> list[tuple[int, int]]:
+    """
+    List the ``(row, col)`` of the tiles that cover Mollweide bounds.
+
+    Tiles are 1000 km squares. Row 1 starts at northing 9 000 000 m and goes
+    south; column 1 starts at easting -18 041 000 m and goes east.
+
+    Parameters
+    ----------
+    bounds_mollweide : tuple of float
+        ``(xmin, ymin, xmax, ymax)`` in ESRI:54009 metres.
+
+    Raises
+    ------
+    ValueError
+        If the bounds are outside the tile grid.
+    """
+    xmin, ymin, xmax, ymax = bounds_mollweide
+    eps = 1e-6
+    c0 = math.floor((xmin - _ORIGIN_X) / _TILE_M) + 1
+    c1 = math.floor((xmax - _ORIGIN_X - eps) / _TILE_M) + 1
+    r0 = math.floor((_ORIGIN_Y - ymax) / _TILE_M) + 1
+    r1 = math.floor((_ORIGIN_Y - ymin - eps) / _TILE_M) + 1
+    if c0 < 1 or c1 > _N_COLS or r0 < 1 or r1 > _N_ROWS:
+        raise ValueError(f"Bounds outside the GHS-POP tile grid: {bounds_mollweide}")
+    return [(r, c) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1)]
+
+
+# --------------------------------------------------------------------------
+# Fetch
+# --------------------------------------------------------------------------
+
+
+class PopulationConnectionError(FetchError, ConnectionError):
+    """The population server could not be reached (a network failure)."""
+
+
+def _download(url: str, dest: Path) -> None:
+    """Stream ``url`` to ``dest``. A 404 raises ``urllib.error.HTTPError``."""
+    req = urllib.request.Request(url, headers={"User-Agent": "pysewer (GHS-POP fetch)"})
+    with (
+        urllib.request.urlopen(req, timeout=_DOWNLOAD_TIMEOUT_S) as resp,
+        open(dest, "wb") as out,
+    ):
+        shutil.copyfileobj(resp, out, length=1 << 20)
+
+
+def _clip_cache_path(cache_dir: Path, bbox) -> Path:
+    return (
+        cache_dir
+        / f"population_ghsl_{_key('ghsl', GHSL_RELEASE, [round(v, 5) for v in bbox])}.tif"
+    )
+
+
+def _read_tile_window(zip_path: Path, target, out) -> None:
+    """Copy the part of a tile that overlaps ``target`` into the mosaic ``out``."""
+    import rasterio
+    from rasterio.windows import Window
+
+    x0, y0, nx, ny = target  # left, top, columns, rows of the mosaic
+    with zipfile.ZipFile(zip_path) as zf:
+        names = [n for n in zf.namelist() if n.lower().endswith(".tif")]
+    if not names:
+        raise FetchError(f"The GHS-POP archive has no GeoTIFF: {zip_path.name}")
+    with rasterio.open(f"/vsizip/{zip_path}/{names[0]}") as src:
+        left, top = src.bounds.left, src.bounds.top
+        # overlap in pixel indices (the 100 m grids are aligned)
+        c_lo = max(round((x0 - left) / _CELL_M), 0)
+        c_hi = min(round((x0 + nx * _CELL_M - left) / _CELL_M), src.width)
+        r_lo = max(round((top - y0) / _CELL_M), 0)
+        r_hi = min(round((top - (y0 - ny * _CELL_M)) / _CELL_M), src.height)
+        if c_hi <= c_lo or r_hi <= r_lo:
+            return
+        window = Window(c_lo, r_lo, c_hi - c_lo, r_hi - r_lo)
+        block = src.read(1, window=window).astype("float32")
+    oc = round((left + c_lo * _CELL_M - x0) / _CELL_M)
+    orow = round((y0 - (top - r_lo * _CELL_M)) / _CELL_M)
+    out[orow : orow + block.shape[0], oc : oc + block.shape[1]] = block
+
+
+def _mark_tile_nodata(mosaic, origin, row: int, col: int) -> None:
+    """Set the area of tile ``(row, col)`` in the mosaic to no data."""
+    x0, y0 = origin
+    tile_left = _ORIGIN_X + (col - 1) * _TILE_M
+    tile_top = _ORIGIN_Y - (row - 1) * _TILE_M
+    c_lo = max(round((tile_left - x0) / _CELL_M), 0)
+    c_hi = min(round((tile_left + _TILE_M - x0) / _CELL_M), mosaic.shape[1])
+    r_lo = max(round((y0 - tile_top) / _CELL_M), 0)
+    r_hi = min(round((y0 - (tile_top - _TILE_M)) / _CELL_M), mosaic.shape[0])
+    if c_hi > c_lo and r_hi > r_lo:
+        mosaic[r_lo:r_hi, c_lo:c_hi] = _NODATA
+
+
+def _fetch_ghsl(
+    bbox, cache_dir: Path, offline, download, progress
+) -> tuple[Path, dict]:
+    from pyproj import Transformer
+    from rasterio.transform import from_origin
+
+    path = _clip_cache_path(cache_dir, bbox)
+    prov = {
+        "source": "GHS-POP",
+        "release": GHSL_RELEASE,
+        "resolution_m": _CELL_M,
+        "crs": _MOLLWEIDE,
+        "url": "https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php",
+        "license": "CC BY 4.0",
+        "attribution": GHSL_ATTRIBUTION,
+        "bbox_wgs84": [round(v, 5) for v in bbox],
+        "path": str(path),
+    }
+    if path.exists():
+        return path, {**prov, "cache_hit": True}
+    if offline:
+        raise OfflineCacheMissError(
+            f"offline=True and the population grid for {list(bbox)} is not cached "
+            f"({path})."
+        )
+    w, s, e, n = bbox
+    xmin, ymin, xmax, ymax = Transformer.from_crs(
+        4326, _MOLLWEIDE, always_xy=True
+    ).transform_bounds(w, s, e, n, densify_pts=21)
+    xmin, ymin, xmax, ymax = (
+        xmin - _GRID_MARGIN_M,
+        ymin - _GRID_MARGIN_M,
+        xmax + _GRID_MARGIN_M,
+        ymax + _GRID_MARGIN_M,
+    )
+    try:
+        tiles = ghsl_tiles_for_bounds((xmin, ymin, xmax, ymax))
+    except ValueError as exc:
+        raise FetchError(f"No GHS-POP tile covers this area: {exc}") from exc
+    # snap the mosaic outwards to the 100 m grid
+    gx0 = _ORIGIN_X + math.floor((xmin - _ORIGIN_X) / _CELL_M) * _CELL_M
+    gy0 = _ORIGIN_Y - math.floor((_ORIGIN_Y - ymax) / _CELL_M) * _CELL_M  # top
+    nx = math.ceil((xmax - gx0) / _CELL_M)
+    ny = math.ceil((gy0 - ymin) / _CELL_M)
+    mosaic = np.zeros((ny, nx), dtype="float32")
+    download = download or _download
+    missing: list[str] = []
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    for i, (row, col) in enumerate(tiles):
+        name = ghsl_tile_name(row, col)
+        if progress is not None:
+            progress(
+                "fetch:population",
+                i / len(tiles),
+                f"Downloading GHS-POP tile R{row}_C{col}",
+            )
+        tmp = Path(tempfile.mkdtemp(prefix="ghsl_", dir=cache_dir))
+        try:
+            zip_path = tmp / f"{name}.zip"
+            try:
+                download(GHSL_URL_TEMPLATE.format(row=row, col=col), zip_path)
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:
+                    # A 404 is no proof of open sea: it can be a wrong URL, a
+                    # renamed release or a transient error. Mark it as no data.
+                    logger.warning("No GHS-POP tile %s on the server (404)", name)
+                    missing.append(name)
+                    _mark_tile_nodata(mosaic, (gx0, gy0), row, col)
+                    continue
+                raise PopulationConnectionError(
+                    f"The GHS-POP server answered {exc.code} for tile {name}."
+                ) from exc
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                raise PopulationConnectionError(
+                    f"Could not reach the GHS-POP server (check the internet "
+                    f"connection): {exc}"
+                ) from exc
+            _read_tile_window(zip_path, (gx0, gy0, nx, ny), mosaic)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if len(missing) == len(tiles):
+        raise FetchError(
+            f"No GHS-POP tile found for {[round(v, 5) for v in bbox]} "
+            "(W,S,E,N; EPSG:4326). The GHS-POP server or release may have "
+            f"changed: {GHSL_URL_TEMPLATE.format(row=tiles[0][0], col=tiles[0][1])}"
+        )
+    if missing:
+        # An incomplete clip must never become a clean cache hit.
+        path = path.with_name(path.stem + ".partial.tif")
+        logger.warning(
+            "GHS-POP tiles missing (%s): their area is no data and is not cached.",
+            ", ".join(missing),
+        )
+    # write atomically
+    import rasterio
+
+    tmp_tif = path.with_name(path.name + f".{os.getpid()}.tmp")
+    try:
+        with rasterio.open(
+            tmp_tif,
+            "w",
+            driver="GTiff",
+            height=ny,
+            width=nx,
+            count=1,
+            dtype="float32",
+            crs=_MOLLWEIDE,
+            transform=from_origin(gx0, gy0, _CELL_M, _CELL_M),
+            nodata=_NODATA,
+            compress="deflate",
+        ) as ds:
+            ds.write(mosaic, 1)
+        os.replace(tmp_tif, path)
+    finally:
+        with contextlib.suppress(OSError):
+            tmp_tif.unlink()
+    return path, {
+        **prov,
+        "cache_hit": False,
+        "tiles": [ghsl_tile_name(r, c) for r, c in tiles],
+        "tiles_missing": missing,
+        "missing_tiles": missing,
+        "path": str(path),
+    }
+
+
+def fetch_population_grid(
+    bbox_wgs84,
+    cache_dir: str | os.PathLike | None = None,
+    source: str | os.PathLike = "ghsl",
+    offline: bool = False,
+    *,
+    download: Callable[[str, Path], None] | None = None,
+    progress: Progress | None = None,
+) -> tuple[Path, dict]:
+    """
+    Get a population grid for a bounding box.
+
+    Parameters
+    ----------
+    bbox_wgs84 : tuple of float
+        ``(west, south, east, north)`` in degrees (EPSG:4326).
+    cache_dir : str or os.PathLike, optional
+        Cache folder. Default: the folder of :func:`pysewer.sources.fetch_inputs`.
+    source : "ghsl" or path, default "ghsl"
+        ``"ghsl"`` reads the GHS-POP E2025 R2023A 100 m tiles from the JRC
+        server and caches a clip of the box plus 300 m as a small GeoTIFF.
+        Any other value is the path of a local raster in any CRS (for example
+        WorldPop or a census grid). It is used as is.
+    offline : bool, default False
+        Use the cache only; raise :class:`~pysewer.sources.OfflineCacheMissError`
+        if the clip is missing.
+    download : callable, optional
+        ``download(url, dest_path)``; default streams with ``urllib``. For tests.
+    progress : callable, optional
+        ``progress(stage, fraction, message)`` with stage ``fetch:population``.
+
+    Returns
+    -------
+    path : pathlib.Path
+        The raster file. Cell values are people per cell; negative values and
+        ``nodata`` are no data.
+    provenance : dict
+        Source, release, licence, attribution, tiles, ``cache_hit``. If some
+        tiles are missing on the server (404), ``missing_tiles`` lists them,
+        their area is no data, and the clip is not cached.
+
+    Raises
+    ------
+    FetchError
+        No tile covers the area, or the server has none of the needed tiles.
+    PopulationConnectionError
+        The server is unreachable (also a ``ConnectionError``).
+    OfflineCacheMissError
+        ``offline=True`` and the clip is not cached.
+    ValueError
+        Invalid box or a ``source`` that is neither ``"ghsl"`` nor a file.
+    """
+    try:
+        w, s, e, n = (float(v) for v in bbox_wgs84)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "bbox_wgs84 must be four numbers (west, south, east, north)."
+        ) from exc
+    if not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
+        raise ValueError(f"Invalid bbox_wgs84: {bbox_wgs84}")
+    if isinstance(source, str) and source.lower() == "ghsl":
+        cache = Path(cache_dir) if cache_dir is not None else _default_cache_dir()
+        return _fetch_ghsl((w, s, e, n), cache, offline, download, progress)
+    path = Path(source)
+    if not path.is_file():
+        raise ValueError(
+            f"The population source must be 'ghsl' or the path of a raster file, got {source!r}."
+        )
+    return path, {
+        "source": "file",
+        "path": str(path),
+        "bbox_wgs84": [w, s, e, n],
+        "cache_hit": False,
+    }
+
+
+# --------------------------------------------------------------------------
+# Assign population
+# --------------------------------------------------------------------------
+
+
+def buildings_bbox_wgs84(
+    buildings: gpd.GeoDataFrame,
+) -> tuple[float, float, float, float]:
+    """Bounds of ``buildings`` as ``(west, south, east, north)`` in EPSG:4326."""
+    if buildings.crs is None:
+        raise ValueError("The buildings have no CRS.")
+    w, s, e, n = buildings.to_crs(4326).total_bounds
+    return float(w), float(s), float(e), float(n)
+
+
+def _first_numeric(buildings: gpd.GeoDataFrame, names: tuple[str, ...]) -> np.ndarray:
+    """Return the first numeric column of ``names`` that has a value, per row."""
+    import pandas as pd
+
+    out = np.full(len(buildings), np.nan)
+    lower = {str(c).lower(): c for c in buildings.columns}
+    for name in names:
+        col = lower.get(name)
+        if col is None:
+            continue
+        # OSM levels can be "3", "3;4" or "2.5": keep the leading number
+        vals = pd.to_numeric(
+            buildings[col].astype(str).str.extract(r"^\s*(-?\d+(?:\.\d+)?)")[0],
+            errors="coerce",
+        ).to_numpy(dtype=float)
+        fill = np.isnan(out) & np.isfinite(vals)
+        out[fill] = vals[fill]
+    return out
+
+
+def _floors(buildings, default_floors: float, floor_height: float) -> np.ndarray:
+    levels = _first_numeric(buildings, ("levels", "num_floors", "building:levels"))
+    height = _first_numeric(buildings, ("height", "building:height"))
+    with np.errstate(invalid="ignore"):
+        from_height = np.round(height / floor_height)
+    floors = np.where(np.isfinite(levels), levels, from_height)
+    floors = np.where(np.isfinite(floors), floors, default_floors)
+    return np.maximum(floors, 1.0)
+
+
+def _read_grid(grid, bounds, bcrs):
+    """Return ``(values, transform, crs)`` of the part of ``grid`` near ``bounds``."""
+    import rasterio
+    from pyproj import CRS
+    from rasterio.warp import transform_bounds
+    from rasterio.windows import Window, from_bounds
+
+    if isinstance(grid, tuple):
+        data, transform, crs = grid
+        return (
+            np.asarray(data, dtype="float64"),
+            transform,
+            CRS.from_user_input(crs),
+            None,
+        )
+    with rasterio.open(grid) as src:
+        if src.crs is None:
+            raise ValueError(f"The population raster has no CRS: {grid}")
+        b = transform_bounds(bcrs, src.crs, *bounds, densify_pts=21)
+        win = from_bounds(*b, transform=src.transform)
+        c0 = max(math.floor(win.col_off) - 1, 0)
+        r0 = max(math.floor(win.row_off) - 1, 0)
+        c1 = min(math.ceil(win.col_off + win.width) + 1, src.width)
+        r1 = min(math.ceil(win.row_off + win.height) + 1, src.height)
+        if c1 <= c0 or r1 <= r0:  # the grid does not reach the buildings
+            return np.empty((0, 0)), src.transform, src.crs, src.nodata
+        win = Window(c0, r0, c1 - c0, r1 - r0)
+        data = src.read(1, window=win).astype("float64")
+        return data, src.window_transform(win), src.crs, src.nodata
+
+
+def _cell_polygons(data, transform, grid_crs, target_crs, nodata):
+    """Polygons (in ``target_crs``) of the valid cells; returns ``(polys, values)``."""
+    import shapely
+    from pyproj import CRS, Transformer
+
+    valid = np.isfinite(data) & (data >= 0)
+    if nodata is not None and not math.isnan(nodata):
+        valid &= data != nodata
+    rows, cols = np.nonzero(valid)
+    if rows.size == 0:
+        return np.empty(0, dtype=object), np.empty(0)
+    corners = []
+    for dc, dr in ((0, 0), (1, 0), (1, 1), (0, 1)):
+        c = cols + dc
+        r = rows + dr
+        x = transform.a * c + transform.b * r + transform.c
+        y = transform.d * c + transform.e * r + transform.f
+        corners.append((x, y))
+    if not CRS.from_user_input(grid_crs).equals(CRS.from_user_input(target_crs)):
+        tr = Transformer.from_crs(grid_crs, target_crs, always_xy=True)
+        corners = [tr.transform(x, y) for x, y in corners]
+    coords = np.stack([np.stack(p, axis=-1) for p in corners], axis=1)  # (n, 4, 2)
+    return shapely.polygons(coords), data[rows, cols]
+
+
+def assign_population(
+    buildings: gpd.GeoDataFrame,
+    grid=None,
+    *,
+    method: str = "auto",
+    residential_filter: bool = True,
+    m2_per_person: float = 35.0,
+    default_floors: float = 1.0,
+    floor_height: float = 3.0,
+    min_area_m2: float = 25.0,
+) -> gpd.GeoDataFrame:
+    """
+    Add ``population`` and ``population_method`` to building footprints.
+
+    Parameters
+    ----------
+    buildings : geopandas.GeoDataFrame
+        Polygon footprints in a projected CRS (metres). The column ``building``
+        (OSM tag or Overture class) sets the use. Floors come from the first
+        numeric of ``levels``, ``num_floors``, ``building:levels``; else
+        ``round(height / floor_height)``; else ``default_floors``. Multi-part
+        footprints are split into one row per part, so that each point of the
+        engine gets its own share.
+    grid : path, (array, transform, crs) or None
+        Population raster (people per cell, any CRS). ``None`` means no grid.
+    method : {"auto", "grid", "floor_area"}, default "auto"
+        ``"auto"`` uses the grid if one is given, else floor area. With
+        ``"grid"``, a residential building that no valid cell covers gets 0
+        (method ``"grid_uncovered"``). In ``"auto"`` such a building uses floor
+        area.
+    residential_filter : bool, default True
+        Give 0 to non-residential classes and to footprints under
+        ``min_area_m2``. False treats every building as residential.
+    m2_per_person : float, default 35.0
+        Floor area per person for the floor-area method.
+    default_floors, floor_height : float
+        Floors without data and the storey height used to derive floors from
+        a height (m).
+    min_area_m2 : float, default 25.0
+        Footprints below this area get 0 residents.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        A copy in the CRS of ``buildings`` with ``population`` (float) and
+        ``population_method`` (``grid``, ``floor_area``, ``grid_uncovered``,
+        ``non_residential``, ``too_small``). The summary is in
+        ``result.attrs["population_provenance"]`` (grid total, assigned,
+        unassigned, counts).
+
+    Notes
+    -----
+    Cell counts are conserved: the people of a cell go to the residential
+    buildings that touch it, split by (footprint area in the cell) x floors.
+    People of a cell without a residential building are not dropped silently;
+    they appear as ``unassigned_population``. ``total_grid_population`` sums
+    the cells that touch the bounding box of the buildings, so a cell at the
+    edge counts fully although part of it lies outside the area.
+    """
+    if method not in ("auto", "grid", "floor_area"):
+        raise ValueError(
+            f"method must be 'auto', 'grid' or 'floor_area', got {method!r}."
+        )
+    if buildings.crs is None or not buildings.crs.is_projected:
+        raise ValueError(
+            "assign_population needs buildings in a projected CRS (metres); "
+            f"got {None if buildings.crs is None else buildings.crs.to_string()}."
+        )
+    if m2_per_person <= 0 or floor_height <= 0:
+        raise ValueError("m2_per_person and floor_height must be positive.")
+    if method == "grid" and grid is None:
+        raise ValueError("method='grid' needs a grid.")
+    use_grid = grid is not None and method in ("auto", "grid")
+
+    gdf = buildings
+    if gdf.geom_type.isin(["MultiPolygon"]).any():
+        gdf = gdf.explode(index_parts=False)
+    gdf = gdf.reset_index(drop=True).copy()
+    n = len(gdf)
+    area = gdf.geometry.area.to_numpy()
+    floors = _floors(gdf, default_floors, floor_height)
+    if residential_filter:
+        res = (
+            np.array([classify_building(v) for v in gdf["building"]])
+            if "building" in gdf
+            else np.ones(n, bool)
+        )
+        big = area >= min_area_m2
+    else:
+        res = np.ones(n, bool)
+        big = np.ones(n, bool)
+    eligible = res & big
+
+    pop = np.zeros(n)
+    how = np.full(n, "", dtype=object)
+    how[~res] = "non_residential"
+    how[res & ~big] = "too_small"
+
+    summary: dict = {
+        "method": "grid" if use_grid else "floor_area",
+        "m2_per_person": m2_per_person,
+        "default_floors": default_floors,
+        "floor_height": floor_height,
+        "min_area_m2": min_area_m2,
+        "residential_filter": residential_filter,
+    }
+    covered = np.zeros(n, bool)
+    if use_grid and eligible.any() and n:
+        import shapely
+        from shapely import STRtree
+
+        data, transform, gcrs, nodata = _read_grid(
+            grid, tuple(gdf.total_bounds), gdf.crs
+        )
+        polys, vals = _cell_polygons(data, transform, gcrs, gdf.crs, nodata)
+        geoms = gdf.geometry.values
+        # the building index only has eligible buildings
+        idx = np.nonzero(eligible)[0]
+        elig_geoms = shapely.make_valid(np.asarray(geoms[idx], dtype=object))
+        tree = STRtree(elig_geoms)
+        ci, bi = (
+            tree.query(polys, predicate="intersects")
+            if len(polys)
+            else (np.empty(0, int), np.empty(0, int))
+        )
+        inter = (
+            shapely.area(shapely.intersection(polys[ci], elig_geoms[bi]))
+            if len(ci)
+            else np.empty(0)
+        )
+        weight = inter * floors[idx][bi]
+        cell_w = np.bincount(ci, weights=weight, minlength=len(polys))
+        share = np.divide(
+            weight, cell_w[ci], out=np.zeros_like(weight), where=cell_w[ci] > 0
+        )
+        np.add.at(pop, idx[bi], vals[ci] * share)
+        touched = np.zeros(n, bool)
+        touched[idx[bi[inter > 0]]] = True
+        covered = touched
+        # people in the cells that touch the bounding box of all buildings
+        xmin, ymin, xmax, ymax = gdf.total_bounds
+        rect = shapely.box(xmin, ymin, xmax, ymax)
+        in_rect = shapely.intersects(polys, rect) if len(polys) else np.empty(0, bool)
+        total_grid = float(vals[in_rect].sum()) if len(polys) else 0.0
+        assigned_grid = float(pop[idx].sum())
+        how[idx[touched[idx]]] = "grid"
+        summary.update(
+            total_grid_population=total_grid,
+            unassigned_population=max(total_grid - assigned_grid, 0.0),
+            n_cells=int(in_rect.sum()) if len(polys) else 0,
+        )
+        rest = eligible & ~covered
+        if method == "grid":
+            how[rest] = "grid_uncovered"
+        else:
+            pop[rest] = area[rest] * floors[rest] / m2_per_person
+            how[rest] = "floor_area"
+    elif eligible.any():
+        pop[eligible] = area[eligible] * floors[eligible] / m2_per_person
+        how[eligible] = "floor_area"
+    out = gdf
+    out["population"] = pop.astype(float)
+    out["population_method"] = how
+    summary.update(
+        assigned_population=float(pop.sum()),
+        n_buildings=int(n),
+        n_residential=int(eligible.sum()),
+        n_non_residential=int((~res).sum()),
+        n_too_small=int((res & ~big).sum()),
+        n_by_method={
+            k: int(v) for k, v in zip(*np.unique(how, return_counts=True), strict=True)
+        },
+    )
+    summary.setdefault("total_grid_population", None)
+    summary.setdefault("unassigned_population", None)
+    out.attrs["population_provenance"] = summary
+    return out

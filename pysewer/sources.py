@@ -32,13 +32,11 @@ Data notes
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
 import logging
 import math
 import os
 import re
-import sys
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -47,11 +45,14 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 
+from ._cache import cache_key as _key
+from ._cache import default_cache_dir as _default_cache_dir
 from .pipeline import Inputs
 
 __all__ = [
     "COPERNICUS_ATTRIBUTION",
     "COPERNICUS_DERIVED_ATTRIBUTION",
+    "COPERNICUS_GLO90_URL_TEMPLATE",
     "COPERNICUS_URL_TEMPLATE",
     "DEFAULT_HIGHWAY",
     "DEM_SOURCES",
@@ -59,6 +60,7 @@ __all__ = [
     "OVERTURE_ATTRIBUTION",
     "SOURCES",
     "AreaTooLargeError",
+    "DemConnectionError",
     "FetchError",
     "OfflineCacheMissError",
     "fetch_dem",
@@ -72,6 +74,10 @@ Progress = Callable[[str, float, str], None]
 
 class FetchError(ValueError):
     """Input data could not be fetched or is unusable (for example empty)."""
+
+
+class DemConnectionError(FetchError, ConnectionError):
+    """The DEM server could not be reached (a network failure, not a 404)."""
 
 
 class AreaTooLargeError(FetchError):
@@ -105,6 +111,12 @@ COPERNICUS_URL_TEMPLATE = (
     "https://copernicus-dem-30m.s3.amazonaws.com/"
     "Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/"
     "Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif"
+)
+#: GLO-90 (90 m) covers Armenia and Azerbaijan, which GLO-30 does not.
+COPERNICUS_GLO90_URL_TEMPLATE = (
+    "https://copernicus-dem-90m.s3.amazonaws.com/"
+    "Copernicus_DSM_COG_30_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/"
+    "Copernicus_DSM_COG_30_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif"
 )
 COPERNICUS_ATTRIBUTION = (
     "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 "
@@ -157,14 +169,6 @@ _NETWORK_MARKERS = (
 )
 
 
-def _default_cache_dir() -> Path:
-    if sys.platform == "win32":
-        base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
-        return Path(base) / "pysewer" / "sources"
-    base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
-    return Path(base) / "pysewer" / "sources"
-
-
 def _report(progress: Progress | None, stage: str, fraction: float, msg: str) -> None:
     logger.info("[%s] %s", stage, msg)
     if progress is not None:
@@ -203,11 +207,6 @@ def _validate_bbox(bbox, max_area_km2: float) -> tuple[float, float, float, floa
 
 def _round_bbox(bbox) -> list[float]:
     return [round(v, 5) for v in bbox]
-
-
-def _key(*parts) -> str:
-    blob = json.dumps(parts, sort_keys=True, default=str)
-    return hashlib.sha1(blob.encode()).hexdigest()[:16]
 
 
 def _margins(bbox, factor: float = 1.0) -> tuple[float, float]:
@@ -395,8 +394,23 @@ def _roads_cache_path(cache_dir: Path, bbox, highway) -> Path:
     return cache_dir / f"roads_{key}.gpkg"
 
 
+_NUMBER = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
+
+
+def _numbers(frame, column: str) -> list:
+    """First number in each value of ``column`` ("3;4" -> 3.0, "12 m" -> 12.0), else None."""
+    if column not in frame:
+        return [None] * len(frame)
+    out = []
+    for v in frame[column]:
+        m = _NUMBER.search(_join(v))
+        out.append(float(m.group().replace(",", ".")) if m else None)
+    return out
+
+
 def _buildings_cache_path(cache_dir: Path, bbox) -> Path:
-    return cache_dir / f"buildings_{_key(_round_bbox(bbox))}.gpkg"
+    # v2: levels and height columns (for the population estimate)
+    return cache_dir / f"buildings_{_key(_round_bbox(bbox), 'osm-buildings-v2')}.gpkg"
 
 
 def _fetch_roads(
@@ -468,6 +482,8 @@ def _fetch_buildings(bbox, cache_dir, offline, retries, retry_wait, overpass_url
         {
             "osmid": np.asarray(ids).astype(str),
             "building": [_join(v) for v in feats["building"]],
+            "levels": _numbers(feats, "building:levels"),
+            "height": _numbers(feats, "height"),
         },
         geometry=feats.geometry.values,
         crs=feats.crs,
@@ -721,7 +737,7 @@ def _overture_roads_path(cache_dir: Path, bbox, release: str, highway) -> Path:
 
 
 def _overture_buildings_path(cache_dir: Path, bbox, release: str) -> Path:
-    key = _key(_round_bbox(bbox), "overture-buildings-v1")
+    key = _key(_round_bbox(bbox), "overture-buildings-v2")
     return cache_dir / f"overture_buildings_{release}_{key}.gpkg"
 
 
@@ -740,7 +756,7 @@ def _resolve_overture_release(release, bbox, cache_dir, offline) -> str:
         return str(release)
     if not offline:
         return _overture_latest_release()
-    key = _key(_round_bbox(bbox), "overture-buildings-v1")
+    key = _key(_round_bbox(bbox), "overture-buildings-v2")
     prefix, suffix = "overture_buildings_", f"_{key}.gpkg"
 
     def _release_key(path: Path) -> tuple:
@@ -812,6 +828,7 @@ def _fetch_overture_buildings(bbox, cache_dir, offline, release):
             "id": raw["id"].astype(str).to_numpy() if "id" in raw else [""] * n,
             "building": [_join(v) for v in classes],
             "height": [None if _join(v) == "" else float(v) for v in height],
+            "levels": _numbers(raw, "num_floors"),
         },
         geometry=raw.geometry.values,
         crs=4326,
@@ -851,8 +868,14 @@ def _tile_origins(bbox, dlon: float, dlat: float) -> list[tuple[int, int]]:
     ]
 
 
-def _tile_url(lat: int, lon: int) -> str:
-    return COPERNICUS_URL_TEMPLATE.format(
+def _tile_name(lat: int, lon: int) -> str:
+    """Short cell name such as ``N40_E044`` (the SW corner of the 1 degree cell)."""
+    return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}_{'E' if lon >= 0 else 'W'}{abs(lon):03d}"
+
+
+def _tile_url(lat: int, lon: int, glo90: bool = False) -> str:
+    template = COPERNICUS_GLO90_URL_TEMPLATE if glo90 else COPERNICUS_URL_TEMPLATE
+    return template.format(
         ns="N" if lat >= 0 else "S",
         lat=abs(lat),
         ew="E" if lon >= 0 else "W",
@@ -879,11 +902,57 @@ def _write_tif(path: Path, data, crs, transform, nodata) -> None:
         ds.write(data, 1)
 
 
-def _fetch_copernicus(bbox, crs, out_path: Path) -> None:
-    """Write the GLO-30 DEM of ``bbox`` (+ margin) in ``crs`` to ``out_path``."""
+def _is_not_found(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return "404" in msg or "not recognized" in msg or "not found" in msg
+
+
+def _open_tile(lat: int, lon: int):
+    """
+    Open the GLO-30 tile of a cell, or else the GLO-90 tile.
+
+    Returns ``(dataset, is_glo90)``; ``(None, False)`` when neither exists.
+    A network failure raises :class:`DemConnectionError`.
+    """
+    import rasterio
+    from rasterio.errors import RasterioIOError
+
+    for glo90 in (False, True):
+        url = _tile_url(lat, lon, glo90)
+        try:
+            return rasterio.open(url), glo90
+        except RasterioIOError as exc:
+            if _is_not_found(exc):
+                logger.info("No Copernicus tile at %s (raw error: %s)", url, exc)
+                if not glo90:
+                    continue
+                return None, False
+            if any(m in str(exc).lower() for m in _NETWORK_MARKERS):
+                raise DemConnectionError(
+                    f"Could not reach the Copernicus DEM server (check the "
+                    f"internet connection): {exc}"
+                ) from exc
+            raise
+    return None, False  # pragma: no cover
+
+
+def _fetch_copernicus(bbox, crs, out_path: Path) -> dict:
+    """
+    Write the Copernicus DEM of ``bbox`` (+ margin) in ``crs`` to ``out_path``.
+
+    GLO-30 is used. For a 1 degree cell without a GLO-30 tile (for example
+    Armenia and Azerbaijan), the GLO-90 tile of that cell is used. Mixed
+    tiles are mosaicked on the finest grid present and then resampled to the
+    30 m output grid.
+
+    Returns
+    -------
+    dict
+        ``{"fallback_glo90_tiles": [...]}`` with the cell names (``N40_E044``)
+        that came from GLO-90; the list is empty when all tiles are GLO-30.
+    """
     import rasterio
     from rasterio.enums import Resampling
-    from rasterio.errors import RasterioIOError
     from rasterio.merge import merge
     from rasterio.transform import from_origin
     from rasterio.warp import reproject, transform_bounds
@@ -896,6 +965,8 @@ def _fetch_copernicus(bbox, crs, out_path: Path) -> None:
     read_ext = (w - 2 * dlon, s - 2 * dlat, e + 2 * dlon, n + 2 * dlat)
 
     datasets = []
+    fallback: list[str] = []
+    missing: list[str] = []
     env = rasterio.Env(
         GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
         AWS_NO_SIGN_REQUEST="YES",
@@ -905,31 +976,36 @@ def _fetch_copernicus(bbox, crs, out_path: Path) -> None:
     with env:
         try:
             for lat, lon in _tile_origins(bbox, 2 * dlon, 2 * dlat):
-                url = _tile_url(lat, lon)
-                try:
-                    datasets.append(rasterio.open(url))
-                except RasterioIOError as exc:
-                    # GLO-30 has no tiles over open ocean; those are 404s.
-                    msg = str(exc).lower()
-                    if "404" in msg or "not recognized" in msg or "not found" in msg:
-                        logger.info(
-                            "No Copernicus tile at %s, skipped (raw error: %s)",
-                            url,
-                            exc,
-                        )
-                        continue
-                    if any(m in msg for m in _NETWORK_MARKERS):
-                        raise ConnectionError(
-                            f"Could not reach the Copernicus DEM server: {exc}"
-                        ) from exc
-                    raise
-            if not datasets:
-                raise FetchError(
-                    "No Copernicus GLO-30 tile covers this area (open ocean?). "
-                    "Pass a local DEM with dem_source=<path>."
+                ds, glo90 = _open_tile(lat, lon)
+                name = _tile_name(lat, lon)
+                if ds is None:
+                    missing.append(name)
+                    continue
+                datasets.append(ds)
+                if glo90:
+                    fallback.append(name)
+            if fallback:
+                logger.warning(
+                    "[fetch:dem] GLO-30 has no tile for %s; using GLO-90 (90 m)",
+                    ", ".join(fallback),
                 )
+            if not datasets:
+                wgs = ", ".join(f"{v:.5f}" for v in bbox)
+                raise FetchError(
+                    f"No Copernicus DEM tile (GLO-30 or GLO-90) covers [{wgs}] "
+                    "(west, south, east, north; EPSG:4326). The area may be "
+                    "open water. Use a local DEM (dem_source=PATH)."
+                )
+            merge_kw = {}
+            if fallback:
+                # Mixed resolutions: mosaic on the finest grid present.
+                merge_kw["res"] = (
+                    min(d.res[0] for d in datasets),
+                    min(d.res[1] for d in datasets),
+                )
+                merge_kw["resampling"] = Resampling.bilinear
             arr, transform = merge(
-                datasets, bounds=read_ext, nodata=_NODATA, dtype="float32"
+                datasets, bounds=read_ext, nodata=_NODATA, dtype="float32", **merge_kw
             )
             src_crs = datasets[0].crs
         finally:
@@ -956,6 +1032,7 @@ def _fetch_copernicus(bbox, crs, out_path: Path) -> None:
             resampling=Resampling.bilinear,
         )
         _write_tif(out_path, dst, crs, dst_transform, _NODATA)
+    return {"fallback_glo90_tiles": fallback}
 
 
 #: DEM downloaders by name: ``fetcher(bbox_wgs84, target_crs, out_path)``.
@@ -1079,6 +1156,29 @@ def _resolve_dem_source(dem_source) -> tuple[str, Callable | Path]:
 # --------------------------------------------------------------------------
 
 
+def _sidecar_path(dem_path: Path) -> Path:
+    return dem_path.with_suffix(".json")
+
+
+def _write_sidecar(dem_path: Path, extra: dict) -> None:
+
+    tmp = dem_path.with_suffix(f".json{os.getpid()}.part")
+    try:
+        tmp.write_text(json.dumps(extra))
+        os.replace(tmp, _sidecar_path(dem_path))
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _read_sidecar(dem_path: Path) -> dict:
+
+    try:
+        data = json.loads(_sidecar_path(dem_path).read_text())
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _dem_layer(bbox, kind, dem_obj, dem_source, target, cache, offline):
     """
     Get the DEM of ``bbox``: ``(path, crs, cache_hit, layer, top_level, cached)``.
@@ -1109,11 +1209,24 @@ def _dem_layer(bbox, kind, dem_obj, dem_source, target, cache, offline):
                 )
             tmp = dem_path.with_suffix(f".part{os.getpid()}")
             try:
-                dem_obj(bbox, target, tmp)
+                extra = dem_obj(bbox, target, tmp)
+                # Provenance that belongs to the cached file (a cache hit
+                # reads it back). Write it first, so that a tif never exists
+                # without its current sidecar. A re-fetch overwrites an old one.
+                _write_sidecar(dem_path, extra if isinstance(extra, dict) else {})
                 os.replace(tmp, dem_path)
             finally:
                 tmp.unlink(missing_ok=True)
         dem_prov = dict(_DEM_PROVENANCE[name])
+        dem_prov.update(_read_sidecar(dem_path))
+        if dem_prov.get("fallback_glo90_tiles"):
+            dem_prov["source"] = "Copernicus GLO-30 (GLO-90 where GLO-30 has no tile)"
+            dem_prov["resolution_note"] = (
+                "GLO-90 (90 m) tiles were used for "
+                + ", ".join(dem_prov["fallback_glo90_tiles"])
+                + " because GLO-30 has no tile there; the DEM is resampled "
+                "to 30 m but is only as detailed as 90 m in those cells."
+            )
         prov_dem = {"dem_source": name, "dem_url_template": dem_prov["url"]}
         cached_files.append(dem_path)
     return dem_path, target, dem_hit, dem_prov, prov_dem, cached_files
@@ -1406,6 +1519,7 @@ def fetch_inputs(
     fetched_at = datetime.fromtimestamp(oldest, timezone.utc)
     provenance = {
         "bbox_wgs84": list(bbox),
+        "cache_dir": str(cache),
         "fetched_at": fetched_at.isoformat(timespec="seconds"),
         **prov_dem,
         **extra,

@@ -499,6 +499,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
         overrides=overrides,
         name=name,
         progress=progress,
+        population=args.population,
+        cache_dir=args.cache_dir,
+        offline=args.offline,
     )
     metrics = network_metrics(bundle)
 
@@ -802,6 +805,16 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--roads", metavar="PATH", help="roads vector file")
     g.add_argument("--buildings", metavar="PATH", help="buildings vector file")
     _add_fetch_options(p, required_bbox=False)
+    g = p.add_argument_group("population")
+    g.add_argument(
+        "--population",
+        metavar="ghsl|floor_area|none|PATH",
+        help="inhabitants of each building: 'ghsl' spreads the GHS-POP grid over "
+        "residential buildings, 'floor_area' divides floor area by 35 m2 per "
+        "person, PATH is a population raster, 'none' keeps the default of "
+        "optimization.inhabitants_dwelling (default: ghsl with --bbox, none with "
+        "files)",
+    )
     g = p.add_argument_group("sink")
     g.add_argument(
         "--sink",
