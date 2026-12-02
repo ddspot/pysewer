@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - If only some tiles are missing, their area is no data. Buildings
     there use the floor area. The provenance lists `missing_tiles`.
     The tool logs a warning and does not cache the clip.
+    The clip is written as `*.partial.tif`. Later fetches delete partial
+    clips older than one day, and a complete clip of the same box
+    replaces its partial clip.
 - `pysewer run --population ghsl|floor_area|none|PATH`.
 - Fetched buildings keep `levels` and `height`. The cache file names
   change, so buildings fetched before are fetched again.

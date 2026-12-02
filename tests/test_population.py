@@ -467,6 +467,46 @@ def test_fetch_partial_404_marks_nodata_and_is_not_cached(tmp_path):
     assert out["population"].iloc[1] == pytest.approx(400 / 40.0)
 
 
+def test_fetch_prunes_old_partial_clips(tmp_path):
+    import os
+
+    cache = tmp_path / "c"
+    cache.mkdir()
+    old = cache / "population_ghsl_0000000000000000.partial.tif"
+    recent = cache / "population_ghsl_1111111111111111.partial.tif"
+    old.write_bytes(b"x")
+    recent.write_bytes(b"x")
+    two_days_ago = old.stat().st_mtime - 2 * 24 * 3600
+    os.utime(old, (two_days_ago, two_days_ago))
+
+    path, prov = pop.fetch_population_grid(
+        LEIPZIG, cache, download=_fake_download(tmp_path, [])
+    )
+    assert prov["missing_tiles"] == [] and "tiles_missing" not in prov
+    assert not old.exists()  # older than one day: deleted
+    assert recent.exists()  # may still be read by another run: kept
+    assert path.exists()
+
+
+def test_complete_clip_replaces_partial_clip_of_same_box(tmp_path):
+    bbox, _lon, _lat = _straddling_bbox()
+    calls: list[str] = []
+    ok = _fake_download(tmp_path, calls)
+
+    def flaky(url, dest):
+        if url.endswith("_R3_C20.zip"):
+            _not_found(url, dest)
+        ok(url, dest)
+
+    cache = tmp_path / "cache"
+    partial, _ = pop.fetch_population_grid(bbox, cache, download=flaky)
+    assert partial.exists() and partial.name.endswith(".partial.tif")
+    full, prov = pop.fetch_population_grid(bbox, cache, download=ok)
+    assert prov["missing_tiles"] == []
+    assert full.exists() and ".partial" not in full.name
+    assert not partial.exists()
+
+
 def test_fetch_clean_clip_still_hits_cache(tmp_path):
     cache = tmp_path / "c"
     p1, _ = pop.fetch_population_grid(
