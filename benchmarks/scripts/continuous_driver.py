@@ -27,7 +27,7 @@ GENERATED = REPO_ROOT / "work" / "benchmarks" / "cases_generated"
 
 # static cases, fast -> slow
 # (reviewer_full — 17k buildings — exceeds laptop memory in both versions;
-#  it is an HPC job, not part of the local suite: see TODO.md)
+#  it is an HPC job, not part of the local suite)
 STATIC_ORDER = [
     "small_test",
     "example_case",
