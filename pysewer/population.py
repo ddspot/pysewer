@@ -37,6 +37,7 @@ import math
 import os
 import shutil
 import tempfile
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -213,6 +214,23 @@ def _clip_cache_path(cache_dir: Path, bbox) -> Path:
     )
 
 
+# A partial clip (some tiles missing) is returned to the caller, who reads it
+# after the call, so it cannot be deleted at once. Later fetches delete the
+# partial clips older than this.
+_PARTIAL_MAX_AGE_S = 24 * 3600
+
+
+def _prune_partial_clips(cache_dir: Path, keep: Path | None = None) -> None:
+    """Delete partial clips in ``cache_dir`` older than ``_PARTIAL_MAX_AGE_S``."""
+    cutoff = time.time() - _PARTIAL_MAX_AGE_S
+    for old in cache_dir.glob("population_ghsl_*.partial.tif"):
+        if old == keep:
+            continue
+        with contextlib.suppress(OSError):
+            if old.stat().st_mtime < cutoff:
+                old.unlink()
+
+
 def _read_tile_window(zip_path: Path, target, out) -> None:
     """Copy the part of a tile that overlaps ``target`` into the mosaic ``out``."""
     import rasterio
@@ -338,9 +356,11 @@ def _fetch_ghsl(
             "(W,S,E,N; EPSG:4326). The GHS-POP server or release may have "
             f"changed: {GHSL_URL_TEMPLATE.format(row=tiles[0][0], col=tiles[0][1])}"
         )
+    partial_path = path.with_name(path.stem + ".partial.tif")
+    _prune_partial_clips(cache_dir, keep=partial_path)
     if missing:
         # An incomplete clip must never become a clean cache hit.
-        path = path.with_name(path.stem + ".partial.tif")
+        path = partial_path
         logger.warning(
             "GHS-POP tiles missing (%s): their area is no data and is not cached.",
             ", ".join(missing),
@@ -365,6 +385,10 @@ def _fetch_ghsl(
         ) as ds:
             ds.write(mosaic, 1)
         os.replace(tmp_tif, path)
+        if path != partial_path:
+            # a complete clip replaces the partial clip of the same box
+            with contextlib.suppress(OSError):
+                partial_path.unlink()
     finally:
         with contextlib.suppress(OSError):
             tmp_tif.unlink()
@@ -372,7 +396,6 @@ def _fetch_ghsl(
         **prov,
         "cache_hit": False,
         "tiles": [ghsl_tile_name(r, c) for r, c in tiles],
-        "tiles_missing": missing,
         "missing_tiles": missing,
         "path": str(path),
     }
@@ -417,7 +440,9 @@ def fetch_population_grid(
     provenance : dict
         Source, release, licence, attribution, tiles, ``cache_hit``. If some
         tiles are missing on the server (404), ``missing_tiles`` lists them,
-        their area is no data, and the clip is not cached.
+        their area is no data, and the clip is not cached: it is written as
+        ``*.partial.tif``, and later fetches delete partial clips older than
+        one day.
 
     Raises
     ------
