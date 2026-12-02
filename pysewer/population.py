@@ -46,7 +46,9 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 
-from .sources import FetchError, OfflineCacheMissError, _default_cache_dir, _key
+from ._cache import cache_key as _key
+from ._cache import default_cache_dir as _default_cache_dir
+from .sources import FetchError, OfflineCacheMissError
 
 __all__ = [
     "GHSL_ATTRIBUTION",
@@ -237,6 +239,19 @@ def _read_tile_window(zip_path: Path, target, out) -> None:
     out[orow : orow + block.shape[0], oc : oc + block.shape[1]] = block
 
 
+def _mark_tile_nodata(mosaic, origin, row: int, col: int) -> None:
+    """Set the area of tile ``(row, col)`` in the mosaic to no data."""
+    x0, y0 = origin
+    tile_left = _ORIGIN_X + (col - 1) * _TILE_M
+    tile_top = _ORIGIN_Y - (row - 1) * _TILE_M
+    c_lo = max(round((tile_left - x0) / _CELL_M), 0)
+    c_hi = min(round((tile_left + _TILE_M - x0) / _CELL_M), mosaic.shape[1])
+    r_lo = max(round((y0 - tile_top) / _CELL_M), 0)
+    r_hi = min(round((y0 - (tile_top - _TILE_M)) / _CELL_M), mosaic.shape[0])
+    if c_hi > c_lo and r_hi > r_lo:
+        mosaic[r_lo:r_hi, c_lo:c_hi] = _NODATA
+
+
 def _fetch_ghsl(
     bbox, cache_dir: Path, offline, download, progress
 ) -> tuple[Path, dict]:
@@ -281,7 +296,7 @@ def _fetch_ghsl(
     gy0 = _ORIGIN_Y - math.floor((_ORIGIN_Y - ymax) / _CELL_M) * _CELL_M  # top
     nx = math.ceil((xmax - gx0) / _CELL_M)
     ny = math.ceil((gy0 - ymin) / _CELL_M)
-    mosaic = np.zeros((ny, nx), dtype="float32")  # an absent tile is open sea: 0
+    mosaic = np.zeros((ny, nx), dtype="float32")
     download = download or _download
     missing: list[str] = []
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -300,8 +315,11 @@ def _fetch_ghsl(
                 download(GHSL_URL_TEMPLATE.format(row=row, col=col), zip_path)
             except urllib.error.HTTPError as exc:
                 if exc.code == 404:
-                    logger.info("No GHS-POP tile %s (open sea)", name)
+                    # A 404 is no proof of open sea: it can be a wrong URL, a
+                    # renamed release or a transient error. Mark it as no data.
+                    logger.warning("No GHS-POP tile %s on the server (404)", name)
                     missing.append(name)
+                    _mark_tile_nodata(mosaic, (gx0, gy0), row, col)
                     continue
                 raise PopulationConnectionError(
                     f"The GHS-POP server answered {exc.code} for tile {name}."
@@ -314,6 +332,19 @@ def _fetch_ghsl(
             _read_tile_window(zip_path, (gx0, gy0, nx, ny), mosaic)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+    if len(missing) == len(tiles):
+        raise FetchError(
+            f"No GHS-POP tile found for {[round(v, 5) for v in bbox]} "
+            "(W,S,E,N; EPSG:4326). The GHS-POP server or release may have "
+            f"changed: {GHSL_URL_TEMPLATE.format(row=tiles[0][0], col=tiles[0][1])}"
+        )
+    if missing:
+        # An incomplete clip must never become a clean cache hit.
+        path = path.with_name(path.stem + ".partial.tif")
+        logger.warning(
+            "GHS-POP tiles missing (%s): their area is no data and is not cached.",
+            ", ".join(missing),
+        )
     # write atomically
     import rasterio
 
@@ -342,6 +373,8 @@ def _fetch_ghsl(
         "cache_hit": False,
         "tiles": [ghsl_tile_name(r, c) for r, c in tiles],
         "tiles_missing": missing,
+        "missing_tiles": missing,
+        "path": str(path),
     }
 
 
@@ -382,12 +415,14 @@ def fetch_population_grid(
         The raster file. Cell values are people per cell; negative values and
         ``nodata`` are no data.
     provenance : dict
-        Source, release, licence, attribution, tiles, ``cache_hit``.
+        Source, release, licence, attribution, tiles, ``cache_hit``. If some
+        tiles are missing on the server (404), ``missing_tiles`` lists them,
+        their area is no data, and the clip is not cached.
 
     Raises
     ------
     FetchError
-        No tile covers the area.
+        No tile covers the area, or the server has none of the needed tiles.
     PopulationConnectionError
         The server is unreachable (also a ``ConnectionError``).
     OfflineCacheMissError

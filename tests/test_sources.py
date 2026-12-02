@@ -1853,6 +1853,41 @@ def test_glo90_fallback_provenance_survives_cache_hit(monkeypatch, tmp_path):
     assert "90 m" in p2["resolution_note"]
 
 
+def test_stale_sidecar_is_overwritten_on_refetch(monkeypatch, tmp_path):
+    box = (12.30, 51.31, 12.31, 51.315)
+    FakeTiles(monkeypatch, tmp_path, [(51, 12)])
+    cache = tmp_path / "c"
+    path, _ = sources.fetch_dem(box, cache_dir=cache)
+    sidecar = sources._sidecar_path(path)
+    assert json.loads(sidecar.read_text()) == {"fallback_glo90_tiles": []}
+    # a stale sidecar from an earlier GLO-90 fetch, and the tif is gone
+    sidecar.write_text(json.dumps({"fallback_glo90_tiles": ["N40_E044"]}))
+    path.unlink()
+    _, p = sources.fetch_dem(box, cache_dir=cache)
+    assert not p["cache_hit"]
+    assert not p.get("fallback_glo90_tiles")
+    assert json.loads(sidecar.read_text()) == {"fallback_glo90_tiles": []}
+
+
+def test_cache_hit_without_sidecar_leaves_provenance_unknown(monkeypatch, tmp_path):
+    box = (12.30, 51.31, 12.31, 51.315)
+    FakeTiles(monkeypatch, tmp_path, [(51, 12)])
+    cache = tmp_path / "c"
+    path, _ = sources.fetch_dem(box, cache_dir=cache)
+    sources._sidecar_path(path).unlink()
+    _, p = sources.fetch_dem(box, cache_dir=cache)
+    assert p["cache_hit"] and "fallback_glo90_tiles" not in p
+
+
+def test_cache_key_and_dir_helpers_are_stable():
+    from pysewer import _cache
+
+    assert sources._key("a", [1.5]) == _cache.cache_key("a", [1.5])
+    # value computed before the move to pysewer/_cache.py: file names unchanged
+    assert sources._key("a", [1.5]) == "739d7985acd159e2"
+    assert sources._default_cache_dir() == _cache.default_cache_dir()
+
+
 def test_no_fallback_key_content_for_glo30_only(monkeypatch, tmp_path):
     box = (12.30, 51.31, 12.31, 51.315)
     FakeTiles(monkeypatch, tmp_path, [(51, 12)])

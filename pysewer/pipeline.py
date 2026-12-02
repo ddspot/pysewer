@@ -188,7 +188,10 @@ def _apply_population(
                 progress=progress,
             )
             method = "grid"
-        except Exception as exc:
+        except (OSError, ValueError) as exc:
+            # Expected failures: FetchError (a ValueError), connection and
+            # offline-cache errors (OSError), unreadable rasters (rasterio's
+            # RasterioIOError is an OSError). A TypeError is a bug: let it out.
             if not implicit:
                 raise
             notes.append(

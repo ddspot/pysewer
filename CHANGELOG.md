@@ -26,10 +26,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     replace GHS-POP.
 - `pipeline.generate` has the options `population`,
   `population_options`, `cache_dir` and `offline`. Fetched inputs use
-  `"ghsl"` by default. Local inputs keep the old behaviour. The engine
-  reads the result through `optimization.inhabitants_dwelling_attribute_name`
-  for this run only. The bundle provenance records the source, the grid
-  total and the assigned and unassigned people.
+  `"ghsl"` by default. Local inputs keep the old behaviour.
+  - The engine reads the result through
+    `optimization.inhabitants_dwelling_attribute_name` for this run
+    only.
+  - The bundle provenance records the source, the grid total and the
+    assigned and unassigned people.
+  - If the grid is not available, the default mode uses the floor area
+    and records the reason in the notes. An explicit mode raises the
+    error.
+- A GHS-POP tile that the server does not find (404) is no longer open
+  sea.
+  - If no needed tile exists, `fetch_population_grid` raises
+    `FetchError`. The default mode then uses the floor area.
+  - If only some tiles are missing, their area is no data. Buildings
+    there use the floor area. The provenance lists `missing_tiles`.
+    The tool logs a warning and does not cache the clip.
 - `pysewer run --population ghsl|floor_area|none|PATH`.
 - Fetched buildings keep `levels` and `height`. The cache file names
   change, so buildings fetched before are fetched again.

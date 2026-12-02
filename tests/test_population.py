@@ -402,14 +402,79 @@ def test_fetch_offline_cache_miss_and_hit(tmp_path):
     assert prov["cache_hit"] is True
 
 
-def test_fetch_missing_tile_is_open_sea(tmp_path):
-    def download(url, dest):
-        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+def _not_found(url, dest):
+    raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
 
-    path, prov = pop.fetch_population_grid(LEIPZIG, tmp_path, download=download)
-    assert prov["tiles_missing"] == prov["tiles"]
+
+def test_fetch_all_tiles_404_raises_and_caches_nothing(tmp_path):
+    with pytest.raises(FetchError, match="No GHS-POP tile found") as info:
+        pop.fetch_population_grid(LEIPZIG, tmp_path / "c", download=_not_found)
+    assert "R3_C19" in str(info.value)
+    assert not list((tmp_path / "c").glob("population_ghsl_*"))
+
+
+def _straddling_bbox():
+    """A WGS84 box that crosses the edge between tiles C19 and C20 (x = 959 000 m)."""
+    lon, lat = Transformer.from_crs("ESRI:54009", 4326, always_xy=True).transform(
+        959_000.0, 6_010_000.0
+    )
+    return [lon - 0.002, lat, lon + 0.002, lat + 0.003], lon, lat
+
+
+def test_fetch_partial_404_marks_nodata_and_is_not_cached(tmp_path):
+    bbox, _lon, _lat = _straddling_bbox()
+    calls: list[str] = []
+    ok = _fake_download(tmp_path, calls)
+
+    def download(url, dest):
+        if url.endswith("_R3_C20.zip"):
+            _not_found(url, dest)
+        ok(url, dest)
+
+    cache = tmp_path / "cache"
+    path, prov = pop.fetch_population_grid(bbox, cache, download=download)
+    assert prov["missing_tiles"] == ["GHS_POP_E2025_GLOBE_R2023A_54009_100_V1_0_R3_C20"]
+    assert prov["cache_hit"] is False
+    # never a clean cache hit
+    assert not list(cache.glob("population_ghsl_*.tif")) or all(
+        p.name.endswith(".partial.tif") for p in cache.glob("population_ghsl_*.tif")
+    )
+    assert path.name.endswith(".partial.tif")
     with rasterio.open(path) as src:
-        assert src.read(1).sum() == 0
+        assert src.nodata == -200.0
+        a = src.read(1)
+        # west: tile C19 (valid, here 0); east: tile C20 is missing (no data)
+        assert (a == 0.0).any() and (a == -200.0).any()
+    # a second call downloads again (no cache hit)
+    calls.clear()
+    _, prov2 = pop.fetch_population_grid(bbox, cache, download=download)
+    assert prov2["cache_hit"] is False and calls
+
+    # buildings: one in the covered tile, one in the missing tile
+    tr = Transformer.from_crs("ESRI:54009", "EPSG:32633", always_xy=True)
+    x_ok, y = tr.transform(959_000.0 - 500.0, 6_010_500.0)
+    x_gap, _ = tr.transform(959_000.0 + 500.0, 6_010_500.0)
+    b = gpd.GeoDataFrame(
+        {"building": ["house", "house"]},
+        geometry=[
+            box(x_ok, y, x_ok + 20, y + 20),
+            box(x_gap, y, x_gap + 20, y + 20),
+        ],
+        crs="EPSG:32633",
+    )
+    out = pop.assign_population(b, path, m2_per_person=40.0)
+    assert out["population_method"].tolist() == ["grid", "floor_area"]
+    assert out["population"].iloc[1] == pytest.approx(400 / 40.0)
+
+
+def test_fetch_clean_clip_still_hits_cache(tmp_path):
+    cache = tmp_path / "c"
+    p1, _ = pop.fetch_population_grid(
+        LEIPZIG, cache, download=_fake_download(tmp_path, [])
+    )
+    assert p1.name.endswith(".tif") and ".partial" not in p1.name
+    p2, prov = pop.fetch_population_grid(LEIPZIG, cache, offline=True)
+    assert p2 == p1 and prov["cache_hit"] is True
 
 
 def test_fetch_network_failure(tmp_path):
@@ -565,3 +630,15 @@ def test_import_pysewer_does_not_load_population():
         [sys.executable, "-c", code], capture_output=True, text=True, timeout=300
     )
     assert r.returncode == 0, r.stderr
+
+
+def test_pipeline_programming_error_in_population_propagates(polygons, monkeypatch):
+    def buggy(*args, **kwargs):
+        raise TypeError("a bug, not a fetch failure")
+
+    monkeypatch.setattr(pop, "fetch_population_grid", buggy)
+    inputs = Inputs(
+        DEM, ROADS, polygons, provenance={"bbox_wgs84": [54.0, 23.0, 54.1, 23.1]}
+    )
+    with pytest.raises(TypeError):
+        generate(inputs, sink=SINK)  # implicit mode must not swallow it

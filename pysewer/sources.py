@@ -32,13 +32,11 @@ Data notes
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
 import logging
 import math
 import os
 import re
-import sys
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -47,6 +45,8 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 
+from ._cache import cache_key as _key
+from ._cache import default_cache_dir as _default_cache_dir
 from .pipeline import Inputs
 
 __all__ = [
@@ -169,14 +169,6 @@ _NETWORK_MARKERS = (
 )
 
 
-def _default_cache_dir() -> Path:
-    if sys.platform == "win32":
-        base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
-        return Path(base) / "pysewer" / "sources"
-    base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
-    return Path(base) / "pysewer" / "sources"
-
-
 def _report(progress: Progress | None, stage: str, fraction: float, msg: str) -> None:
     logger.info("[%s] %s", stage, msg)
     if progress is not None:
@@ -215,11 +207,6 @@ def _validate_bbox(bbox, max_area_km2: float) -> tuple[float, float, float, floa
 
 def _round_bbox(bbox) -> list[float]:
     return [round(v, 5) for v in bbox]
-
-
-def _key(*parts) -> str:
-    blob = json.dumps(parts, sort_keys=True, default=str)
-    return hashlib.sha1(blob.encode()).hexdigest()[:16]
 
 
 def _margins(bbox, factor: float = 1.0) -> tuple[float, float]:
@@ -1174,7 +1161,6 @@ def _sidecar_path(dem_path: Path) -> Path:
 
 
 def _write_sidecar(dem_path: Path, extra: dict) -> None:
-    import json
 
     tmp = dem_path.with_suffix(f".json{os.getpid()}.part")
     try:
@@ -1185,7 +1171,6 @@ def _write_sidecar(dem_path: Path, extra: dict) -> None:
 
 
 def _read_sidecar(dem_path: Path) -> dict:
-    import json
 
     try:
         data = json.loads(_sidecar_path(dem_path).read_text())
@@ -1225,11 +1210,11 @@ def _dem_layer(bbox, kind, dem_obj, dem_source, target, cache, offline):
             tmp = dem_path.with_suffix(f".part{os.getpid()}")
             try:
                 extra = dem_obj(bbox, target, tmp)
+                # Provenance that belongs to the cached file (a cache hit
+                # reads it back). Write it first, so that a tif never exists
+                # without its current sidecar. A re-fetch overwrites an old one.
+                _write_sidecar(dem_path, extra if isinstance(extra, dict) else {})
                 os.replace(tmp, dem_path)
-                if isinstance(extra, dict) and extra:
-                    # Provenance that belongs to the cached file (a cache hit
-                    # reads it back).
-                    _write_sidecar(dem_path, extra)
             finally:
                 tmp.unlink(missing_ok=True)
         dem_prov = dict(_DEM_PROVENANCE[name])
