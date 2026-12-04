@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `calculate_hydraulic_parameters` then lays the network with them (new
     argument `lifting_stations`) and still adds a station wherever a pipe
     would pass `tmax`. The plan is in `G.graph["depth_aware"]`.
+  - `design_method: "gravity_first"`: the fewest public stations that the
+    rules allow (cover, slope, `tmax`); among those, the least excavation.
+    It is the depth-aware plan with a station cost larger than any
+    excavation (`pysewer.depth_design.gravity_first_station_cost`).
+    It never has more stations than `"greedy"`.
+  - `pysewer.depth_design.design_with_plan` lays the network with the plan,
+    plans again with the final diameters, and keeps the best design.
   - `pysewer.depth_design.design_cost` gives the total cost of a designed
     network with the same model.
   - The docs page "Trench depth, cover and stations" explains the cost
