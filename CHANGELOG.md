@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Trench depth and drop metrics. They show how deep the design step lays
+  the gravity pipes, and where it needs drops.
+  - `metrics.depth_bands` gives the gravity length in each depth band
+    (0-1.5 m, 1.5-3 m, 3-5 m, 5 m and more), measured along the pipe
+    profiles, and the largest depth at a profile point.
+  - `metrics.drop_structures` lists each manhole where a gravity pipe ends
+    above the outgoing gravity pipe (0.05 m or more). It tells a public
+    sewer from a house connection. Stations and sinks give no drops.
+  - `network_metrics` has the new keys `gravity_length_by_depth_m`,
+    `gravity_length_deeper_3m_m`, `gravity_length_deeper_5m_m`,
+    `max_depth_along_m`, `n_drops_public`, `n_drops_private`,
+    `max_drop_public_m`, `total_drop_public_m` and
+    `drop_count_public_by_height`. The schema stays `metrics/1`: no key
+    changes or disappears.
+  - The HTML report shows the gravity length deeper than 3 m and the
+    drops in the public sewer, in the key numbers and in the comparison
+    of variants.
+  - `benchmarks/scripts/depth_baseline.py` records these metrics for a
+    list of cases, with RSPH and with `route_and_design`.
+
 - `pysewer.population` gives each building a number of inhabitants.
   Before, every fetched building counted as one dwelling with 2 people.
   - It spreads the people of each GHS-POP E2025 grid cell (100 m, JRC
