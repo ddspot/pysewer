@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -488,7 +489,11 @@ def _cmd_run(args: argparse.Namespace) -> int:
     if args.bbox is not None:
         inputs = _fetch(args, progress)
     else:
-        inputs = Inputs(dem=args.dem, roads=args.roads, buildings=args.buildings)
+        # --aoi: the area of interest of local files, as fetched inputs carry it
+        prov = {"bbox_wgs84": list(args.aoi)} if args.aoi is not None else {}
+        inputs = Inputs(
+            dem=args.dem, roads=args.roads, buildings=args.buildings, provenance=prov
+        )
 
     out = Path(args.out) if args.out else None
     name = args.name or (out.stem if out else "network")
@@ -499,7 +504,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
         overrides=overrides,
         name=name,
         progress=progress,
-        population=args.population,
+        # 'auto' is the default (None): the same rules as a call of generate()
+        population=(
+            None
+            if args.population is not None and str(args.population).lower() == "auto"
+            else args.population
+        ),
         population_options=_population_options(args),
         cache_dir=args.cache_dir,
         offline=args.offline,
@@ -806,14 +816,24 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--roads", metavar="PATH", help="roads vector file")
     g.add_argument("--buildings", metavar="PATH", help="buildings vector file")
     _add_fetch_options(p, required_bbox=False)
+    g.add_argument(
+        "--aoi",
+        type=parse_bbox,
+        metavar="W,S,E,N",
+        help="area of interest of your own files, WGS84 degrees (lon,lat); no "
+        "fetch. It acts like --bbox for the population estimate (the default "
+        "becomes ghsl, and edge cells are scaled to the box). No area limit",
+    )
     g = p.add_argument_group("population")
     g.add_argument(
         "--population",
-        metavar="ghsl|floor_area|none|PATH",
-        help="inhabitants of each building: 'ghsl' spreads the GHS-POP grid over "
+        metavar="auto|ghsl|floor_area|none|PATH",
+        help="inhabitants of each building: 'auto' is the default behaviour, "
+        "'ghsl' spreads the GHS-POP grid over "
         "residential buildings, 'floor_area' divides floor area by 35 m2 per "
         "person, PATH is a population raster, 'none' keeps the default of "
-        "optimization.inhabitants_dwelling (default: ghsl with --bbox, none with "
+        "optimization.inhabitants_dwelling (default and 'auto': ghsl with --bbox, "
+        "with a fallback to floor area if the grid is unavailable; none with "
         "files)",
     )
     g.add_argument(
@@ -838,6 +858,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="people that no building of their grid cell can take (no residential "
         "building, or the density cap) go to the nearest residential buildings "
         "within M metres of the cell centre (default 200; 0 switches it off)",
+    )
+    g.add_argument(
+        "--population-m2-per-person",
+        type=float,
+        metavar="M2",
+        help="floor area per person (m2) of the floor-area method and the "
+        "fallback of the grid method (default 35; the grid method replaces it "
+        "by its own estimate unless --population-no-calibration is set)",
+    )
+    g.add_argument(
+        "--population-min-area",
+        type=float,
+        metavar="M2",
+        help="footprints below M2 get no residents (default 25; informal or "
+        "rural areas with small dwellings may need a lower value)",
+    )
+    g.add_argument(
+        "--population-no-calibration",
+        action="store_true",
+        help="do not estimate the floor area per person from the buildings that "
+        "the grid covers: the buildings without a grid cell use "
+        "--population-m2-per-person",
     )
     g = p.add_argument_group("sink")
     g.add_argument(
@@ -966,6 +1008,12 @@ def _population_options(args: argparse.Namespace) -> dict | None:
         opts["max_density_m2_per_person"] = args.population_max_density or None
     if getattr(args, "population_radius", None) is not None:
         opts["redistribute_radius_m"] = args.population_radius
+    if getattr(args, "population_m2_per_person", None) is not None:
+        opts["m2_per_person"] = args.population_m2_per_person
+    if getattr(args, "population_min_area", None) is not None:
+        opts["min_area_m2"] = args.population_min_area
+    if getattr(args, "population_no_calibration", False):
+        opts["calibrate"] = False
     return opts or None
 
 
@@ -975,11 +1023,24 @@ def _check_run_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -
         parse_overrides(args.set)
     except ValueError as exc:
         parser.error(str(exc))
+    # "auto" means the default (the flag absent)
+    explicit = None if args.population is None else str(args.population).lower()
+    if explicit == "auto":
+        explicit = None
+    from . import _io
+
+    aoi = getattr(args, "aoi", None)
+    if aoi is not None:
+        if args.bbox is not None:
+            parser.error("--aoi and --bbox exclude each other (--bbox sets the area)")
+        try:
+            _io.validate_bbox(aoi)
+        except ValueError as exc:
+            parser.error(f"--aoi: {exc}")
+    # a bounding box or an AOI gives the population default "ghsl"
+    has_area = args.bbox is not None or aoi is not None
     units = getattr(args, "population_units", None)
-    if units and (
-        args.population is None
-        or str(args.population).lower() in ("none", "ghsl", "floor_area")
-    ):
+    if units and (explicit is None or explicit in ("none", "ghsl", "floor_area")):
         parser.error(
             "--population-units needs --population PATH (a raster file); "
             f"--population is {args.population!r}"
@@ -990,22 +1051,42 @@ def _check_run_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -
     ):
         if val is None:
             continue
-        if val < 0:
-            parser.error(f"{flag} must be >= 0")
-        mode = None if args.population is None else str(args.population).lower()
-        if mode in ("none", "floor_area") or (mode is None and args.bbox is None):
+        if not math.isfinite(val) or val < 0:
+            parser.error(f"{flag} must be a finite number >= 0")
+        if explicit in ("none", "floor_area") or (explicit is None and not has_area):
             parser.error(
-                f"{flag} needs --population ghsl or a raster PATH (or --bbox, "
-                f"which uses ghsl); --population is {args.population!r}"
+                f"{flag} needs --population ghsl or a raster PATH (or --bbox or --aoi, "
+                f"which use ghsl); --population is {args.population!r}"
             )
+    mode = explicit
+    no_population = mode == "none" or (mode is None and not has_area)
+    for flag, val in (
+        ("--population-m2-per-person", getattr(args, "population_m2_per_person", None)),
+        ("--population-min-area", getattr(args, "population_min_area", None)),
+    ):
+        if val is None:
+            continue
+        if not (math.isfinite(val) and val > 0):
+            parser.error(f"{flag} must be a finite number > 0")
+        if no_population:
+            parser.error(
+                f"{flag} needs --population ghsl, floor_area or a raster PATH "
+                f"(or --bbox or --aoi, which use ghsl); --population is {args.population!r}"
+            )
+    if getattr(args, "population_no_calibration", False) and (
+        mode in ("none", "floor_area") or (mode is None and not has_area)
+    ):
+        parser.error(
+            "--population-no-calibration needs --population ghsl or a raster "
+            f"PATH (or --bbox or --aoi, which use ghsl); --population is {args.population!r}"
+        )
     if args.bbox is not None:
         if any(files):
             parser.error("use either --bbox or --dem/--roads/--buildings, not both")
     elif not all(files):
         parser.error("give --dem, --roads and --buildings, or give --bbox")
     elif (
-        args.offline
-        or args.cache_dir
+        ((args.offline or args.cache_dir) and aoi is None)
         or args.crs
         or args.max_area is not None
         or args.source != "osm"
@@ -1013,7 +1094,8 @@ def _check_run_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -
     ):
         parser.error(
             "--offline, --cache-dir, --crs, --max-area, --source and "
-            "--overpass-url need --bbox"
+            "--overpass-url need --bbox (--offline and --cache-dir also work "
+            "with --aoi)"
         )
 
 

@@ -539,7 +539,18 @@ def test_buildings_polygons_only(osm, tiles, tmp_path):
     b = inp.buildings
     assert len(b) == 2  # the Point (node 103) is dropped
     assert all(g.geom_type == "Polygon" for g in b.geometry)
-    assert list(b.columns) == ["osmid", "building", "levels", "height", "geometry"]
+    # the use tags (amenity, shop, office, tourism) are kept for the population rules
+    assert list(b.columns) == [
+        "osmid",
+        "building",
+        "amenity",
+        "shop",
+        "office",
+        "tourism",
+        "levels",
+        "height",
+        "geometry",
+    ]
     assert b["osmid"].tolist() == ["101", "102"]  # last index level, as str
     assert b["building"].tolist() == ["yes", "house"]
     assert b.crs.to_epsg() == 32633

@@ -37,7 +37,6 @@ import logging
 import math
 import os
 import re
-import time
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
@@ -45,6 +44,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 
+from . import _io
 from ._cache import cache_key as _key
 from ._cache import default_cache_dir as _default_cache_dir
 from .pipeline import Inputs
@@ -158,15 +158,7 @@ _DEM_RES_M = 30.0
 _DEM_MARGIN_M = 200.0
 _NODATA = -9999.0
 _PASS_THROUGH_FACTOR = 4.0
-_NETWORK_MARKERS = (
-    "curl error",
-    "could not resolve host",
-    "timed out",
-    "timeout",
-    "connection refused",
-    "connection reset",
-    "network is unreachable",
-)
+_NETWORK_MARKERS = _io.NETWORK_MARKERS
 
 
 def _report(progress: Progress | None, stage: str, fraction: float, msg: str) -> None:
@@ -176,37 +168,11 @@ def _report(progress: Progress | None, stage: str, fraction: float, msg: str) ->
 
 
 def _validate_bbox(bbox, max_area_km2: float) -> tuple[float, float, float, float]:
-    try:
-        w, s, e, n = (float(v) for v in bbox)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(
-            "bbox_wgs84 must be four numbers (west, south, east, north)."
-        ) from exc
-    if not all(math.isfinite(v) for v in (w, s, e, n)):
-        raise ValueError("bbox_wgs84 contains non-finite values.")
-    if not (-180 <= w < e <= 180):
-        raise ValueError(
-            f"bbox_wgs84 needs -180 <= west < east <= 180, got west={w}, east={e}."
-        )
-    if not (-90 <= s < n <= 90):
-        raise ValueError(
-            f"bbox_wgs84 needs -90 <= south < north <= 90, got south={s}, north={n}."
-        )
-    from pyproj import Geod
-    from shapely.geometry import box
-
-    area, _ = Geod(ellps="WGS84").geometry_area_perimeter(box(w, s, e, n))
-    area_km2 = abs(area) / 1e6
-    if area_km2 > max_area_km2:
-        raise AreaTooLargeError(
-            f"The bounding box covers {area_km2:.2f} km2, more than the limit of "
-            f"{max_area_km2:g} km2. Use a smaller box or raise max_area_km2."
-        )
-    return w, s, e, n
+    return _io.validate_bbox(bbox, max_area_km2, area_error=AreaTooLargeError)
 
 
 def _round_bbox(bbox) -> list[float]:
-    return [round(v, 5) for v in bbox]
+    return _io.round_bbox(bbox)
 
 
 def _margins(bbox, factor: float = 1.0) -> tuple[float, float]:
@@ -250,18 +216,7 @@ def _with_retry(call, retries: int, retry_wait: float):
     The waits double (``retry_wait``, ``2 * retry_wait``, ...) but the total
     sleep time never exceeds ``retries * retry_wait``.
     """
-    slept = 0.0
-    budget = retries * retry_wait
-    for i in range(retries + 1):
-        try:
-            return call()
-        except Exception as exc:
-            if not _is_transient(exc) or i == retries:
-                raise
-            delay = min(retry_wait * 2**i, budget - slept)
-            logger.warning("OSM request failed (%s); retrying in %.1f s", exc, delay)
-            time.sleep(delay)
-            slept += delay
+    return _io.with_retry(call, retries, retry_wait, _is_transient, "OSM request")
 
 
 def normalise_overpass_url(url: str) -> str:
@@ -408,9 +363,18 @@ def _numbers(frame, column: str) -> list:
     return out
 
 
+#: Cache keys of the building files. v3 adds the use tags (OSM ``amenity``,
+#: ``shop``, ``office``, ``tourism``; Overture ``subtype``) for the population
+#: rules, so buildings cached under v2 are fetched again.
+_OSM_BUILDINGS_KEY = "osm-buildings-v3"
+_OVERTURE_BUILDINGS_KEY = "overture-buildings-v3"
+
+#: OSM tags kept next to ``building``; they decide the use of a ``building=yes``.
+_OSM_USE_TAGS = ("amenity", "shop", "office", "tourism")
+
+
 def _buildings_cache_path(cache_dir: Path, bbox) -> Path:
-    # v2: levels and height columns (for the population estimate)
-    return cache_dir / f"buildings_{_key(_round_bbox(bbox), 'osm-buildings-v2')}.gpkg"
+    return cache_dir / f"buildings_{_key(_round_bbox(bbox), _OSM_BUILDINGS_KEY)}.gpkg"
 
 
 def _fetch_roads(
@@ -482,6 +446,13 @@ def _fetch_buildings(bbox, cache_dir, offline, retries, retry_wait, overpass_url
         {
             "osmid": np.asarray(ids).astype(str),
             "building": [_join(v) for v in feats["building"]],
+            **{
+                tag: [
+                    _join(v)
+                    for v in (feats[tag] if tag in feats else [None] * len(feats))
+                ]
+                for tag in _OSM_USE_TAGS
+            },
             "levels": _numbers(feats, "building:levels"),
             "height": _numbers(feats, "height"),
         },
@@ -492,29 +463,12 @@ def _fetch_buildings(bbox, cache_dir, offline, retries, retry_wait, overpass_url
     return out, False
 
 
-_REPO_URL = "https://codebase.helmholtz.cloud/wasp/pysewer"
+_REPO_URL = _io.REPO_URL
 
 
 def _http_headers() -> dict:
     """Headers for our own Overpass request (osmnx's, with a stdlib fallback)."""
-    try:
-        from importlib.metadata import version
-
-        ver = version("pysewer")
-    except Exception:
-        ver = "unknown"
-    ua = f"pysewer/{ver} (+{_REPO_URL})"
-    try:
-        from osmnx._http import _get_http_headers
-
-        return dict(_get_http_headers(user_agent=ua))
-    except (ImportError, AttributeError, TypeError):
-        return {
-            "User-Agent": ua,
-            "Accept": "*/*",
-            "Accept-Encoding": "gzip, deflate",
-            "Referer": _REPO_URL,
-        }
+    return _io.http_headers()
 
 
 def preflight_building_count(
@@ -737,7 +691,7 @@ def _overture_roads_path(cache_dir: Path, bbox, release: str, highway) -> Path:
 
 
 def _overture_buildings_path(cache_dir: Path, bbox, release: str) -> Path:
-    key = _key(_round_bbox(bbox), "overture-buildings-v2")
+    key = _key(_round_bbox(bbox), _OVERTURE_BUILDINGS_KEY)
     return cache_dir / f"overture_buildings_{release}_{key}.gpkg"
 
 
@@ -756,7 +710,7 @@ def _resolve_overture_release(release, bbox, cache_dir, offline) -> str:
         return str(release)
     if not offline:
         return _overture_latest_release()
-    key = _key(_round_bbox(bbox), "overture-buildings-v2")
+    key = _key(_round_bbox(bbox), _OVERTURE_BUILDINGS_KEY)
     prefix, suffix = "overture_buildings_", f"_{key}.gpkg"
 
     def _release_key(path: Path) -> tuple:
@@ -823,10 +777,12 @@ def _fetch_overture_buildings(bbox, cache_dir, offline, release):
     n = len(raw)
     height = raw["height"] if "height" in raw else [None] * n
     classes = raw["class"] if "class" in raw else [None] * n
+    subtypes = raw["subtype"] if "subtype" in raw else [None] * n
     out = gpd.GeoDataFrame(
         {
             "id": raw["id"].astype(str).to_numpy() if "id" in raw else [""] * n,
             "building": [_join(v) for v in classes],
+            "subtype": [_join(v) for v in subtypes],
             "height": [None if _join(v) == "" else float(v) for v in height],
             "levels": _numbers(raw, "num_floors"),
         },
@@ -884,22 +840,7 @@ def _tile_url(lat: int, lon: int, glo90: bool = False) -> str:
 
 
 def _write_tif(path: Path, data, crs, transform, nodata) -> None:
-    import rasterio
-
-    with rasterio.open(
-        path,
-        "w",
-        driver="GTiff",
-        height=data.shape[0],
-        width=data.shape[1],
-        count=1,
-        dtype="float32",
-        crs=crs,
-        transform=transform,
-        nodata=nodata,
-        compress="deflate",
-    ) as ds:
-        ds.write(data, 1)
+    _io.write_tif(path, data, crs, transform, nodata)
 
 
 def _is_not_found(exc: Exception) -> bool:

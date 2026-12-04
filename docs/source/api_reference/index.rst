@@ -11,6 +11,7 @@ API reference
    optimization
    visualisation
    export
+   population
    config_settings
    utilities
   
