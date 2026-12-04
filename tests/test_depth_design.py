@@ -73,7 +73,7 @@ def test_excavation_cost():
 
 
 # --------------------------------------------------------- a chain on flat ground
-def _chain(n_pipes=6, length=200.0, z=100.0):
+def _chain(n_pipes=5, length=200.0, z=100.0):
     """Flat chain n0 -> n1 -> ... -> sink, one building flow at the head."""
     G = nx.DiGraph()
     nodes = [(i * length, 0.0) for i in range(n_pipes + 1)]
@@ -93,7 +93,8 @@ def test_cheap_stations_are_placed_before_tmax():
     G, sink = _chain()
     _use(design_method="greedy")
     greedy = _design(G, sink)
-    assert get_sewer_info(greedy)["Lifting Stations"] == 0  # 1200 m stays above 6 m
+    # 1000 m from 0.70 m (DN200, min_cover 0.5) at 1:222 ends at about 5.2 m
+    assert get_sewer_info(greedy)["Lifting Stations"] == 0
     _use(design_method="depth_aware", station_cost=50.0, excavation_weight=0.1)
     aware = _design(G, sink)
     assert get_sewer_info(aware)["Lifting Stations"] >= 1
