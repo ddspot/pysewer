@@ -5,6 +5,7 @@
 import dataclasses
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -13,12 +14,19 @@ import networkx as nx
 import numpy as np
 import pytest
 from pyproj import CRS
+from shapely.geometry import LineString
 
 import pysewer
 from pysewer.bundle import NetworkBundle
 from pysewer.config.manager import get_config, reset_config, set_config
 from pysewer.helper import get_edge_gdf, get_sewer_info
-from pysewer.metrics import network_metrics, quality_checks, summarize_findings
+from pysewer.metrics import (
+    depth_bands,
+    drop_structures,
+    network_metrics,
+    quality_checks,
+    summarize_findings,
+)
 from tests.test_bundle import _synthetic
 
 TEST_DATA = Path("tests") / "test_data"
@@ -612,3 +620,122 @@ def test_run_scenario_matches_old_formulas():
     assert list(new) == list(old)  # same keys, same order
     assert new == old
     json.dumps(new)
+
+
+# ------------------------------------------------------ depth bands and drops
+# Network for the depth and drop tests (lengths from the geometry):
+#  U -> M1  public gravity   L=141.42  depth 1.0 -> 2.0, ends at invert 102.0
+#  H -> M1  house connection L=50      depth 0.5 -> 0.5, ends at invert 103.5
+#  M1 -> L  public gravity   L=100     depth 3.0 -> 3.7 -> 2.4, starts at 101.0
+#  L -> S   public gravity   L=100     depth 3.0 -> 2.5 (L is a lifting station)
+# Drops at M1: U 1.0 m (public), H 2.5 m (private). M1 -> L ends in a station:
+# no drop although it ends 0.6 m above the next pipe.
+U, H, M1, L, S2 = (0, 100), (100, 50), (100, 0), (200, 0), (300, 0)
+
+
+def _drop_graph():
+    from tests.test_bundle import _pairs
+
+    G = nx.DiGraph(crs=CRS("EPSG:32633"))
+    G.add_node(U, node_type=None, elevation=106.0, peak_flow=0.001)
+    G.add_node(H, node_type="building", elevation=105.0, peak_flow=0.0005)
+    G.add_node(M1, node_type=None, elevation=104.0, peak_flow=0.0015)
+    G.add_node(L, node_type=None, elevation=103.0, lifting_station=True,
+               total_static_head=1.0, peak_flow=0.0015)
+    G.add_node(S2, node_type="wwtp", elevation=102.0, peak_flow=0.0015)
+    common = {"diameter": 0.3, "pressurized": False, "peak_flow": 0.001,
+              "velocity": 0.8, "d_over_D": 0.3, "slope": -0.01}
+    G.add_edge(U, M1, geometry=LineString([U, M1]),
+               profile=_pairs((0, 106), (141.42, 104)),
+               trench_depth_profile=_pairs((0, 105), (141.42, 102)), **common)
+    G.add_edge(H, M1, geometry=LineString([H, M1]),
+               profile=_pairs((0, 105), (50, 104)),
+               trench_depth_profile=_pairs((0, 104.5), (50, 103.5)),
+               private_sewer=True, **common)
+    G.add_edge(M1, L, geometry=LineString([M1, L]),
+               profile=_pairs((0, 104), (50, 104.5), (100, 103)),
+               trench_depth_profile=_pairs((0, 101), (50, 100.8), (100, 100.6)), **common)
+    G.add_edge(L, S2, geometry=LineString([L, S2]),
+               profile=_pairs((0, 103), (100, 102)),
+               trench_depth_profile=_pairs((0, 100), (100, 99.5)), **common)
+    return G
+
+
+@pytest.fixture
+def db():
+    return NetworkBundle.from_graph(_drop_graph(), name="drops", sinks=[S2])
+
+
+def test_drop_structures_rows(db):
+    d = drop_structures(db)
+    assert list(d.columns) == ["node_id", "pipe_in", "pipe_out", "private",
+                               "invert_in", "invert_out", "height"]
+    assert d["height"].tolist() == pytest.approx([2.5, 1.0])  # largest first
+    assert d["private"].tolist() == [True, False]
+    assert d["node_id"].nunique() == 1
+    assert d["invert_out"].tolist() == pytest.approx([101.0, 101.0])
+
+
+def test_drop_structures_threshold_and_stations(db):
+    assert drop_structures(db, threshold=1.5)["height"].tolist() == pytest.approx([2.5])
+    # the pipe into the lifting station never counts, whatever the threshold
+    assert len(drop_structures(db, threshold=0.0)) == 2
+
+
+def test_drop_structures_none_in_synthetic(b):
+    # synthetic: every pipe ends at a station or the sink
+    assert drop_structures(b).empty
+
+
+def test_depth_bands_exact(db):
+    d = depth_bands(db)
+    bands = d["bands"]
+    assert list(bands) == ["0-1.5", "1.5-3", "3-5", "5+"]
+    half = math.hypot(100, 100) / 2  # U -> M1 goes from 1.0 to 2.0 m
+    assert bands["0-1.5"] == pytest.approx(half + 50)
+    assert bands["1.5-3"] == pytest.approx(half + 50 * 0.6 / 1.3 + 100)
+    assert bands["3-5"] == pytest.approx(50 + 50 * 0.7 / 1.3)
+    assert bands["5+"] == 0.0
+    assert sum(bands.values()) == pytest.approx(network_metrics(db)["gravity_length_m"])
+    assert d["max_depth_along_m"] == pytest.approx(3.7)  # mid-pipe, not at an end
+
+
+def test_depth_bands_without_profiles_use_end_depths(db):
+    flat = dataclasses.replace(db, profiles={})
+    d = depth_bands(flat)
+    # M1 -> L becomes one segment 3.0 -> 2.4: 0.6/0.6 of it below 3 m
+    assert d["bands"]["3-5"] == pytest.approx(0.0, abs=1e-6)
+    assert d["max_depth_along_m"] == pytest.approx(3.0)
+
+
+def test_metrics_depth_and_drop_keys(db):
+    m = network_metrics(db)
+    assert m["n_drops_public"] == 1 and m["n_drops_private"] == 1
+    assert m["max_drop_public_m"] == pytest.approx(1.0)
+    assert m["total_drop_public_m"] == pytest.approx(1.0)
+    assert m["drop_count_public_by_height"] == {"0.05-0.5": 0, "0.5-2": 1, "2-5": 0, "5+": 0}
+    assert m["gravity_length_deeper_3m_m"] == pytest.approx(50 + 50 * 0.7 / 1.3)
+    assert m["gravity_length_deeper_5m_m"] == 0.0
+    assert m["max_depth_along_m"] == pytest.approx(3.7)
+    assert m["max_depth_m"] == pytest.approx(3.0)
+    json.dumps(m)
+
+
+def test_metrics_no_drops_gives_none_and_zeros(b):
+    m = network_metrics(b)
+    assert m["n_drops_public"] == 0 and m["n_drops_private"] == 0
+    assert m["max_drop_public_m"] is None and m["total_drop_public_m"] == 0.0
+    assert set(m["drop_count_public_by_height"].values()) == {0}
+
+
+def test_real_drops_are_gravity_to_gravity(real):
+    d = drop_structures(real)
+    pipes = real.pipes.set_index("pipe_id")
+    assert (pipes.loc[d.pipe_in, "pipe_type"] == "gravity").all()
+    assert (pipes.loc[d.pipe_out, "pipe_type"] == "gravity").all()
+    roles = real.nodes.set_index("node_id").loc[d.node_id, "role"]
+    assert not roles.isin(["pumping_station", "lifting_station", "sink"]).any()
+    m = network_metrics(real)
+    assert m["n_drops_public"] + m["n_drops_private"] == len(d)
+    assert sum(m["gravity_length_by_depth_m"].values()) == pytest.approx(
+        m["gravity_length_m"], rel=1e-6)

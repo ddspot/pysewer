@@ -375,6 +375,20 @@
     }
   }
 
+  function deeperText(m) {
+    const deep = fnum(m.gravity_length_deeper_3m_m);
+    const total = fnum(m.gravity_length_m);
+    if (!Number.isFinite(deep)) return "–";
+    const share = total > 0 ? ` (${Math.round((100 * deep) / total)} %)` : "";
+    return `${fmt(deep, 0)}${share}`;
+  }
+
+  function dropText(m) {
+    if (m.n_drops_public === undefined || m.n_drops_public === null) return "–";
+    if (m.n_drops_public === 0) return "0";
+    return `${m.n_drops_public} (highest ${fmt(m.max_drop_public_m, 2)} m)`;
+  }
+
   function renderMetrics() {
     const m = current.metrics;
     const items = [
@@ -386,6 +400,8 @@
       ["Private pumps", String(m.n_private_pumps), ""],
       ["Max trench depth (gravity)", fmt(m.max_depth_m, 2), "m"],
       ["Mean trench depth (gravity)", fmt(m.mean_depth_m, 2), "m"],
+      ["Gravity length deeper than 3 m", deeperText(m), "m"],
+      ["Drops in the public sewer", dropText(m), ""],
       ["Max filling ratio d/D", fmt(m.max_d_over_D_gravity, 2), ""],
       ["Velocity min / max", `${fmt(m.velocity_min_ms, 2)} / ${fmt(m.velocity_max_ms, 2)}`, "m/s"],
       ["Longest flow path", fmt(m.longest_flow_path_m, 0), "m"],
@@ -1488,6 +1504,9 @@
     ["n_pumping_stations", "Pumping stations", "", 0],
     ["n_lifting_stations", "Lifting stations", "", 0],
     ["max_depth_m", "Max trench depth (gravity)", "m", 2],
+    ["gravity_length_deeper_3m_m", "Gravity length deeper than 3 m", "m", 0],
+    ["n_drops_public", "Drops in the public sewer", "", 0,
+      "Manholes where a public gravity pipe ends at least 0.05 m above the outgoing pipe."],
     ["excavation_proxy_m3_per_m_width", "Excavation proxy", "m³ per m trench width", 0,
       "Trench volume per metre of trench width: sum of pipe length \u00d7 mean depth. Use it to compare variants, not as a cost."],
     ["buildings_connected", "Buildings connected", "", 0],

@@ -22,6 +22,7 @@ quality_checks
 
 from __future__ import annotations
 
+import itertools
 import math
 from types import SimpleNamespace
 from typing import Any
@@ -47,6 +48,27 @@ QUALITY_COLUMNS = (
 
 _SEVERITY_ORDER = {"error": 0, "warning": 1, "info": 2}
 _EPS = 1e-9
+
+# Invert steps smaller than this at a manhole are rounding or minimum-grade
+# artefacts, not drops (test data: gap between 0.003 m and 0.22 m).
+DROP_THRESHOLD = 0.05
+# Upper edges of the trench depth bands (m) and of the drop height bands (m).
+# The last band is open: "5+" holds everything from 5 m.
+DEPTH_BAND_EDGES = (1.5, 3.0, 5.0)
+DROP_HEIGHT_EDGES = (0.5, 2.0, 5.0)
+
+DROP_COLUMNS = (
+    "node_id",
+    "pipe_in",
+    "pipe_out",
+    "private",
+    "invert_in",
+    "invert_out",
+    "height",
+)
+# A pipe that ends at one of these nodes ends in a wet well or at the outlet,
+# not at a manhole, so the step to the next pipe is not a drop.
+_NO_DROP_ROLES = ("pumping_station", "lifting_station", "sink")
 
 
 def _as_bundle(obj: Any) -> NetworkBundle:
@@ -153,6 +175,177 @@ def _unconnected_buildings(b: NetworkBundle) -> pd.Series:
     )
 
 
+def _band_labels(edges: tuple[float, ...], low: float = 0.0) -> list[str]:
+    """``(1.5, 3, 5)`` -> ``["0-1.5", "1.5-3", "3-5", "5+"]``."""
+    bounds = [low, *edges]
+    labels = [f"{a:g}-{b:g}" for a, b in itertools.pairwise(bounds)]
+    return [*labels, f"{edges[-1]:g}+"]
+
+
+def _pipe_depth_segments(b: NetworkBundle, pipe: pd.Series) -> list[tuple[float, float, float]]:
+    """
+    Depth along one pipe as ``(length, depth_start, depth_end)`` segments.
+
+    The depth is ground minus invert at the points of the ground profile (the
+    invert is interpolated there). The chainage is scaled to the ``length``
+    of the pipe, so the segments add up to that length. Without a usable
+    profile, the pipe is one segment between its two end depths.
+    """
+    length = _f(pipe["length"])
+    if length is None or length <= 0:
+        return []
+    prof = b.profiles.get(pipe["pipe_id"]) or {}
+    ground = np.asarray(prof.get("ground") or [], dtype=float).reshape(-1, 2)
+    invert = np.asarray(prof.get("invert") or [], dtype=float).reshape(-1, 2)
+    ok_g = np.isfinite(ground).all(axis=1)
+    ok_i = np.isfinite(invert).all(axis=1)
+    ground, invert = ground[ok_g], invert[ok_i]
+    if len(ground) >= 2 and len(invert) >= 2 and ground[-1, 0] > ground[0, 0]:
+        s = ground[:, 0]
+        order = np.argsort(invert[:, 0], kind="mergesort")
+        inv = np.interp(s, invert[order, 0], invert[order, 1])
+        depth = ground[:, 1] - inv
+        scale = length / (s[-1] - s[0])
+        return [
+            (float((s[i + 1] - s[i]) * scale), float(depth[i]), float(depth[i + 1]))
+            for i in range(len(s) - 1)
+            if s[i + 1] > s[i]
+        ]
+    d0, d1 = _f(pipe["depth_up"]), _f(pipe["depth_down"])
+    if d0 is None or d1 is None:
+        return []
+    return [(length, d0, d1)]
+
+
+def _length_in_band(length: float, d0: float, d1: float, lo: float, hi: float) -> float:
+    """Length of a segment whose depth varies linearly from d0 to d1 in [lo, hi)."""
+    if abs(d1 - d0) < _EPS:
+        return length if lo <= d0 < hi else 0.0
+    a, b_ = min(d0, d1), max(d0, d1)
+    overlap = max(0.0, min(b_, hi) - max(a, lo))
+    return length * overlap / (b_ - a)
+
+
+def depth_bands(bundle: NetworkBundle | nx.Graph) -> dict:
+    """
+    Gravity pipe length in each trench depth band, from the pipe profiles.
+
+    Parameters
+    ----------
+    bundle : NetworkBundle or networkx.DiGraph
+
+    Returns
+    -------
+    dict
+        ``bands``: ``{label: length in m}`` for the bands of
+        :data:`DEPTH_BAND_EDGES` (``"0-1.5"``, ``"1.5-3"``, ``"3-5"``,
+        ``"5+"``). Depth below 0 (crown above ground) counts in the first
+        band. ``max_depth_along_m``: the largest depth at a profile point
+        (None without gravity pipes). It can be larger than the end depths
+        when the ground rises along the pipe.
+
+    Notes
+    -----
+    The depth is linear between two profile points, so a segment can split
+    over two bands. The total of the bands is the gravity length of the
+    pipes with a usable depth.
+    """
+    b = _as_bundle(bundle)
+    gravity = b.pipes[b.pipes["pipe_type"] == "gravity"]
+    labels = _band_labels(DEPTH_BAND_EDGES)
+    lows = [-math.inf, *DEPTH_BAND_EDGES]
+    highs = [*DEPTH_BAND_EDGES, math.inf]
+    bands = dict.fromkeys(labels, 0.0)
+    deepest = None
+    for _, pipe in gravity.iterrows():
+        for length, d0, d1 in _pipe_depth_segments(b, pipe):
+            deepest = max(d0, d1) if deepest is None else max(deepest, d0, d1)
+            for label, lo, hi in zip(labels, lows, highs, strict=True):
+                bands[label] += _length_in_band(length, d0, d1, lo, hi)
+    return {"bands": bands, "max_depth_along_m": deepest}
+
+
+def drop_structures(
+    bundle: NetworkBundle | nx.Graph, threshold: float = DROP_THRESHOLD
+) -> pd.DataFrame:
+    """
+    List the drops at manholes: one row per incoming pipe that drops.
+
+    A drop is where a gravity pipe ends higher than the gravity pipe that
+    leaves the same node. The design step starts the outgoing pipe at the
+    depth of its deepest inflow, so each shallower inflow drops into the
+    manhole. Stations and sinks are not manholes and give no drops.
+
+    Only gravity pipes count, in and out. A pressure main that ends above the
+    next gravity pipe discharges into a chamber; it is not a drop here, but
+    the longitudinal profile marks it as a drop.
+
+    Parameters
+    ----------
+    bundle : NetworkBundle or networkx.DiGraph
+    threshold : float, optional
+        Smallest height (m) that counts as a drop. Default
+        :data:`DROP_THRESHOLD` (0.05 m), the same as in the profile.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns :data:`DROP_COLUMNS`: ``node_id``, ``pipe_in``, ``pipe_out``,
+        ``private`` (the incoming pipe is a house connection),
+        ``invert_in`` (end of the incoming pipe), ``invert_out`` (start of the
+        outgoing pipe) and ``height`` (m). Sorted by height, largest first.
+    """
+    b = _as_bundle(bundle)
+    pipes, nodes = b.pipes, b.nodes
+    gravity = pipes[pipes["pipe_type"] == "gravity"]
+    no_drop = set(nodes.loc[nodes["role"].isin(_NO_DROP_ROLES), "node_id"])
+    for flag in ("pumping_station", "lifting_station"):
+        if flag in nodes:
+            no_drop |= set(nodes.loc[nodes[flag].fillna(False).astype(bool), "node_id"])
+    # the outgoing pipe of each node; with more than one, the highest start
+    out = (
+        gravity.dropna(subset=["invert_up"])
+        .sort_values("invert_up", ascending=False, kind="mergesort")
+        .drop_duplicates("from_node")
+        .set_index("from_node")[["pipe_id", "invert_up"]]
+    )
+    inc = gravity.dropna(subset=["invert_down"])
+    inc = inc[~inc["to_node"].isin(no_drop) & inc["to_node"].isin(out.index)]
+    rows = pd.DataFrame(
+        {
+            "node_id": inc["to_node"].to_numpy(dtype=object),
+            "pipe_in": inc["pipe_id"].to_numpy(dtype=object),
+            "pipe_out": out.loc[inc["to_node"], "pipe_id"].to_numpy(dtype=object),
+            "private": inc["private"].to_numpy(dtype=bool),
+            "invert_in": inc["invert_down"].to_numpy(dtype=float),
+            "invert_out": out.loc[inc["to_node"], "invert_up"].to_numpy(dtype=float),
+        }
+    )
+    rows["height"] = rows["invert_in"] - rows["invert_out"]
+    rows = rows[rows["height"] >= threshold - _EPS]
+    rows = rows.sort_values(["height", "node_id"], ascending=[False, True], kind="mergesort")
+    return rows.reset_index(drop=True)[list(DROP_COLUMNS)]
+
+
+def _drop_summary(drops: pd.DataFrame) -> dict:
+    """Counts and heights of the drops for :func:`network_metrics`."""
+    public = drops[~drops["private"]]["height"]
+    labels = _band_labels(DROP_HEIGHT_EDGES, low=DROP_THRESHOLD)
+    lows = [-math.inf, *DROP_HEIGHT_EDGES]
+    highs = [*DROP_HEIGHT_EDGES, math.inf]
+    by_height = {
+        label: int(((public >= lo) & (public < hi)).sum())
+        for label, lo, hi in zip(labels, lows, highs, strict=True)
+    }
+    return {
+        "n_drops_public": len(public),
+        "n_drops_private": int(drops["private"].sum()),
+        "max_drop_public_m": _f(public.max()) if len(public) else None,
+        "total_drop_public_m": float(public.sum()),
+        "drop_count_public_by_height": by_height,
+    }
+
+
 def network_metrics(bundle: NetworkBundle | nx.Graph) -> dict:
     """
     Summarise a designed network in one JSON-able dictionary.
@@ -192,6 +385,17 @@ def network_metrics(bundle: NetworkBundle | nx.Graph) -> dict:
           the trench volume per metre of trench width. It is a proxy: it
           ignores the shape of the profile, the trench slope and the pipe
           wall.
+        * Depth along the pipes (gravity pipes, from the profiles; see
+          :func:`depth_bands`): ``gravity_length_by_depth_m`` (``{band: m}``,
+          bands ``"0-1.5"``, ``"1.5-3"``, ``"3-5"``, ``"5+"``),
+          ``gravity_length_deeper_3m_m``, ``gravity_length_deeper_5m_m`` and
+          ``max_depth_along_m``.
+        * Drops at manholes (see :func:`drop_structures`): ``n_drops_public``
+          (the incoming pipe is a public sewer), ``n_drops_private`` (the
+          incoming pipe is a house connection), ``max_drop_public_m``,
+          ``total_drop_public_m`` and ``drop_count_public_by_height``
+          (``{band: count}``, bands ``"0.05-0.5"``, ``"0.5-2"``, ``"2-5"``,
+          ``"5+"``).
         * Hydraulics (gravity pipes unless stated): ``peak_flow_max_m3s``
           (all pipes), ``max_d_over_D_gravity``, ``velocity_min_ms``,
           ``velocity_max_ms``.
@@ -233,6 +437,10 @@ def network_metrics(bundle: NetworkBundle | nx.Graph) -> dict:
     d_ok = d_mean.notna()
     excavation = float((d_mean[d_ok] * designed.loc[d_ok, "length"]).sum())
 
+    depth = depth_bands(b)
+    bands = depth["bands"]
+    drops = _drop_summary(drop_structures(b))
+
     graph = nx.Graph()
     graph.add_edges_from(zip(pipes["from_node"], pipes["to_node"], strict=True))
 
@@ -261,6 +469,11 @@ def network_metrics(bundle: NetworkBundle | nx.Graph) -> dict:
         "max_depth_m": max_depth,
         "mean_depth_m": mean_depth,
         "excavation_proxy_m3_per_m_width": excavation,
+        "gravity_length_by_depth_m": bands,
+        "gravity_length_deeper_3m_m": float(bands["3-5"] + bands["5+"]),
+        "gravity_length_deeper_5m_m": float(bands["5+"]),
+        "max_depth_along_m": depth["max_depth_along_m"],
+        **drops,
         "peak_flow_max_m3s": _f(pipes["peak_flow"].max()) if len(pipes) else None,
         "max_d_over_D_gravity": _f(gravity["d_over_D"].max()) if len(gravity) else None,
         "velocity_min_ms": _f(vel.min()) if len(gravity) else None,

@@ -36,6 +36,7 @@ from typing import Any
 import numpy as np
 
 from pysewer.bundle import NetworkBundle
+from pysewer.metrics import DROP_THRESHOLD  # one value for profile and metrics
 
 SCHEMA = "profile/1"
 UNITS = {
@@ -47,9 +48,6 @@ UNITS = {
     "d_over_D": "1",
 }
 _NAN = float("nan")
-# Invert steps smaller than this at a manhole are rounding or minimum-grade
-# artefacts, not drops (test data: gap between 0.003 m and 0.22 m).
-DROP_THRESHOLD = 0.05
 # Tolerance for "no lift" at a station.
 _LIFT_TOL = 1e-6
 _SNAP_TOL = 1e-3
