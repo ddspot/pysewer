@@ -864,3 +864,250 @@ def test_land_index_script_writes_and_checks(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(mod, "fetch_columns_by_row", lambda *a, **k: changed)
     assert mod.main(["--check", "--target", str(target)]) == 1
     assert "shipped, not on the server: R3_C19" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------
+# --aoi: the area of interest of local files
+# --------------------------------------------------------------------------
+
+
+def test_population_modes_marker():
+    assert pop.POPULATION_MODES == ("auto", "ghsl", "floor_area", "none")
+    assert "POPULATION_MODES" in pop.__all__
+    from pysewer.pipeline import _population_plan
+
+    with pytest.raises(ValueError, match=r"POPULATION_MODES|auto"):
+        _population_plan(123, Inputs("d", "r", "b"), manager.get_config(), None)
+
+
+def test_population_modes_marker_is_lazy():
+    import subprocess
+    import sys
+
+    code = (
+        "import sys, pysewer\n"
+        "assert 'pysewer.population' not in sys.modules\n"
+        "assert pysewer.population.POPULATION_MODES[0] == 'auto'\n"
+    )
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+AOI_BOX = "55.0,25.0,55.005,25.005"
+
+
+def _run_args(*extra, base=BASE):
+    return cli.build_parser().parse_args([*base, *extra])
+
+
+def test_aoi_parses_and_is_checked_like_bbox(capsys):
+    p = cli.build_parser()
+    args = p.parse_args([*BASE, "--aoi", AOI_BOX])
+    assert args.aoi == (55.0, 25.0, 55.005, 25.005)
+    cli._check_run_args(p, args)
+    for bad in ("1,2,3", "a,b,c,d", "nan,0,1,1", "10,0,5,1", "0,10,1,5", "0,0,181,1"):
+        with pytest.raises(SystemExit) as ei:
+            cli.main([*BASE, "--aoi", bad])
+        assert ei.value.code == 2
+    assert "--aoi" in capsys.readouterr().err
+
+
+def test_aoi_has_no_area_limit():
+    p = cli.build_parser()
+    args = p.parse_args([*BASE, "--aoi", "10,40,12,42"])  # far above 4 km2
+    cli._check_run_args(p, args)
+
+
+def test_aoi_with_bbox_is_rejected(capsys):
+    with pytest.raises(SystemExit) as ei:
+        cli.main(["run", "--bbox", AOI_BOX, "--aoi", AOI_BOX, "--sink", "1,2"])
+    assert ei.value.code == 2
+    assert "--aoi" in capsys.readouterr().err
+
+
+def test_aoi_needs_local_files(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["run", "--aoi", AOI_BOX, "--sink", "1,2"])
+
+
+def test_aoi_allows_cache_dir_and_offline_but_not_fetch_options(capsys):
+    p = cli.build_parser()
+    cli._check_run_args(
+        p, p.parse_args([*BASE, "--aoi", AOI_BOX, "--cache-dir", "c", "--offline"])
+    )
+    for flag in (["--crs", "32640"], ["--max-area", "5"], ["--source", "overture"]):
+        with pytest.raises(SystemExit):
+            cli.main([*BASE, "--aoi", AOI_BOX, *flag])
+    # without --aoi these two still need --bbox
+    with pytest.raises(SystemExit):
+        cli.main([*BASE, "--cache-dir", "c"])
+
+
+@pytest.mark.parametrize(
+    ("flag", "val"),
+    [
+        ("--population-radius", "50"),
+        ("--population-max-density", "15"),
+        ("--population-m2-per-person", "40"),
+        ("--population-min-area", "9"),
+        ("--population-no-calibration", None),
+    ],
+)
+def test_population_flags_with_aoi_behave_as_with_bbox(flag, val):
+    p = cli.build_parser()
+    extra = [flag, *([val] if val else [])]
+    for area in (["--aoi", AOI_BOX], None):
+        base = BASE if area else ["run", "--bbox", AOI_BOX, "--sink", "1,2"]
+        for pop_args in ([], ["--population", "auto"], ["--population", "ghsl"]):
+            argv = [*base, *(area or []), *pop_args, *extra]
+            cli._check_run_args(p, p.parse_args(argv))  # accepted
+        for pop_args in (["--population", "none"],):
+            with pytest.raises(SystemExit):
+                cli.main([*base, *(area or []), *pop_args, *extra])
+    # without an area and without --population the flags are still rejected
+    with pytest.raises(SystemExit):
+        cli.main([*BASE, *extra])
+
+
+def _local_files(polygons, tmp_path):
+    path = tmp_path / "b.gpkg"
+    polygons.to_file(path, driver="GPKG")
+    return path
+
+
+def _mock_grid(monkeypatch, polygons, tmp_path, calls, fail=False):
+    xmin, _, _, ymax = polygons.total_bounds
+    grid = tmp_path / "g.tif"
+    from .test_population import _grid
+
+    _grid(
+        grid,
+        np.full((40, 40), 5.0),
+        crs=polygons.crs,
+        x0=xmin - 500,
+        y0=ymax + 500,
+        size=50.0,
+    )
+
+    def fake(bbox, cache_dir=None, source="ghsl", offline=False, **kw):
+        calls.append((list(bbox), cache_dir, source, offline))
+        if fail:
+            raise pop.PopulationConnectionError("offline in the test")
+        return grid, {"source": "mock", "bbox_wgs84": list(bbox)}
+
+    monkeypatch.setattr(pop, "fetch_population_grid", fake)
+
+
+def _population_provenance(bundle):
+    prov = bundle.metadata["provenance"]["extra"]
+    return prov, prov["population"]
+
+
+def _cli_bundle(monkeypatch, argv):
+    import pysewer.pipeline as pl
+
+    got = {}
+    real = pl.generate
+
+    def spy(*a, **k):
+        got["inputs"] = a[0]
+        got["kwargs"] = k
+        got["bundle"] = real(*a, **k)
+        return got["bundle"]
+
+    monkeypatch.setattr(pl, "generate", spy)
+    manager.reset_config()
+    assert cli.main(argv) == 0
+    return got
+
+
+def _aoi_of(polygons):
+    w, s, e, n = polygons.to_crs(4326).total_bounds
+    return [
+        round(w - 0.002, 5),
+        round(s - 0.002, 5),
+        round(e + 0.002, 5),
+        round(n + 0.002, 5),
+    ]
+
+
+def _cli_argv(polygons, tmp_path, aoi, *extra):
+    from .test_population import DEM, ROADS
+
+    return [
+        "run", "--dem", str(DEM), "--roads", str(ROADS),
+        "--buildings", str(_local_files(polygons, tmp_path)),
+        "--sink", "691350,2553250", "--progress", "none",
+        "--aoi", ",".join(str(v) for v in aoi), *extra,
+    ]  # fmt: skip
+
+
+def test_aoi_sets_provenance_and_plans_ghsl(monkeypatch, tmp_path, polygons):
+    calls: list = []
+    _mock_grid(monkeypatch, polygons, tmp_path, calls)
+    aoi = _aoi_of(polygons)
+    got = _cli_bundle(monkeypatch, _cli_argv(polygons, tmp_path, aoi))
+    assert got["inputs"].provenance == {"bbox_wgs84": aoi}
+    assert got["kwargs"]["population"] is None  # the implicit default
+    _, popu = _population_provenance(got["bundle"])
+    assert popu["mode"] == "ghsl" and popu["method"] == "grid"
+    assert popu["aoi"] == aoi  # edge scaling uses the given box
+    assert calls[0][0] == aoi
+
+
+def test_aoi_passes_cache_dir_and_offline(monkeypatch, tmp_path, polygons):
+    calls: list = []
+    _mock_grid(monkeypatch, polygons, tmp_path, calls)
+    aoi = _aoi_of(polygons)
+    argv = _cli_argv(
+        polygons, tmp_path, aoi, "--cache-dir", str(tmp_path / "cc"), "--offline"
+    )
+    _cli_bundle(monkeypatch, argv)
+    assert calls[0][1] == str(tmp_path / "cc") and calls[0][3] is True
+
+
+def test_aoi_falls_back_to_floor_area_when_the_grid_fails(
+    monkeypatch, tmp_path, polygons
+):
+    calls: list = []
+    _mock_grid(monkeypatch, polygons, tmp_path, calls, fail=True)
+    got = _cli_bundle(monkeypatch, _cli_argv(polygons, tmp_path, _aoi_of(polygons)))
+    prov, popu = _population_provenance(got["bundle"])
+    assert popu["mode"] == "ghsl" and popu["method"] == "floor_area"
+    assert any("floor area" in n for n in prov["crs_notes"])
+
+
+def test_cli_aoi_auto_equals_foreground_generate(monkeypatch, tmp_path, polygons):
+    from .test_population import DEM, ROADS
+
+    calls: list = []
+    _mock_grid(monkeypatch, polygons, tmp_path, calls)
+    aoi = _aoi_of(polygons)
+    cli_got = _cli_bundle(
+        monkeypatch, _cli_argv(polygons, tmp_path, aoi, "--population", "auto")
+    )
+    manager.reset_config()
+    fg = generate(
+        Inputs(DEM, ROADS, polygons, provenance={"bbox_wgs84": aoi}),
+        sink=(691350, 2553250),
+        population=None,
+    )
+    _, a = _population_provenance(cli_got["bundle"])
+    _, b = _population_provenance(fg)
+    keys = (
+        "mode", "method", "aoi", "total_grid_population", "grid_population_unscaled",
+        "assigned_population", "unassigned_population", "n_by_method",
+        "n_by_use_reason", "n_buildings",
+    )  # fmt: skip
+    assert {k: a[k] for k in keys} == {k: b[k] for k in keys}
+    assert a["assigned_population"] > 0
+
+
+def test_local_files_without_aoi_still_plan_none(monkeypatch, tmp_path, polygons):
+
+    argv = _cli_argv(polygons, tmp_path, [0, 0, 1, 1])
+    i = argv.index("--aoi")
+    del argv[i : i + 2]
+    got = _cli_bundle(monkeypatch, argv)
+    assert got["inputs"].provenance == {}
+    assert "population" not in got["bundle"].metadata["provenance"]["extra"]

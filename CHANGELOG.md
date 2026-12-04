@@ -289,6 +289,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     accepts `population="auto"`, which equals `None`. A program such as the
     RustGIS plugin can always pass the flag. The other population options
     follow the same rules as without the flag.
+  - `pysewer run --aoi W,S,E,N` gives your own files an area of interest
+    (AOI) in WGS84 degrees. It fetches nothing and sets no area limit. It
+    works only with `--dem`, `--roads` and `--buildings`. pysewer puts the
+    box into `provenance["bbox_wgs84"]`, so the population default becomes
+    `ghsl`, the grid edge is scaled to the AOI, and a grid failure falls back
+    to floor area. This is the same as a foreground call of `generate` with
+    that provenance. `--cache-dir` and `--offline` work with `--aoi`.
+    `--aoi` and `--bbox` exclude each other. The population options follow
+    the same rules as with `--bbox`.
+  - `pysewer.population.POPULATION_MODES` lists the named values of
+    `population`: `auto`, `ghsl`, `floor_area` and `none`. A raster path is
+    the fifth form.
   - The script `scripts/update_ghsl_land_index.py` writes the land-tile
     index from the JRC server. `--check` compares the shipped file with
     the server.

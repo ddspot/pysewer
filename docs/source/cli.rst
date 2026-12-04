@@ -40,6 +40,21 @@ Inputs
     Copernicus GLO-30 DEM is a surface model: buildings and trees raise the
     ground. Use a local bare-earth DEM with ``--dem-source PATH`` when you can.
 
+Area of interest of your own files
+    ``--aoi W,S,E,N`` (WGS84 degrees) tells pysewer which area your files
+    cover. It fetches nothing. It works only with ``--dem``, ``--roads`` and
+    ``--buildings`` (not with ``--bbox``, which already sets the area). For
+    the population estimate it acts like ``--bbox``: the default becomes
+    ``ghsl``, the edge cells of the grid are scaled to the box (see
+    :doc:`population`), and a grid failure falls back to the floor area with a
+    note. A program that runs a design in the background can therefore give
+    the same result as a foreground call of
+    :func:`pysewer.pipeline.generate` with ``provenance["bbox_wgs84"]``.
+    pysewer checks the box like ``--bbox`` but sets no area limit.
+    ``--cache-dir`` (the grid cache) and ``--offline`` work with ``--aoi``;
+    ``--crs``, ``--max-area``, ``--source`` and ``--overpass-url`` need
+    ``--bbox``. A large box needs more GHS-POP tiles (about 40 MB each).
+
 Roads and buildings source
     ``--source osm`` (default) queries an Overpass server. ``--source overture``
     reads the Overture Maps GeoParquet from AWS S3 and needs no Overpass
@@ -123,8 +138,8 @@ Population
 
     ``--population auto|ghsl|floor_area|none|PATH``
         ``auto`` is the default behaviour, the same as no flag: ``ghsl`` with
-        ``--bbox`` (if the grid is not available, pysewer uses ``floor_area``
-        and records a note) and ``none`` with your own files. Use it when a
+        ``--bbox`` or ``--aoi`` (if the grid is not available, pysewer uses ``floor_area``
+        and records a note) and ``none`` with your own files and no ``--aoi``. Use it when a
         program (for example a plugin) must always pass the flag.
         ``ghsl`` (default with ``--bbox``) spreads the GHS-POP grid over the
         buildings. ``floor_area`` uses floor area / m² per person. ``none``
@@ -150,7 +165,8 @@ Population
 
     The options other than ``--population`` need the estimate: pysewer
     rejects them with ``--population none``, and with your own files when
-    ``--population`` is not given (``auto`` counts as not given). Numbers must
+    neither ``--population`` nor ``--aoi`` is given (``auto`` counts as not
+    given; ``--aoi`` counts like ``--bbox``). Numbers must
     be finite (``nan`` and ``inf`` are rejected); ``--population-m2-per-person``
     and ``--population-min-area`` must be greater than 0. ``--population-units`` needs a raster
     path. ``--population-max-density``, ``--population-radius`` and

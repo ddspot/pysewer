@@ -115,6 +115,8 @@ def _population_plan(population, inputs: Inputs, config, overrides):
     is a reason text if the user already chose a population attribute or a
     number of people per building, else ``None``.
     """
+    from .population import POPULATION_MODES
+
     # "auto" is the same as None: the implicit default
     implicit = population is None or (
         isinstance(population, str) and population.lower() == "auto"
@@ -122,18 +124,14 @@ def _population_plan(population, inputs: Inputs, config, overrides):
     if implicit:
         population = "ghsl" if (inputs.provenance or {}).get("bbox_wgs84") else "none"
     source = None
-    if isinstance(population, str) and population.lower() in (
-        "none",
-        "ghsl",
-        "floor_area",
-    ):
+    if isinstance(population, str) and population.lower() in POPULATION_MODES:
         mode = population.lower()
     elif isinstance(population, (str, os.PathLike)):
         mode, source = "file", population
     else:
         raise ValueError(
-            "population must be None, 'auto', 'none', 'ghsl', 'floor_area' or a raster "
-            f"path, got {population!r}."
+            "population must be None, one of "
+            f"{POPULATION_MODES} or a raster path, got {population!r}."
         )
     skip = None
     if mode != "none":
@@ -338,6 +336,8 @@ def generate(
         config is restored.
     population : {"auto", "ghsl", "floor_area", "none"}, path or None
         How to give the buildings inhabitants (see :mod:`pysewer.population`).
+        The names are listed in :data:`pysewer.population.POPULATION_MODES`; a
+        raster path is the fifth form.
         ``"ghsl"`` spreads the GHS-POP grid over the residential buildings,
         ``"floor_area"`` divides floor area by m2 per person, a raster path
         uses that grid, ``"none"`` keeps the engine default (one value for

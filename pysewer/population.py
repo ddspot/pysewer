@@ -62,6 +62,7 @@ __all__ = [
     "GHSL_ATTRIBUTION",
     "GHSL_RELEASE",
     "NON_RESIDENTIAL_CLASSES",
+    "POPULATION_MODES",
     "POPULATION_UNITS",
     "RESIDENTIAL_CLASSES",
     "PopulationConnectionError",
@@ -102,6 +103,14 @@ _N_ROWS, _N_COLS = 18, 36
 _NODATA = -200.0
 _GRID_MARGIN_M = 300.0
 _HTTP_TIMEOUT_S = 60
+
+#: The named values of the ``population`` argument of
+#: :func:`pysewer.pipeline.generate` and of ``pysewer run --population``. The
+#: fifth form is the path of a local population raster. ``"auto"`` (and
+#: ``None`` in Python) is the implicit default: ``"ghsl"`` if the inputs carry
+#: an area of interest (``provenance["bbox_wgs84"]``; ``--bbox`` or ``--aoi``
+#: in the CLI), else ``"none"``.
+POPULATION_MODES: tuple[str, ...] = ("auto", "ghsl", "floor_area", "none")
 
 #: Units of a local population raster: people per cell, or a density.
 POPULATION_UNITS: tuple[str, ...] = ("count", "per_km2", "per_ha", "per_m2")

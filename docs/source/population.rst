@@ -22,7 +22,12 @@ When the estimate is used
    * - Buildings fetched for a bounding box (``pysewer run --bbox``,
        :func:`pysewer.sources.fetch_inputs`)
      - The estimate runs by default with the GHS-POP grid (``population="ghsl"``).
-   * - Your own building file (``--buildings``)
+   * - Your own building file (``--buildings``) with an area of interest
+       (``--aoi W,S,E,N``, or ``provenance["bbox_wgs84"]`` in Python)
+     - The estimate runs by default with the GHS-POP grid, exactly as for
+       fetched buildings, including the edge scaling to the area of
+       interest (AOI).
+   * - Your own building file (``--buildings``), no area of interest
      - No estimate by default. The engine uses its old rule (see
        :ref:`population-engine`). Give ``--population`` to use the estimate.
    * - You set ``optimization.inhabitants_dwelling_attribute_name``, or you
@@ -34,9 +39,9 @@ The choices for ``population`` (CLI ``--population``):
 
 ``auto``
     The default behaviour of the table above, in a form that you can write
-    down (``None`` in Python gives the same). With fetched buildings it is
-    ``ghsl``. If the grid is not available, pysewer uses ``floor_area`` and
-    records the reason in the notes. With your own files it is ``none``. The
+    down (``None`` in Python gives the same). With fetched buildings, or with
+    your own files and ``--aoi``, it is ``ghsl``. If the grid is not available, pysewer uses ``floor_area`` and
+    records the reason in the notes. With your own files and no ``--aoi`` it is ``none``. The
     CLI and :func:`pysewer.pipeline.generate` follow the same rules, so a
     background run gives the same result as a foreground call.
 ``ghsl``
