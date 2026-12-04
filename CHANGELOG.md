@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Depth-aware placement of lifting stations: `optimization.design_method:
+  "depth_aware"`. The default `"greedy"` places a lifting station only
+  where a gravity pipe would be deeper than `tmax`. `"depth_aware"` weighs
+  the excavation against `station_cost` over the whole routed network.
+  - Cost model, in metres of shallow pipe: one metre of gravity pipe at
+    depth d costs `1 + excavation_weight * d**2` (new setting, default
+    0.1); a public station costs `station_cost`.
+  - `pysewer.depth_design.plan_lifting_stations` finds the cheapest
+    stations by dynamic programming over the arrival depths (0.05 m grid).
+    `calculate_hydraulic_parameters` then lays the network with them (new
+    argument `lifting_stations`) and still adds a station wherever a pipe
+    would pass `tmax`. The plan is in `G.graph["depth_aware"]`.
+  - `pysewer.depth_design.design_cost` gives the total cost of a designed
+    network with the same model.
+  - The docs page "Trench depth, cover and stations" explains the cost
+    model and the method.
+
 - Trench depth and drop metrics. They show how deep the design step lays
   the gravity pipes, and where it needs drops.
   - `metrics.depth_bands` gives the gravity length in each depth band
