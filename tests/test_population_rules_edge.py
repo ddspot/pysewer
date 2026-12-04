@@ -4,6 +4,7 @@
 import itertools
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -795,7 +796,10 @@ def test_pyproject_ships_the_tile_index():
     assert (REPO / "pysewer" / "data" / "ghsl_pop_tiles.json").is_file()
 
 
-@pytest.mark.skipif(not (REPO / ".git").exists(), reason="not a git checkout")
+@pytest.mark.skipif(
+    not (REPO / ".git").exists() or shutil.which("git") is None,
+    reason="needs a git checkout and the git command",
+)
 def test_gitignore_does_not_hide_the_tile_index():
     r = subprocess.run(
         ["git", "check-ignore", "-q", "pysewer/data/ghsl_pop_tiles.json"],
