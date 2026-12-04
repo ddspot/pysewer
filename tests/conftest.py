@@ -5,6 +5,10 @@ import datetime
 import logging
 import os
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+import geopandas as gpd
+import pytest
 
 logger = logging.getLogger(__name__)
 
@@ -80,3 +84,17 @@ def pytest_runtest_logreport(report):
         )
     elif report.outcome == "skipped":
         logger.warning(f"Test {report.nodeid} was skipped: {report.longrepr}")
+
+
+@pytest.fixture(scope="module")
+def polygons():
+    """The test buildings as 10 m squares (the shapefile holds points).
+
+    Shared by the population tests.
+    """
+    pts = gpd.read_file(Path(__file__).parent / "test_data" / "buildings_clipped.shp")
+    return gpd.GeoDataFrame(
+        {"building": ["house"] * len(pts)},
+        geometry=[g.geoms[0].buffer(5, cap_style=3) for g in pts.geometry],
+        crs=pts.crs,
+    )

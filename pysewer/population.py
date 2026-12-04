@@ -32,6 +32,7 @@ Heavy imports (rasterio, shapely, pyproj) happen inside the functions, so
 from __future__ import annotations
 
 import contextlib
+import http.client
 import logging
 import math
 import os
@@ -41,6 +42,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 
@@ -55,6 +57,7 @@ __all__ = [
     "GHSL_ATTRIBUTION",
     "GHSL_RELEASE",
     "NON_RESIDENTIAL_CLASSES",
+    "POPULATION_UNITS",
     "PopulationConnectionError",
     "assign_population",
     "classify_building",
@@ -91,6 +94,10 @@ _N_ROWS, _N_COLS = 18, 36
 _NODATA = -200.0
 _GRID_MARGIN_M = 300.0
 _DOWNLOAD_TIMEOUT_S = 120
+
+#: Units of a local population raster: people per cell, or a density.
+POPULATION_UNITS: tuple[str, ...] = ("count", "per_km2", "per_ha", "per_m2")
+_UNIT_AREA_M2 = {"per_km2": 1e6, "per_ha": 1e4, "per_m2": 1.0}
 
 # --------------------------------------------------------------------------
 # Building use
@@ -234,24 +241,36 @@ def _prune_partial_clips(cache_dir: Path, keep: Path | None = None) -> None:
 def _read_tile_window(zip_path: Path, target, out) -> None:
     """Copy the part of a tile that overlaps ``target`` into the mosaic ``out``."""
     import rasterio
+    from rasterio.errors import RasterioError
     from rasterio.windows import Window
 
     x0, y0, nx, ny = target  # left, top, columns, rows of the mosaic
-    with zipfile.ZipFile(zip_path) as zf:
-        names = [n for n in zf.namelist() if n.lower().endswith(".tif")]
-    if not names:
-        raise FetchError(f"The GHS-POP archive has no GeoTIFF: {zip_path.name}")
-    with rasterio.open(f"/vsizip/{zip_path}/{names[0]}") as src:
-        left, top = src.bounds.left, src.bounds.top
-        # overlap in pixel indices (the 100 m grids are aligned)
-        c_lo = max(round((x0 - left) / _CELL_M), 0)
-        c_hi = min(round((x0 + nx * _CELL_M - left) / _CELL_M), src.width)
-        r_lo = max(round((top - y0) / _CELL_M), 0)
-        r_hi = min(round((top - (y0 - ny * _CELL_M)) / _CELL_M), src.height)
-        if c_hi <= c_lo or r_hi <= r_lo:
-            return
-        window = Window(c_lo, r_lo, c_hi - c_lo, r_hi - r_lo)
-        block = src.read(1, window=window).astype("float32")
+    if not zipfile.is_zipfile(zip_path):
+        raise FetchError(
+            f"The downloaded GHS-POP tile {zip_path.stem} is not a valid zip "
+            "archive (truncated or corrupt download). Try again later."
+        )
+    try:
+        with zipfile.ZipFile(zip_path) as zf:
+            names = [n for n in zf.namelist() if n.lower().endswith(".tif")]
+        if not names:
+            raise FetchError(f"The GHS-POP archive has no GeoTIFF: {zip_path.name}")
+        with rasterio.open(f"/vsizip/{zip_path}/{names[0]}") as src:
+            left, top = src.bounds.left, src.bounds.top
+            # overlap in pixel indices (the 100 m grids are aligned)
+            c_lo = max(round((x0 - left) / _CELL_M), 0)
+            c_hi = min(round((x0 + nx * _CELL_M - left) / _CELL_M), src.width)
+            r_lo = max(round((top - y0) / _CELL_M), 0)
+            r_hi = min(round((top - (y0 - ny * _CELL_M)) / _CELL_M), src.height)
+            if c_hi <= c_lo or r_hi <= r_lo:
+                return
+            window = Window(c_lo, r_lo, c_hi - c_lo, r_hi - r_lo)
+            block = src.read(1, window=window).astype("float32")
+    except (zipfile.BadZipFile, RasterioError, EOFError, zlib.error, OSError) as exc:
+        raise FetchError(
+            f"The GHS-POP tile {zip_path.stem} could not be read (corrupt or "
+            f"truncated download): {exc}"
+        ) from exc
     oc = round((left + c_lo * _CELL_M - x0) / _CELL_M)
     orow = round((y0 - (top - r_lo * _CELL_M)) / _CELL_M)
     out[orow : orow + block.shape[0], oc : oc + block.shape[1]] = block
@@ -342,10 +361,15 @@ def _fetch_ghsl(
                 raise PopulationConnectionError(
                     f"The GHS-POP server answered {exc.code} for tile {name}."
                 ) from exc
-            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                OSError,
+                http.client.HTTPException,  # IncompleteRead, BadStatusLine, ...
+            ) as exc:
                 raise PopulationConnectionError(
-                    f"Could not reach the GHS-POP server (check the internet "
-                    f"connection): {exc}"
+                    f"Could not download GHS-POP tile {name} (check the internet "
+                    f"connection): {exc!r}"
                 ) from exc
             _read_tile_window(zip_path, (gx0, gy0, nx, ny), mosaic)
         finally:
@@ -447,7 +471,8 @@ def fetch_population_grid(
     Raises
     ------
     FetchError
-        No tile covers the area, or the server has none of the needed tiles.
+        No tile covers the area, the server has none of the needed tiles, or a
+        downloaded tile is corrupt (nothing is cached then).
     PopulationConnectionError
         The server is unreachable (also a ``ConnectionError``).
     OfflineCacheMissError
@@ -580,6 +605,155 @@ def _cell_polygons(data, transform, grid_crs, target_crs, nodata):
     return shapely.polygons(coords), data[rows, cols]
 
 
+def _polygon_parts(geom) -> list:
+    """Return the non-empty polygons inside ``geom`` (lines and points are dropped)."""
+    if geom is None or geom.is_empty:
+        return []
+    if geom.geom_type == "Polygon":
+        return [geom]
+    if hasattr(geom, "geoms"):
+        return [p for g in geom.geoms for p in _polygon_parts(g)]
+    return []
+
+
+def _repair_footprints(gdf: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, dict]:
+    """
+    Make every footprint a valid polygon, one row per part.
+
+    The engine keeps only valid, non-empty polygons. A footprint that is
+    repaired here keeps its people all the way to the engine.
+    """
+    import shapely
+
+    geoms = np.asarray(gdf.geometry.values, dtype=object)
+    present = ~shapely.is_missing(geoms)
+    invalid = np.zeros(len(geoms), bool)
+    invalid[present] = ~shapely.is_valid(geoms[present])
+    fixed = geoms.copy()
+    if invalid.any():
+        fixed[invalid] = shapely.make_valid(geoms[invalid])
+    rows: list[int] = []
+    parts: list = []
+    for i, g in enumerate(fixed):
+        for part in _polygon_parts(g):
+            rows.append(i)
+            parts.append(part)
+    out = gdf.iloc[rows].reset_index(drop=True).copy()
+    out[gdf.geometry.name] = gpd.GeoSeries(parts, crs=gdf.crs)
+    stats = {
+        "n_repaired": int(invalid.sum()),
+        "n_dropped_no_polygon": int(len(geoms) - len(set(rows))),
+    }
+    return out, stats
+
+
+def _class_rank(value) -> int:
+    """Rank a building class: 0 empty, 1 generic ``yes``, 2 specific."""
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return 0
+    text = str(value).strip().lower()
+    if not text:
+        return 0
+    return 1 if text == "yes" else 2
+
+
+def _drop_duplicate_footprints(gdf: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, int]:
+    """Drop exact duplicate footprints; keep the one with the most specific class."""
+    import shapely
+
+    if len(gdf) < 2:
+        return gdf, 0
+    keys = shapely.to_wkb(shapely.normalize(np.asarray(gdf.geometry.values)))
+    ranks = (
+        [_class_rank(v) for v in gdf["building"]]
+        if "building" in gdf
+        else [0] * len(gdf)
+    )
+    best: dict = {}
+    for i, key in enumerate(keys):
+        if key not in best or ranks[i] > ranks[best[key]]:
+            best[key] = i
+    keep = np.zeros(len(gdf), bool)
+    keep[list(best.values())] = True
+    if keep.all():
+        return gdf, 0
+    return gdf[keep].reset_index(drop=True).copy(), int((~keep).sum())
+
+
+def _merge_coincident_centroids(
+    gdf: gpd.GeoDataFrame, pop: np.ndarray, how: np.ndarray
+) -> tuple[gpd.GeoDataFrame, np.ndarray, np.ndarray, int]:
+    """
+    Merge buildings whose centroids have identical coordinates.
+
+    The engine keys a building node by its exact centroid ``(x, y)``, so such
+    buildings collapse to one node. Their people are summed into the first row.
+    """
+    import shapely
+
+    xy = shapely.get_coordinates(shapely.centroid(np.asarray(gdf.geometry.values)))
+    groups: dict = {}
+    for i, key in enumerate(map(tuple, xy.tolist())):
+        groups.setdefault(key, []).append(i)
+    merged = [g for g in groups.values() if len(g) > 1]
+    if not merged:
+        return gdf, pop, how, 0
+    pop, how = pop.copy(), how.copy()
+    drop = np.zeros(len(gdf), bool)
+    for g in merged:
+        first = g[0]
+        # the method of the first row that carries people, else of the first row
+        lead = next((i for i in g if pop[i] > 0), first)
+        total = pop[g].sum()
+        pop[first], how[first] = total, how[lead]
+        drop[g[1:]] = True
+    keep = ~drop
+    return (
+        gdf[keep].reset_index(drop=True).copy(),
+        pop[keep],
+        how[keep],
+        int(drop.sum()),
+    )
+
+
+def _cell_area_m2(data_shape, transform, crs) -> np.ndarray:
+    """Area of each cell in m2: a row vector (n_rows, 1) or a scalar array."""
+    from pyproj import CRS
+
+    crs = CRS.from_user_input(crs)
+    if not (crs.is_projected or crs.is_geographic):
+        raise ValueError(
+            "units other than 'count' need a projected or geographic CRS; "
+            f"the population raster has {crs.to_string()!r}."
+        )
+    if crs.is_projected:
+        factor = crs.axis_info[0].unit_conversion_factor or 1.0
+        return np.array(
+            [[abs(transform.a * transform.e - transform.b * transform.d)]]
+        ) * (factor**2)
+    geod = crs.get_geod()
+    areas = np.empty((data_shape[0], 1))
+    for r in range(data_shape[0]):
+        ring = [
+            (transform.a * c + transform.b * rr + transform.c,
+             transform.d * c + transform.e * rr + transform.f)
+            for c, rr in ((0, r), (1, r), (1, r + 1), (0, r + 1))
+        ]  # fmt: skip
+        lons, lats = zip(*ring, strict=True)
+        areas[r, 0] = abs(geod.polygon_area_perimeter(lons, lats)[0])
+    return areas
+
+
+def _density_to_counts(data, transform, crs, nodata, units: str) -> np.ndarray:
+    """Convert a density raster to people per cell. Invalid cells become NaN."""
+    valid = np.isfinite(data) & (data >= 0)
+    if nodata is not None and not math.isnan(nodata):
+        valid &= data != nodata
+    cell = _cell_area_m2(data.shape, transform, crs)
+    out = np.where(valid, data * cell / _UNIT_AREA_M2[units], np.nan)
+    return out
+
+
 def assign_population(
     buildings: gpd.GeoDataFrame,
     grid=None,
@@ -590,6 +764,7 @@ def assign_population(
     default_floors: float = 1.0,
     floor_height: float = 3.0,
     min_area_m2: float = 25.0,
+    units: str = "count",
 ) -> gpd.GeoDataFrame:
     """
     Add ``population`` and ``population_method`` to building footprints.
@@ -602,7 +777,11 @@ def assign_population(
         numeric of ``levels``, ``num_floors``, ``building:levels``; else
         ``round(height / floor_height)``; else ``default_floors``. Multi-part
         footprints are split into one row per part, so that each point of the
-        engine gets its own share.
+        engine gets its own share. Invalid footprints are repaired
+        (``shapely.make_valid``, polygonal parts only), exact duplicates are
+        dropped, and buildings with an identical centroid are merged (their
+        people are summed), so that no person is lost between this module and
+        the engine. The returned geometry is the repaired one.
     grid : path, (array, transform, crs) or None
         Population raster (people per cell, any CRS). ``None`` means no grid.
     method : {"auto", "grid", "floor_area"}, default "auto"
@@ -620,13 +799,17 @@ def assign_population(
         a height (m).
     min_area_m2 : float, default 25.0
         Footprints below this area get 0 residents.
+    units : {"count", "per_km2", "per_ha", "per_m2"}, default "count"
+        Unit of the cell values of ``grid``. A density is multiplied by the
+        cell area (from the transform in a projected CRS, geodesic per row in
+        a geographic CRS). GHS-POP is always a count.
 
     Returns
     -------
     geopandas.GeoDataFrame
         A copy in the CRS of ``buildings`` with ``population`` (float) and
         ``population_method`` (``grid``, ``floor_area``, ``grid_uncovered``,
-        ``non_residential``, ``too_small``). The summary is in
+        ``grid_zero``, ``non_residential``, ``too_small``). The summary is in
         ``result.attrs["population_provenance"]`` (grid total, assigned,
         unassigned, counts).
 
@@ -652,18 +835,18 @@ def assign_population(
         raise ValueError("m2_per_person and floor_height must be positive.")
     if method == "grid" and grid is None:
         raise ValueError("method='grid' needs a grid.")
+    if units not in POPULATION_UNITS:
+        raise ValueError(f"units must be one of {POPULATION_UNITS}, got {units!r}.")
     use_grid = grid is not None and method in ("auto", "grid")
 
-    gdf = buildings
-    if gdf.geom_type.isin(["MultiPolygon"]).any():
-        gdf = gdf.explode(index_parts=False)
-    gdf = gdf.reset_index(drop=True).copy()
+    gdf, repair = _repair_footprints(buildings)
+    gdf, n_duplicates = _drop_duplicate_footprints(gdf)
     n = len(gdf)
     area = gdf.geometry.area.to_numpy()
     floors = _floors(gdf, default_floors, floor_height)
     if residential_filter:
         res = (
-            np.array([classify_building(v) for v in gdf["building"]])
+            np.array([classify_building(v) for v in gdf["building"]], dtype=bool)
             if "building" in gdf
             else np.ones(n, bool)
         )
@@ -685,6 +868,9 @@ def assign_population(
         "floor_height": floor_height,
         "min_area_m2": min_area_m2,
         "residential_filter": residential_filter,
+        "units": units,
+        **repair,
+        "n_duplicates_dropped": n_duplicates,
     }
     covered = np.zeros(n, bool)
     if use_grid and eligible.any() and n:
@@ -694,6 +880,8 @@ def assign_population(
         data, transform, gcrs, nodata = _read_grid(
             grid, tuple(gdf.total_bounds), gdf.crs
         )
+        if units != "count":
+            data = _density_to_counts(data, transform, gcrs, nodata, units)
         polys, vals = _cell_polygons(data, transform, gcrs, gdf.crs, nodata)
         geoms = gdf.geometry.values
         # the building index only has eligible buildings
@@ -716,16 +904,18 @@ def assign_population(
             weight, cell_w[ci], out=np.zeros_like(weight), where=cell_w[ci] > 0
         )
         np.add.at(pop, idx[bi], vals[ci] * share)
-        touched = np.zeros(n, bool)
+        touched = np.zeros(n, bool)  # overlaps a valid cell
         touched[idx[bi[inter > 0]]] = True
-        covered = touched
+        positive = np.zeros(n, bool)  # overlaps a cell with people
+        positive[idx[bi[(inter > 0) & (vals[ci] > 0)]]] = True
+        covered = positive
         # people in the cells that touch the bounding box of all buildings
         xmin, ymin, xmax, ymax = gdf.total_bounds
         rect = shapely.box(xmin, ymin, xmax, ymax)
         in_rect = shapely.intersects(polys, rect) if len(polys) else np.empty(0, bool)
         total_grid = float(vals[in_rect].sum()) if len(polys) else 0.0
         assigned_grid = float(pop[idx].sum())
-        how[idx[touched[idx]]] = "grid"
+        how[idx[positive[idx]]] = "grid"
         summary.update(
             total_grid_population=total_grid,
             unassigned_population=max(total_grid - assigned_grid, 0.0),
@@ -733,22 +923,29 @@ def assign_population(
         )
         rest = eligible & ~covered
         if method == "grid":
-            how[rest] = "grid_uncovered"
+            how[rest & touched] = "grid_zero"
+            how[rest & ~touched] = "grid_uncovered"
         else:
             pop[rest] = area[rest] * floors[rest] / m2_per_person
             how[rest] = "floor_area"
     elif eligible.any():
         pop[eligible] = area[eligible] * floors[eligible] / m2_per_person
         how[eligible] = "floor_area"
+    gdf, pop, how, n_merged = _merge_coincident_centroids(gdf, pop, how)
+    # all counts come after the merge: they add up to n_buildings
+    counts = {
+        "n_residential": int((~np.isin(how, ["non_residential", "too_small"])).sum()),
+        "n_non_residential": int((how == "non_residential").sum()),
+        "n_too_small": int((how == "too_small").sum()),
+    }
     out = gdf
     out["population"] = pop.astype(float)
     out["population_method"] = how
     summary.update(
         assigned_population=float(pop.sum()),
-        n_buildings=int(n),
-        n_residential=int(eligible.sum()),
-        n_non_residential=int((~res).sum()),
-        n_too_small=int((res & ~big).sum()),
+        n_buildings=len(out),
+        n_centroid_merged=n_merged,
+        **counts,
         n_by_method={
             k: int(v) for k, v in zip(*np.unique(how, return_counts=True), strict=True)
         },

@@ -500,6 +500,11 @@ def _cmd_run(args: argparse.Namespace) -> int:
         name=name,
         progress=progress,
         population=args.population,
+        population_options=(
+            {"units": args.population_units}
+            if getattr(args, "population_units", None)
+            else None
+        ),
         cache_dir=args.cache_dir,
         offline=args.offline,
     )
@@ -815,6 +820,13 @@ def build_parser() -> argparse.ArgumentParser:
         "optimization.inhabitants_dwelling (default: ghsl with --bbox, none with "
         "files)",
     )
+    g.add_argument(
+        "--population-units",
+        choices=("count", "per_km2", "per_ha", "per_m2"),
+        help="unit of the cell values of a --population raster PATH: 'count' "
+        "(people per cell, default) or a density, which is multiplied by the "
+        "cell area (GHS-POP is always a count)",
+    )
     g = p.add_argument_group("sink")
     g.add_argument(
         "--sink",
@@ -938,6 +950,15 @@ def _check_run_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -
         parse_overrides(args.set)
     except ValueError as exc:
         parser.error(str(exc))
+    units = getattr(args, "population_units", None)
+    if units and (
+        args.population is None
+        or str(args.population).lower() in ("none", "ghsl", "floor_area")
+    ):
+        parser.error(
+            "--population-units needs --population PATH (a raster file); "
+            f"--population is {args.population!r}"
+        )
     if args.bbox is not None:
         if any(files):
             parser.error("use either --bbox or --dem/--roads/--buildings, not both")
