@@ -117,6 +117,52 @@ Debugging
     ``--debug`` (before or after the subcommand) shows the Python traceback
     of an error instead of one ``error:`` line.
 
+Population
+    pysewer estimates the people in each building. :doc:`population` gives
+    the method and the reasons for the default values.
+
+    ``--population auto|ghsl|floor_area|none|PATH``
+        ``auto`` is the default behaviour, the same as no flag: ``ghsl`` with
+        ``--bbox`` (if the grid is not available, pysewer uses ``floor_area``
+        and records a note) and ``none`` with your own files. Use it when a
+        program (for example a plugin) must always pass the flag.
+        ``ghsl`` (default with ``--bbox``) spreads the GHS-POP grid over the
+        buildings. ``floor_area`` uses floor area / m² per person. ``none``
+        uses the old rule (``optimization.inhabitants_dwelling`` people per
+        building; default for your own files). ``PATH`` is a local population
+        raster.
+    ``--population-units count|per_km2|per_ha|per_m2``
+        The unit of a raster given with ``--population PATH``. Default
+        ``count`` (people per cell).
+    ``--population-max-density M2``
+        Density cap: at least M2 m² floor area per person. Default 10.
+        ``0`` switches the cap off.
+    ``--population-radius M``
+        Search radius for people that a cell cannot place. Default 200 m.
+        ``0`` switches the search off.
+    ``--population-m2-per-person M2``
+        Floor area per person for the floor-area estimate. Default 35.
+    ``--population-min-area M2``
+        Smallest footprint that gets people. Default 25.
+    ``--population-no-calibration``
+        Do not measure the floor area per person from the grid; always use
+        ``--population-m2-per-person``.
+
+    The options other than ``--population`` need the estimate: pysewer
+    rejects them with ``--population none``, and with your own files when
+    ``--population`` is not given (``auto`` counts as not given). Numbers must
+    be finite (``nan`` and ``inf`` are rejected); ``--population-m2-per-person``
+    and ``--population-min-area`` must be greater than 0. ``--population-units`` needs a raster
+    path. ``--population-max-density``, ``--population-radius`` and
+    ``--population-no-calibration`` need a grid (not ``floor_area``).
+
+    .. code-block:: bash
+
+        # a national 100 m grid in people per hectare, a stricter density cap
+        pysewer run --bbox 12.30,51.31,12.31,51.315 --out net.gpkg \
+            --population zensus_100m.tif --population-units per_ha \
+            --population-max-density 15
+
 ``pysewer fetch``
 -----------------
 

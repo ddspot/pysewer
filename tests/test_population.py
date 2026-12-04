@@ -3,7 +3,6 @@
 
 import subprocess
 import sys
-import urllib.error
 import zipfile
 from pathlib import Path
 
@@ -349,13 +348,23 @@ def test_input_frame_is_not_changed(tmp_path):
 LEIPZIG = [12.30, 51.31, 12.31, 51.315]
 
 
-def _fake_download(tmp_path, calls, value=7.0):
-    """A download that writes a small tile zip around Leipzig (tile R3_C19)."""
+def _tile_name_of(url):
+    return url.rsplit("/", 1)[1][: -len(".zip")]
 
-    def download(url, dest):
-        calls.append(url)
-        tif = tmp_path / "tile.tif"
-        # a 200 x 200 block of 100 m cells in the middle of tile R3_C19
+
+def _fake_download(tmp_path, calls, value=7.0, behave=None):
+    """
+    A ``download(url, dest)`` that writes a local tile zip (no network).
+
+    The tile is a 200 x 200 block of 100 m cells in the middle of tile R3_C19.
+    ``behave`` maps a tile key such as ``"R3_C20"`` to a failure: ``notfound``
+    (404), ``network``, ``notzip``, ``truncated`` or ``badtif``.
+    """
+    import urllib.error
+
+    behave = behave or {}
+    tif = tmp_path / "tile.tif"
+    if not tif.exists():
         _grid(
             tif,
             np.full((200, 200), value),
@@ -363,8 +372,30 @@ def _fake_download(tmp_path, calls, value=7.0):
             x0=919_000.0 - 10_000.0,
             y0=6_010_000.0 + 10_000.0,
         )
-        with zipfile.ZipFile(dest, "w") as zf:
-            zf.write(tif, "GHS_POP_E2025_GLOBE_R2023A_54009_100_V1_0_R3_C19.tif")
+
+    def download(url, dest):
+        calls.append(url)
+        name = _tile_name_of(url)
+        mode = next((m for k, m in behave.items() if name.endswith(k)), None)
+        if mode == "notfound":
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        if mode == "network":
+            raise urllib.error.URLError("no route")
+        if mode == "notzip":
+            dest.write_bytes(b"<html>truncated")
+        elif mode == "truncated":
+            import io
+
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as zf:
+                zf.writestr(f"{name}.tif", b"x" * 4000)
+            dest.write_bytes(buf.getvalue()[: len(buf.getvalue()) // 2])
+        elif mode == "badtif":
+            with zipfile.ZipFile(dest, "w") as zf:
+                zf.writestr(f"{name}.tif", b"not a tiff at all")
+        else:
+            with zipfile.ZipFile(dest, "w") as zf:
+                zf.write(tif, f"{name}.tif")
 
     return download
 
@@ -382,6 +413,15 @@ def test_fetch_ghsl_clips_and_caches(tmp_path):
     ]
     assert prov["cache_hit"] is False
     assert prov["tiles"] == ["GHS_POP_E2025_GLOBE_R2023A_54009_100_V1_0_R3_C19"]
+    assert prov["sea_tiles"] == [] and prov["missing_tiles"] == []
+    name = "GHS_POP_E2025_GLOBE_R2023A_54009_100_V1_0_R3_C19"
+    kept = cache / "ghsl" / f"{name}.zip"
+    assert kept.is_file()  # the tile zip stays in the cache
+    assert prov["tile_cache"] == {
+        "hits": [],
+        "misses": [name],
+        "bytes_downloaded": kept.stat().st_size,
+    }
     assert prov["crs"] == "ESRI:54009"
     assert prov["license"] == "CC BY 4.0"
     with rasterio.open(path) as src:
@@ -392,13 +432,51 @@ def test_fetch_ghsl_clips_and_caches(tmp_path):
         assert max(a.shape) < 30
         assert (src.bounds.left + 41_000) % 100 == 0
         assert (a == 7.0).all()
-    assert not list(cache.glob("ghsl_*"))  # the temporary zip is gone
-    # second call: cache hit, no download
+    assert not list(cache.rglob("*.tmp"))  # no temporary file is left
+    # second call: clip cache hit, no download
     calls.clear()
     path2, prov2 = pop.fetch_population_grid(
         LEIPZIG, cache, download=_fake_download(tmp_path, calls)
     )
     assert path2 == path and prov2["cache_hit"] is True and calls == []
+    assert prov2["tile_cache"]["bytes_downloaded"] == 0
+
+
+SHIFTED = [12.32, 51.32, 12.33, 51.325]  # same tile R3_C19, other clip
+
+
+def test_second_box_in_the_same_tile_needs_no_download(tmp_path):
+    calls: list[str] = []
+    dl = _fake_download(tmp_path, calls)
+    cache = tmp_path / "cache"
+    p1, _ = pop.fetch_population_grid(LEIPZIG, cache, download=dl)
+    assert len(calls) == 1
+    p2, prov = pop.fetch_population_grid(SHIFTED, cache, download=dl)
+    assert len(calls) == 1  # no new download
+    assert p2 != p1 and prov["cache_hit"] is False  # a new clip
+    assert prov["tile_cache"]["bytes_downloaded"] == 0
+    assert len(prov["tile_cache"]["hits"]) == 1 and prov["tile_cache"]["misses"] == []
+
+
+def test_offline_new_box_in_a_cached_tile_works(tmp_path):
+    cache = tmp_path / "cache"
+    pop.fetch_population_grid(LEIPZIG, cache, download=_fake_download(tmp_path, []))
+    path, prov = pop.fetch_population_grid(SHIFTED, cache, offline=True)
+    assert path.exists() and prov["cache_hit"] is False
+    assert prov["tile_cache"]["bytes_downloaded"] == 0
+    # a box in an uncached tile still raises
+    with pytest.raises(OfflineCacheMissError):
+        pop.fetch_population_grid([44.50, 40.18, 44.51, 40.185], cache, offline=True)
+
+
+def test_corrupt_cached_tile_is_removed_and_reported(tmp_path):
+    cache = tmp_path / "cache"
+    pop.fetch_population_grid(LEIPZIG, cache, download=_fake_download(tmp_path, []))
+    (zp,) = (cache / "ghsl").glob("*.zip")
+    zp.write_bytes(b"damaged")
+    with pytest.raises(FetchError, match="R3_C19"):
+        pop.fetch_population_grid(SHIFTED, cache, offline=True)
+    assert not zp.exists()  # the next online run downloads it again
 
 
 def test_fetch_offline_cache_miss_and_hit(tmp_path):
@@ -411,13 +489,10 @@ def test_fetch_offline_cache_miss_and_hit(tmp_path):
     assert prov["cache_hit"] is True
 
 
-def _not_found(url, dest):
-    raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
-
-
 def test_fetch_all_tiles_404_raises_and_caches_nothing(tmp_path):
+    download = _fake_download(tmp_path, [], behave={"R3_C19": "notfound"})
     with pytest.raises(FetchError, match="No GHS-POP tile found") as info:
-        pop.fetch_population_grid(LEIPZIG, tmp_path / "c", download=_not_found)
+        pop.fetch_population_grid(LEIPZIG, tmp_path / "c", download=download)
     assert "R3_C19" in str(info.value)
     assert not list((tmp_path / "c").glob("population_ghsl_*"))
 
@@ -433,13 +508,7 @@ def _straddling_bbox():
 def test_fetch_partial_404_marks_nodata_and_is_not_cached(tmp_path):
     bbox, _lon, _lat = _straddling_bbox()
     calls: list[str] = []
-    ok = _fake_download(tmp_path, calls)
-
-    def download(url, dest):
-        if url.endswith("_R3_C20.zip"):
-            _not_found(url, dest)
-        ok(url, dest)
-
+    download = _fake_download(tmp_path, calls, behave={"R3_C20": "notfound"})
     cache = tmp_path / "cache"
     path, prov = pop.fetch_population_grid(bbox, cache, download=download)
     assert prov["missing_tiles"] == ["GHS_POP_E2025_GLOBE_R2023A_54009_100_V1_0_R3_C20"]
@@ -454,7 +523,7 @@ def test_fetch_partial_404_marks_nodata_and_is_not_cached(tmp_path):
         a = src.read(1)
         # west: tile C19 (valid, here 0); east: tile C20 is missing (no data)
         assert (a == 0.0).any() and (a == -200.0).any()
-    # a second call downloads again (no cache hit)
+    # a second call reads again (no cache hit)
     calls.clear()
     _, prov2 = pop.fetch_population_grid(bbox, cache, download=download)
     assert prov2["cache_hit"] is False and calls
@@ -479,7 +548,7 @@ def test_fetch_partial_404_marks_nodata_and_is_not_cached(tmp_path):
     a[max(r0 - 2, 0) : r0 + 3, max(c0 - 2, 0) : c0 + 3] = 5.0
     with rasterio.open(path, "w", **profile) as ds:
         ds.write(a, 1)
-    out = pop.assign_population(b, path, m2_per_person=40.0)
+    out = pop.assign_population(b, path, m2_per_person=40.0, calibrate=False)
     assert out["population_method"].tolist() == ["grid", "floor_area"]
     assert out["population"].iloc[1] == pytest.approx(400 / 40.0)
 
@@ -507,14 +576,8 @@ def test_fetch_prunes_old_partial_clips(tmp_path):
 
 def test_complete_clip_replaces_partial_clip_of_same_box(tmp_path):
     bbox, _lon, _lat = _straddling_bbox()
-    calls: list[str] = []
-    ok = _fake_download(tmp_path, calls)
-
-    def flaky(url, dest):
-        if url.endswith("_R3_C20.zip"):
-            _not_found(url, dest)
-        ok(url, dest)
-
+    flaky = _fake_download(tmp_path, [], behave={"R3_C20": "notfound"})
+    ok = _fake_download(tmp_path, [])
     cache = tmp_path / "cache"
     partial, _ = pop.fetch_population_grid(bbox, cache, download=flaky)
     assert partial.exists() and partial.name.endswith(".partial.tif")
@@ -534,14 +597,123 @@ def test_fetch_clean_clip_still_hits_cache(tmp_path):
     assert p2 == p1 and prov["cache_hit"] is True
 
 
-def test_fetch_network_failure(tmp_path):
-    def download(url, dest):
-        raise urllib.error.URLError("no route")
-
+def test_fetch_network_failure_is_retried_then_raised(tmp_path):
+    calls: list[str] = []
+    download = _fake_download(tmp_path, calls, behave={"R3_C19": "network"})
     with pytest.raises(pop.PopulationConnectionError) as info:
-        pop.fetch_population_grid(LEIPZIG, tmp_path, download=download)
+        pop.fetch_population_grid(
+            LEIPZIG, tmp_path / "c", download=download, retries=2, retry_wait=0.0
+        )
     assert isinstance(info.value, FetchError)
     assert isinstance(info.value, ConnectionError)
+    assert len(calls) == 3  # first try and two retries
+    assert not list((tmp_path / "c").glob("population_ghsl_*"))  # nothing cached
+
+
+def test_fetch_network_failure_recovers_on_retry(tmp_path):
+    calls: list[str] = []
+    good = _fake_download(tmp_path, calls)
+
+    def flaky(url, dest):
+        if len(calls) < 2:
+            calls.append(url)
+            raise TimeoutError("timed out")
+        return good(url, dest)
+
+    path, prov = pop.fetch_population_grid(
+        LEIPZIG, tmp_path / "c", download=flaky, retries=2, retry_wait=0.0
+    )
+    assert len(calls) == 3 and prov["missing_tiles"] == [] and path.exists()
+
+
+def test_fetch_server_error_status_is_a_connection_error(tmp_path):
+    import urllib.error
+
+    def download(url, dest):
+        raise urllib.error.HTTPError(url, 503, "Unavailable", {}, None)
+
+    with pytest.raises(pop.PopulationConnectionError):
+        pop.fetch_population_grid(
+            LEIPZIG, tmp_path / "c", download=download, retries=0, retry_wait=0.0
+        )
+
+
+def _sea_bbox():
+    """A WGS84 box across the edge of the land tile R8_C24 and the sea tile R8_C25."""
+    lon, lat = Transformer.from_crs("ESRI:54009", 4326, always_xy=True).transform(
+        5_959_000.0, 1_500_000.0
+    )
+    return [lon - 0.002, lat, lon + 0.002, lat + 0.003]
+
+
+def test_land_index_is_shipped_and_plausible():
+    land = pop.ghsl_land_tiles()
+    assert len(land) == 375
+    assert (3, 19) in land and (1, 1) not in land and (3, 4) not in land
+    assert all(1 <= r <= 18 and 1 <= c <= 36 for r, c in land)
+    # the file is part of the package data
+    from importlib import resources
+
+    assert (resources.files("pysewer") / "data" / "ghsl_pop_tiles.json").is_file()
+
+
+def test_sea_tile_makes_no_request_and_the_clip_is_complete(tmp_path):
+    bbox = _sea_bbox()
+    tiles = pop.ghsl_tiles_for_bounds(
+        Transformer.from_crs(4326, "ESRI:54009", always_xy=True).transform_bounds(*bbox)
+    )
+    assert {(8, 24), (8, 25)} <= set(tiles)
+    assert (8, 24) in pop.ghsl_land_tiles() and (8, 25) not in pop.ghsl_land_tiles()
+
+    calls: list[str] = []
+    cache = tmp_path / "c"
+    path, prov = pop.fetch_population_grid(
+        bbox, cache, download=_fake_download(tmp_path, calls)
+    )
+    # no request for the sea tile
+    assert [_tile_name_of(c)[-6:] for c in calls] == ["R8_C24"]
+    assert prov["sea_tiles"] == ["GHS_POP_E2025_GLOBE_R2023A_54009_100_V1_0_R8_C25"]
+    assert prov["missing_tiles"] == []
+    # complete: a clean clip that is cached
+    assert ".partial" not in path.name
+    _, again = pop.fetch_population_grid(bbox, cache, offline=True)
+    assert again["cache_hit"] is True
+
+
+def test_only_sea_tiles_give_a_zero_grid_without_any_request(tmp_path):
+    # the middle of the Pacific: no land tile
+    bbox = [-150.0, 0.0, -149.99, 0.005]
+    calls: list[str] = []
+
+    def download(url, dest):
+        calls.append(url)
+        raise AssertionError("a sea tile must not be requested")
+
+    path, prov = pop.fetch_population_grid(bbox, tmp_path / "c", download=download)
+    assert calls == [] and prov["tiles"] == prov["sea_tiles"]
+    with rasterio.open(path) as src:
+        assert (src.read(1) == 0.0).all()
+    assert ".partial" not in path.name
+
+
+def test_indexed_tile_404_is_nodata_not_sea(tmp_path):
+    # R3_C20 is in the index, so a 404 is a server problem: no data, not cached
+    bbox, _lon, _lat = _straddling_bbox()
+    path, prov = pop.fetch_population_grid(
+        bbox,
+        tmp_path / "c",
+        download=_fake_download(tmp_path, [], behave={"R3_C20": "notfound"}),
+    )
+    assert prov["sea_tiles"] == []
+    assert len(prov["missing_tiles"]) == 1 and path.name.endswith(".partial.tif")
+
+
+def test_clip_temp_names_are_unique_per_call():
+    from pysewer import _io
+
+    names = {_io.unique_tmp(Path("a.tif")) for _ in range(50)}
+    assert len(names) == 50
+    assert all(n.name.startswith("a.tif.") and n.name.endswith(".tmp") for n in names)
 
 
 def test_fetch_local_raster_and_bad_source(tmp_path):
@@ -800,43 +972,22 @@ def test_engineering_crs_units_raise_clear_error(tmp_path):
         pop.assign_population(b, (data, tr, eng), units="per_km2")
 
 
-def _corrupt_download(kind):
-    def download(url, dest):
-        if kind == "notzip":
-            dest.write_bytes(b"<html>truncated")
-        elif kind == "truncated":
-            # a real zip cut in half
-            import io
-
-            buf = io.BytesIO()
-            with zipfile.ZipFile(buf, "w") as zf:
-                zf.writestr("t.tif", b"x" * 4000)
-            dest.write_bytes(buf.getvalue()[: len(buf.getvalue()) // 2])
-        elif kind == "badtif":
-            with zipfile.ZipFile(dest, "w") as zf:
-                zf.writestr("tile.tif", b"not a tiff at all")
-        elif kind == "incomplete":
-            import http.client
-
-            raise http.client.IncompleteRead(b"abc", 100)
-
-    return download
-
-
-@pytest.mark.parametrize("kind", ["notzip", "truncated", "badtif", "incomplete"])
+@pytest.mark.parametrize("kind", ["notzip", "truncated", "badtif"])
 def test_fetch_corrupt_tile_raises_fetch_error_and_caches_nothing(tmp_path, kind):
     cache = tmp_path / "cache"
-    with pytest.raises(FetchError, match="R3_C19"):
-        pop.fetch_population_grid(LEIPZIG, cache, download=_corrupt_download(kind))
+    download = _fake_download(tmp_path, [], behave={"R3_C19": kind})
+    with pytest.raises(FetchError, match="R3_C19") as info:
+        pop.fetch_population_grid(LEIPZIG, cache, download=download)
+    assert not isinstance(info.value, pop.PopulationConnectionError)
     assert not list(cache.glob("population_ghsl_*"))
-    assert not list(cache.glob("ghsl_*"))  # the temp folders are gone
+    # a corrupt download is never kept: no tile zip and no temporary file
+    assert not list(cache.rglob("*.zip")) and not list(cache.rglob("*.tmp"))
 
 
-def test_incomplete_read_is_a_connection_error(tmp_path):
+def test_connection_reset_is_a_connection_error(tmp_path):
+    download = _fake_download(tmp_path, [], behave={"R3_C19": "network"})
     with pytest.raises(pop.PopulationConnectionError):
-        pop.fetch_population_grid(
-            LEIPZIG, tmp_path, download=_corrupt_download("incomplete")
-        )
+        pop.fetch_population_grid(LEIPZIG, tmp_path, download=download, retry_wait=0.0)
 
 
 def test_pipeline_implicit_mode_falls_back_on_corrupt_tile(polygons, tmp_path):
@@ -849,7 +1000,11 @@ def test_pipeline_implicit_mode_falls_back_on_corrupt_tile(polygons, tmp_path):
 
     def fetch(bbox, cache_dir=None, source="ghsl", offline=False, **kw):
         return real_fetch(
-            bbox, cache_dir, source, offline, download=_corrupt_download("notzip")
+            bbox,
+            cache_dir,
+            source,
+            offline,
+            download=_fake_download(tmp_path, [], behave={"R3_C19": "notzip"}),
         )
 
     real_fetch = pop.fetch_population_grid

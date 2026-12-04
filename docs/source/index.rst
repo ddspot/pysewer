@@ -17,6 +17,7 @@ Welcome to pysewer's documentation!
    about/index
    install
    cli
+   population
    api_reference/index
    examples/index
 

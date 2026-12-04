@@ -115,7 +115,10 @@ def _population_plan(population, inputs: Inputs, config, overrides):
     is a reason text if the user already chose a population attribute or a
     number of people per building, else ``None``.
     """
-    implicit = population is None
+    # "auto" is the same as None: the implicit default
+    implicit = population is None or (
+        isinstance(population, str) and population.lower() == "auto"
+    )
     if implicit:
         population = "ghsl" if (inputs.provenance or {}).get("bbox_wgs84") else "none"
     source = None
@@ -129,7 +132,7 @@ def _population_plan(population, inputs: Inputs, config, overrides):
         mode, source = "file", population
     else:
         raise ValueError(
-            "population must be None, 'none', 'ghsl', 'floor_area' or a raster "
+            "population must be None, 'auto', 'none', 'ghsl', 'floor_area' or a raster "
             f"path, got {population!r}."
         )
     skip = None
@@ -166,6 +169,11 @@ def _apply_population(
     )
     from .sources import FetchError
 
+    if "method" in (options or {}):
+        raise ValueError(
+            "population_options cannot set 'method': the method follows from the "
+            "'population' argument (grid or floor area)."
+        )
     if isinstance(buildings, (str, os.PathLike)):
         buildings = gpd.read_file(buildings)
     if (
@@ -328,18 +336,18 @@ def generate(
         (fraction between 0.55 and 0.9). The callback can cancel the run: an
         exception it raises aborts the run, propagates to the caller, and the
         config is restored.
-    population : {"ghsl", "floor_area", "none"}, path or None
+    population : {"auto", "ghsl", "floor_area", "none"}, path or None
         How to give the buildings inhabitants (see :mod:`pysewer.population`).
         ``"ghsl"`` spreads the GHS-POP grid over the residential buildings,
         ``"floor_area"`` divides floor area by m2 per person, a raster path
         uses that grid, ``"none"`` keeps the engine default (one value for
-        each building). ``None`` means ``"ghsl"`` if the inputs come from
-        :func:`pysewer.sources.fetch_inputs` (provenance has ``bbox_wgs84``)
+        each building). ``None`` and ``"auto"`` are the same: ``"ghsl"`` if
+        the inputs come from :func:`pysewer.sources.fetch_inputs` (provenance has ``bbox_wgs84``)
         and ``"none"`` otherwise. For this run only, the option sets
         ``optimization.inhabitants_dwelling_attribute_name`` to
         ``"population"``. It does nothing if the user already set that
-        attribute (or, with ``None``, ``optimization.inhabitants_dwelling``).
-        With ``None``, an unavailable grid falls back to ``"floor_area"``
+        attribute (or, with ``None`` or ``"auto"``, ``optimization.inhabitants_dwelling``).
+        With ``None`` or ``"auto"``, an unavailable grid falls back to ``"floor_area"``
         with a note; an explicit grid that fails raises. The result goes to
         ``provenance["extra"]["population"]`` of the bundle.
     population_options : mapping, optional

@@ -14,10 +14,15 @@ Three methods exist, in this order of preference:
   spread over the residential buildings that touch the cell. The weight of a
   building is its footprint area inside the cell times its number of floors.
   The sum over the buildings of a cell equals the cell count.
-* **Building use**: only residential buildings get residents (see
-  :data:`NON_RESIDENTIAL_CLASSES`). Footprints below ``min_area_m2`` get none.
+* **Building use**: only residential buildings get residents. The rules are
+  in one place, :func:`classify_building_use` (Overture ``subtype``, then the
+  building class, then the OSM use tags). Footprints below ``min_area_m2``
+  get none.
 * **Floor area** (method "floor_area", fallback): footprint area times floors,
-  divided by ``m2_per_person``. It needs no grid.
+  divided by ``m2_per_person``. It needs no grid. When a grid is used, the
+  floor-area fallback takes the floor area per person from the buildings that
+  the grid covers in the same run (see ``calibrate`` of
+  :func:`assign_population`).
 
 The global grid is GHS-POP E2025 (R2023A, 100 m, Mollweide ESRI:54009) from
 the Joint Research Centre. In some countries a national census grid is more
@@ -32,15 +37,14 @@ Heavy imports (rasterio, shapely, pyproj) happen inside the functions, so
 from __future__ import annotations
 
 import contextlib
+import functools
 import http.client
+import json
 import logging
 import math
 import os
-import shutil
-import tempfile
 import time
 import urllib.error
-import urllib.request
 import zipfile
 import zlib
 from collections.abc import Callable
@@ -49,6 +53,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 
+from . import _io
 from ._cache import cache_key as _key
 from ._cache import default_cache_dir as _default_cache_dir
 from .sources import FetchError, OfflineCacheMissError
@@ -58,10 +63,13 @@ __all__ = [
     "GHSL_RELEASE",
     "NON_RESIDENTIAL_CLASSES",
     "POPULATION_UNITS",
+    "RESIDENTIAL_CLASSES",
     "PopulationConnectionError",
     "assign_population",
     "classify_building",
+    "classify_building_use",
     "fetch_population_grid",
+    "ghsl_land_tiles",
     "ghsl_tile_name",
     "ghsl_tiles_for_bounds",
 ]
@@ -93,68 +101,200 @@ _ORIGIN_Y = 9_000_000.0  # top edge of row 1
 _N_ROWS, _N_COLS = 18, 36
 _NODATA = -200.0
 _GRID_MARGIN_M = 300.0
-_DOWNLOAD_TIMEOUT_S = 120
+_HTTP_TIMEOUT_S = 60
 
 #: Units of a local population raster: people per cell, or a density.
 POPULATION_UNITS: tuple[str, ...] = ("count", "per_km2", "per_ha", "per_m2")
 _UNIT_AREA_M2 = {"per_km2": 1e6, "per_ha": 1e4, "per_m2": 1.0}
 
 # --------------------------------------------------------------------------
-# Building use
+# Building use: the one place of the class table and the tag rules
 # --------------------------------------------------------------------------
 
-#: Building classes (OSM ``building=*`` values and Overture ``class`` values,
-#: lower case) that get no residents. Every other class counts as residential:
-#: ``residential``, ``house``, ``apartments``, ``detached``, ``terrace``,
-#: ``semidetached_house``, ``dormitory``, ``yes`` and the empty class (a tagged
-#: building of unknown use). This is the only place where the classes live.
-#: An optional load per class (for example offices or schools) is a follow-up.
+#: Building classes (OSM ``building=*``, Overture ``class``; lower case) that
+#: are residential even if a use tag says otherwise. ``hut`` is here on
+#: purpose: the OSM definition is a small, simple dwelling. The size filter
+#: (``min_area_m2``) still applies.
+RESIDENTIAL_CLASSES: frozenset[str] = frozenset(
+    {
+        "residential", "house", "apartments", "detached", "semidetached_house",
+        "terrace", "bungalow", "dormitory", "hut", "cabin", "farm", "ger",
+        "static_caravan", "houseboat",
+    }
+)  # fmt: skip
+
+#: Building classes (lower case) that get no residents. A class that is in
+#: neither table (``yes``, the empty class, an unknown value) is generic: the
+#: Overture subtype and then the use tags decide, and without them it counts
+#: as residential.
 NON_RESIDENTIAL_CLASSES: frozenset[str] = frozenset(
     {
-        # industry and storage
+        # industry, storage and technical buildings
         "industrial", "warehouse", "factory", "manufacture", "storage_tank",
         "silo", "service", "transformer_tower", "military", "hangar",
+        "slurry_tank", "digester", "water_tower", "tower", "bunker", "bridge",
         # vehicles
-        "garage", "garages", "carport", "parking", "bunker",
+        "garage", "garages", "carport", "parking",
         # farm and small outbuildings
         "shed", "barn", "stable", "cowshed", "farm_auxiliary", "greenhouse",
-        "agricultural", "sty", "livestock", "outbuilding", "hut", "roof",
-        "kiosk", "toilets", "container", "allotment_house",
+        "glasshouse", "agricultural", "sty", "livestock", "outbuilding", "roof",
+        "kiosk", "toilets", "container", "allotment_house", "boathouse",
+        "guardhouse", "wayside_shrine",
         # commerce
         "commercial", "retail", "supermarket", "office", "hotel",
         # public and civic
         "school", "kindergarten", "university", "college", "hospital",
         "church", "chapel", "cathedral", "mosque", "synagogue", "temple",
-        "religious", "shrine", "civic", "government", "public", "fire_station",
-        "train_station", "transportation", "stadium", "sports_hall",
-        "sports_centre", "grandstand", "museum", "pavilion", "entertainment",
-        "education", "medical", "construction", "ruins", "collapsed", "tower",
+        "monastery", "religious", "shrine", "civic", "government", "public",
+        "fire_station", "train_station", "transportation", "stadium",
+        "sports_hall", "sports_centre", "grandstand", "museum", "pavilion",
+        "library", "post_office", "entertainment", "education", "medical",
+        "construction", "ruins", "collapsed",
     }
 )  # fmt: skip
+
+#: Overture ``subtype`` values. They decide only for a generic or unknown class.
+OVERTURE_RESIDENTIAL_SUBTYPES: frozenset[str] = frozenset({"residential"})
+OVERTURE_NON_RESIDENTIAL_SUBTYPES: frozenset[str] = frozenset(
+    {
+        "commercial", "industrial", "civic", "education", "medical",
+        "religious", "agricultural", "transportation", "service", "military",
+        "entertainment", "outbuilding",
+    }
+)  # fmt: skip
+
+#: ``tourism`` values of a ``building=yes`` that make it non-residential.
+NON_RESIDENTIAL_TOURISM: frozenset[str] = frozenset({"hotel", "hostel", "guest_house"})
+#: ``amenity`` values that do not make a ``building=yes`` non-residential
+#: (people live there).
+RESIDENTIAL_AMENITIES: frozenset[str] = frozenset({"social_facility"})
+
+#: Reasons a building gets its use, as recorded in the provenance.
+USE_REASONS: tuple[str, ...] = ("subtype", "class", "tag", "default")
+
+
+def _text(value) -> str:
+    """A value as stripped lower-case text; None, NaN, pd.NA and NaT give ``""``."""
+    import pandas as pd
+
+    if value is None:
+        return ""
+    try:
+        if bool(pd.isna(value)):
+            return ""
+    except (TypeError, ValueError):  # a non-scalar (list, array): not missing
+        pass
+    return str(value).strip().lower()
+
+
+def _parts(value) -> list[str]:
+    """Split a value joined by ``;`` or ``,`` into lower-case non-empty parts."""
+    return [
+        p for p in (s.strip() for s in _text(value).replace(",", ";").split(";")) if p
+    ]
+
+
+def classify_building_use(
+    building=None,
+    *,
+    subtype=None,
+    amenity=None,
+    shop=None,
+    office=None,
+    tourism=None,
+) -> tuple[bool, str]:
+    """
+    Tell if a building is residential, and which rule decided.
+
+    The rules apply in this order. All lookups are case-insensitive. Several
+    values joined by ``;`` or ``,`` are residential if any one is.
+
+    1. ``building`` (OSM value or Overture class): a class in
+       :data:`RESIDENTIAL_CLASSES` makes the building residential, also
+       when use tags or a subtype exist. Classes that are all in
+       :data:`NON_RESIDENTIAL_CLASSES` make it non-residential (reason
+       ``class``).
+    2. ``subtype`` (Overture), only when the class is generic or unknown (in
+       neither table, for example ``yes``, empty or a new value): a value in
+       :data:`OVERTURE_RESIDENTIAL_SUBTYPES` or
+       :data:`OVERTURE_NON_RESIDENTIAL_SUBTYPES` decides (reason
+       ``subtype``). An unknown or empty subtype is skipped.
+    3. Tags, for a generic or unknown class: a non-empty ``shop`` or
+       ``office``, an ``amenity`` that is not in
+       :data:`RESIDENTIAL_AMENITIES`, or ``tourism`` in
+       :data:`NON_RESIDENTIAL_TOURISM` makes it non-residential
+       (reason ``tag``).
+    4. Else the building counts as residential (reason ``default``).
+
+    Returns
+    -------
+    (bool, str)
+        ``(is_residential, reason)`` with a reason of :data:`USE_REASONS`.
+    """
+    parts = _parts(building)
+    if any(p in RESIDENTIAL_CLASSES for p in parts):
+        return True, "class"
+    if parts and all(p in NON_RESIDENTIAL_CLASSES for p in parts):
+        return False, "class"
+    # a generic or unknown class: the subtype, then the tags decide
+    sub = _text(subtype)
+    if sub in OVERTURE_RESIDENTIAL_SUBTYPES:
+        return True, "subtype"
+    if sub in OVERTURE_NON_RESIDENTIAL_SUBTYPES:
+        return False, "subtype"
+    if _parts(shop) or _parts(office):
+        return False, "tag"
+    if any(a not in RESIDENTIAL_AMENITIES for a in _parts(amenity)):
+        return False, "tag"
+    if any(t in NON_RESIDENTIAL_TOURISM for t in _parts(tourism)):
+        return False, "tag"
+    return True, "default"
 
 
 def classify_building(value) -> bool:
     """
-    Tell if a building class is residential.
+    Tell if a building class is residential (class table only, no tags).
 
     Parameters
     ----------
     value : str or None
-        An OSM ``building`` value or an Overture ``class``. Several values
-        joined by ``;`` or ``,`` are residential if any one is.
+        An OSM ``building`` value or an Overture ``class``, in any case.
 
     Returns
     -------
     bool
         False for a class in :data:`NON_RESIDENTIAL_CLASSES`, else True.
+        See :func:`classify_building_use` for the full rules.
     """
-    if value is None or (isinstance(value, float) and math.isnan(value)):
-        return True
-    parts = [p.strip().lower() for p in str(value).replace(",", ";").split(";")]
-    parts = [p for p in parts if p]
-    if not parts:
-        return True
-    return any(p not in NON_RESIDENTIAL_CLASSES for p in parts)
+    return classify_building_use(value)[0]
+
+
+def _column_values(gdf: gpd.GeoDataFrame, name: str) -> list:
+    """Values of the column ``name`` (case-insensitive), or ``None`` for each row."""
+    lower = {str(c).lower(): c for c in gdf.columns}
+    col = lower.get(name)
+    return list(gdf[col]) if col is not None else [None] * len(gdf)
+
+
+def _classify_frame(gdf: gpd.GeoDataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Return ``(residential, reason)`` arrays for the rows of ``gdf``."""
+    n = len(gdf)
+    cols = {
+        k: _column_values(gdf, k)
+        for k in ("building", "subtype", "amenity", "shop", "office", "tourism")
+    }
+    res = np.ones(n, dtype=bool)
+    why = np.full(n, "default", dtype=object)
+    for i in range(n):
+        res[i], why[i] = classify_building_use(
+            cols["building"][i],
+            subtype=cols["subtype"][i],
+            amenity=cols["amenity"][i],
+            shop=cols["shop"][i],
+            office=cols["office"][i],
+            tourism=cols["tourism"][i],
+        )
+    return res, why
 
 
 # --------------------------------------------------------------------------
@@ -195,6 +335,29 @@ def ghsl_tiles_for_bounds(bounds_mollweide) -> list[tuple[int, int]]:
     return [(r, c) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1)]
 
 
+@functools.lru_cache(maxsize=1)
+def ghsl_land_tiles() -> frozenset[tuple[int, int]]:
+    """
+    Return the ``(row, col)`` of the GHS-POP E2025 tiles that exist on the server.
+
+    The list is the directory listing of the release, stored in
+    ``pysewer/data/ghsl_pop_tiles.json`` (375 land tiles of 648). A tile that
+    is not in the list is open sea: it has no file and holds no people.
+    """
+    from importlib import resources
+
+    raw = json.loads(
+        (resources.files("pysewer") / "data" / "ghsl_pop_tiles.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    return frozenset(
+        (int(row), int(col))
+        for row, cols in raw["columns_by_row"].items()
+        for col in cols
+    )
+
+
 # --------------------------------------------------------------------------
 # Fetch
 # --------------------------------------------------------------------------
@@ -204,26 +367,16 @@ class PopulationConnectionError(FetchError, ConnectionError):
     """The population server could not be reached (a network failure)."""
 
 
-def _download(url: str, dest: Path) -> None:
-    """Stream ``url`` to ``dest``. A 404 raises ``urllib.error.HTTPError``."""
-    req = urllib.request.Request(url, headers={"User-Agent": "pysewer (GHS-POP fetch)"})
-    with (
-        urllib.request.urlopen(req, timeout=_DOWNLOAD_TIMEOUT_S) as resp,
-        open(dest, "wb") as out,
-    ):
-        shutil.copyfileobj(resp, out, length=1 << 20)
-
-
 def _clip_cache_path(cache_dir: Path, bbox) -> Path:
     return (
         cache_dir
-        / f"population_ghsl_{_key('ghsl', GHSL_RELEASE, [round(v, 5) for v in bbox])}.tif"
+        / f"population_ghsl_{_key('ghsl', GHSL_RELEASE, _io.round_bbox(bbox))}.tif"
     )
 
 
-# A partial clip (some tiles missing) is returned to the caller, who reads it
-# after the call, so it cannot be deleted at once. Later fetches delete the
-# partial clips older than this.
+# A partial clip (some tiles missing on the server) is returned to the caller,
+# who reads it after the call, so it cannot be deleted at once. Later fetches
+# delete the partial clips older than this.
 _PARTIAL_MAX_AGE_S = 24 * 3600
 
 
@@ -238,24 +391,143 @@ def _prune_partial_clips(cache_dir: Path, keep: Path | None = None) -> None:
                 old.unlink()
 
 
-def _read_tile_window(zip_path: Path, target, out) -> None:
-    """Copy the part of a tile that overlaps ``target`` into the mosaic ``out``."""
+def _tile_url(row: int, col: int) -> str:
+    return GHSL_URL_TEMPLATE.format(row=row, col=col)
+
+
+def _tile_zip_path(cache_dir: Path, row: int, col: int) -> Path:
+    """Place of the cached zip of tile ``(row, col)``: ``<cache>/ghsl/<name>.zip``."""
+    return cache_dir / "ghsl" / f"{ghsl_tile_name(row, col)}.zip"
+
+
+def _tile_vsi_path(zip_path: Path, row: int, col: int) -> str:
+    """GDAL path of the GeoTIFF inside a local tile zip (any file name)."""
+    # the braces let GDAL open an archive whose name does not end with .zip
+    return f"/vsizip/{{{zip_path}}}/{ghsl_tile_name(row, col)}.tif"
+
+
+class _TileNotFound(Exception):
+    """The server has no file for a tile of the index (a 404)."""
+
+
+def _download(url: str, dest: Path) -> None:
+    """Stream ``url`` to ``dest``. A 404 raises ``urllib.error.HTTPError``."""
+    import shutil
+    import urllib.request
+
+    req = urllib.request.Request(url, headers=_io.http_headers())
+    with (
+        urllib.request.urlopen(req, timeout=_HTTP_TIMEOUT_S) as resp,
+        open(dest, "wb") as out,
+    ):
+        shutil.copyfileobj(resp, out, length=1 << 20)
+
+
+def _is_transient_read(exc: Exception) -> bool:
+    """True for a connection failure of a tile download (it is retried)."""
+    return isinstance(exc, PopulationConnectionError)
+
+
+def _check_tile_zip(zip_path: Path, row: int, col: int) -> None:
+    """Raise ``FetchError`` unless ``zip_path`` is a zip whose GeoTIFF opens."""
+    import rasterio
+    from rasterio.errors import RasterioError
+
+    name = ghsl_tile_name(row, col)
+    if not zipfile.is_zipfile(zip_path):
+        raise FetchError(
+            f"The GHS-POP tile {name} is not a valid zip archive (truncated or "
+            "corrupt). Try again later."
+        )
+    try:
+        with rasterio.open(_tile_vsi_path(zip_path, row, col)) as src:
+            if src.crs is None or src.width < 1:
+                raise FetchError(f"The GHS-POP tile {name} has no usable raster.")
+    except (RasterioError, OSError, EOFError, zlib.error) as exc:
+        raise FetchError(
+            f"The GHS-POP tile {name} could not be read (corrupt or truncated "
+            f"archive): {exc}"
+        ) from exc
+
+
+def _ensure_tile_zip(
+    cache_dir: Path, row, col, offline, download, retries, retry_wait, stats
+) -> Path:
+    """
+    Return the local zip of a tile; download it once if it is not cached.
+
+    The download goes to a unique temporary file, is checked (zip and GeoTIFF
+    open), and then replaces the final name atomically. A corrupt or partial
+    download is never kept.
+
+    Raises
+    ------
+    _TileNotFound
+        The server answered 404.
+    PopulationConnectionError
+        A network failure after the retries.
+    FetchError
+        The downloaded file is corrupt.
+    OfflineCacheMissError
+        ``offline`` and the tile is not cached.
+    """
+    name = ghsl_tile_name(row, col)
+    zip_path = _tile_zip_path(cache_dir, row, col)
+    if zip_path.exists():
+        stats["hits"].append(name)
+        return zip_path
+    if offline:
+        raise OfflineCacheMissError(
+            f"offline=True and the GHS-POP tile {name} is not cached ({zip_path})."
+        )
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = _io.unique_tmp(zip_path)
+
+    def attempt():
+        try:
+            download(_tile_url(row, col), tmp)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                raise _TileNotFound(name) from exc
+            raise PopulationConnectionError(
+                f"The GHS-POP server answered {exc.code} for tile {name}."
+            ) from exc
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            http.client.HTTPException,  # IncompleteRead, BadStatusLine, ...
+        ) as exc:
+            raise PopulationConnectionError(
+                f"Could not download GHS-POP tile {name} (check the internet "
+                f"connection): {exc!r}"
+            ) from exc
+
+    try:
+        _io.with_retry(
+            attempt, retries, retry_wait, _is_transient_read, f"GHS-POP tile {name}"
+        )
+        _check_tile_zip(tmp, row, col)
+        size = tmp.stat().st_size
+        os.replace(tmp, zip_path)
+    finally:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+    stats["misses"].append(name)
+    stats["bytes_downloaded"] += size
+    return zip_path
+
+
+def _read_tile_window(zip_path: Path, row: int, col: int, target, out) -> None:
+    """Copy the part of a cached tile that overlaps ``target`` into ``out``."""
     import rasterio
     from rasterio.errors import RasterioError
     from rasterio.windows import Window
 
+    name = ghsl_tile_name(row, col)
     x0, y0, nx, ny = target  # left, top, columns, rows of the mosaic
-    if not zipfile.is_zipfile(zip_path):
-        raise FetchError(
-            f"The downloaded GHS-POP tile {zip_path.stem} is not a valid zip "
-            "archive (truncated or corrupt download). Try again later."
-        )
     try:
-        with zipfile.ZipFile(zip_path) as zf:
-            names = [n for n in zf.namelist() if n.lower().endswith(".tif")]
-        if not names:
-            raise FetchError(f"The GHS-POP archive has no GeoTIFF: {zip_path.name}")
-        with rasterio.open(f"/vsizip/{zip_path}/{names[0]}") as src:
+        with rasterio.open(_tile_vsi_path(zip_path, row, col)) as src:
             left, top = src.bounds.left, src.bounds.top
             # overlap in pixel indices (the 100 m grids are aligned)
             c_lo = max(round((x0 - left) / _CELL_M), 0)
@@ -266,10 +538,10 @@ def _read_tile_window(zip_path: Path, target, out) -> None:
                 return
             window = Window(c_lo, r_lo, c_hi - c_lo, r_hi - r_lo)
             block = src.read(1, window=window).astype("float32")
-    except (zipfile.BadZipFile, RasterioError, EOFError, zlib.error, OSError) as exc:
+    except (RasterioError, EOFError, OSError, zlib.error) as exc:
         raise FetchError(
-            f"The GHS-POP tile {zip_path.stem} could not be read (corrupt or "
-            f"truncated download): {exc}"
+            f"The cached GHS-POP tile {name} could not be read ({exc}). The "
+            "cached tile was removed; run again to download it."
         ) from exc
     oc = round((left + c_lo * _CELL_M - x0) / _CELL_M)
     orow = round((y0 - (top - r_lo * _CELL_M)) / _CELL_M)
@@ -290,7 +562,7 @@ def _mark_tile_nodata(mosaic, origin, row: int, col: int) -> None:
 
 
 def _fetch_ghsl(
-    bbox, cache_dir: Path, offline, download, progress
+    bbox, cache_dir: Path, offline, download, progress, retries, retry_wait
 ) -> tuple[Path, dict]:
     from pyproj import Transformer
     from rasterio.transform import from_origin
@@ -304,16 +576,15 @@ def _fetch_ghsl(
         "url": "https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php",
         "license": "CC BY 4.0",
         "attribution": GHSL_ATTRIBUTION,
-        "bbox_wgs84": [round(v, 5) for v in bbox],
+        "bbox_wgs84": _io.round_bbox(bbox),
         "path": str(path),
     }
     if path.exists():
-        return path, {**prov, "cache_hit": True}
-    if offline:
-        raise OfflineCacheMissError(
-            f"offline=True and the population grid for {list(bbox)} is not cached "
-            f"({path})."
-        )
+        return path, {
+            **prov,
+            "cache_hit": True,
+            "tile_cache": {"hits": [], "misses": [], "bytes_downloaded": 0},
+        }
     w, s, e, n = bbox
     xmin, ymin, xmax, ymax = Transformer.from_crs(
         4326, _MOLLWEIDE, always_xy=True
@@ -335,50 +606,50 @@ def _fetch_ghsl(
     ny = math.ceil((gy0 - ymin) / _CELL_M)
     mosaic = np.zeros((ny, nx), dtype="float32")
     download = download or _download
+    land = ghsl_land_tiles()
+    sea = [ghsl_tile_name(r, c) for r, c in tiles if (r, c) not in land]
+    land_needed = [(r, c) for r, c in tiles if (r, c) in land]
     missing: list[str] = []
     cache_dir.mkdir(parents=True, exist_ok=True)
-    for i, (row, col) in enumerate(tiles):
+    stats: dict = {"hits": [], "misses": [], "bytes_downloaded": 0}
+    for i, (row, col) in enumerate(land_needed):
         name = ghsl_tile_name(row, col)
         if progress is not None:
             progress(
                 "fetch:population",
-                i / len(tiles),
-                f"Downloading GHS-POP tile R{row}_C{col}",
+                i / max(len(land_needed), 1),
+                f"Reading GHS-POP tile R{row}_C{col}",
             )
-        tmp = Path(tempfile.mkdtemp(prefix="ghsl_", dir=cache_dir))
         try:
-            zip_path = tmp / f"{name}.zip"
-            try:
-                download(GHSL_URL_TEMPLATE.format(row=row, col=col), zip_path)
-            except urllib.error.HTTPError as exc:
-                if exc.code == 404:
-                    # A 404 is no proof of open sea: it can be a wrong URL, a
-                    # renamed release or a transient error. Mark it as no data.
-                    logger.warning("No GHS-POP tile %s on the server (404)", name)
-                    missing.append(name)
-                    _mark_tile_nodata(mosaic, (gx0, gy0), row, col)
-                    continue
-                raise PopulationConnectionError(
-                    f"The GHS-POP server answered {exc.code} for tile {name}."
-                ) from exc
-            except (
-                urllib.error.URLError,
-                TimeoutError,
-                OSError,
-                http.client.HTTPException,  # IncompleteRead, BadStatusLine, ...
-            ) as exc:
-                raise PopulationConnectionError(
-                    f"Could not download GHS-POP tile {name} (check the internet "
-                    f"connection): {exc!r}"
-                ) from exc
-            _read_tile_window(zip_path, (gx0, gy0, nx, ny), mosaic)
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-    if len(missing) == len(tiles):
+            zip_path = _ensure_tile_zip(
+                cache_dir, row, col, offline, download, retries, retry_wait, stats
+            )
+            _read_tile_window(zip_path, row, col, (gx0, gy0, nx, ny), mosaic)
+        except _TileNotFound:
+            # A tile of the index with no file is a server or release
+            # problem, not open sea: mark it as no data.
+            logger.warning("No GHS-POP tile %s on the server (404)", name)
+            missing.append(name)
+            _mark_tile_nodata(mosaic, (gx0, gy0), row, col)
+        except FetchError as exc:
+            if isinstance(exc, OfflineCacheMissError | PopulationConnectionError):
+                raise
+            # a cached zip that cannot be read is removed, so a retry downloads it again
+            if stats["hits"] and stats["hits"][-1] == name:
+                with contextlib.suppress(OSError):
+                    _tile_zip_path(cache_dir, row, col).unlink()
+            raise
+    if sea:
+        logger.info(
+            "GHS-POP tiles %s are not in the land index (open sea): zero people",
+            ", ".join(sea),
+        )
+    if land_needed and len(missing) == len(land_needed):
+        r0, c0 = land_needed[0]
         raise FetchError(
-            f"No GHS-POP tile found for {[round(v, 5) for v in bbox]} "
+            f"No GHS-POP tile found for {_io.round_bbox(bbox)} "
             "(W,S,E,N; EPSG:4326). The GHS-POP server or release may have "
-            f"changed: {GHSL_URL_TEMPLATE.format(row=tiles[0][0], col=tiles[0][1])}"
+            f"changed: {_tile_url(r0, c0)}"
         )
     partial_path = path.with_name(path.stem + ".partial.tif")
     _prune_partial_clips(cache_dir, keep=partial_path)
@@ -389,25 +660,16 @@ def _fetch_ghsl(
             "GHS-POP tiles missing (%s): their area is no data and is not cached.",
             ", ".join(missing),
         )
-    # write atomically
-    import rasterio
-
-    tmp_tif = path.with_name(path.name + f".{os.getpid()}.tmp")
+    # write atomically (the temporary name is unique per process and thread)
+    tmp_tif = _io.unique_tmp(path)
     try:
-        with rasterio.open(
+        _io.write_tif(
             tmp_tif,
-            "w",
-            driver="GTiff",
-            height=ny,
-            width=nx,
-            count=1,
-            dtype="float32",
-            crs=_MOLLWEIDE,
-            transform=from_origin(gx0, gy0, _CELL_M, _CELL_M),
-            nodata=_NODATA,
-            compress="deflate",
-        ) as ds:
-            ds.write(mosaic, 1)
+            mosaic,
+            _MOLLWEIDE,
+            from_origin(gx0, gy0, _CELL_M, _CELL_M),
+            _NODATA,
+        )
         os.replace(tmp_tif, path)
         if path != partial_path:
             # a complete clip replaces the partial clip of the same box
@@ -420,7 +682,13 @@ def _fetch_ghsl(
         **prov,
         "cache_hit": False,
         "tiles": [ghsl_tile_name(r, c) for r, c in tiles],
+        "sea_tiles": sea,
         "missing_tiles": missing,
+        "tile_cache": {
+            "hits": stats["hits"],
+            "misses": stats["misses"],
+            "bytes_downloaded": stats["bytes_downloaded"],
+        },
         "path": str(path),
     }
 
@@ -433,6 +701,8 @@ def fetch_population_grid(
     *,
     download: Callable[[str, Path], None] | None = None,
     progress: Progress | None = None,
+    retries: int = 2,
+    retry_wait: float = 2.0,
 ) -> tuple[Path, dict]:
     """
     Get a population grid for a bounding box.
@@ -446,15 +716,28 @@ def fetch_population_grid(
     source : "ghsl" or path, default "ghsl"
         ``"ghsl"`` reads the GHS-POP E2025 R2023A 100 m tiles from the JRC
         server and caches a clip of the box plus 300 m as a small GeoTIFF.
+        The GHSL tiles are single deflate streams, so a partial read does not
+        save data. pysewer therefore downloads each needed tile zip (about
+        40 MB) once into ``<cache>/ghsl/`` and clips every box from that local
+        file. Later boxes in the same tile need no download, also with
+        ``offline=True``. To free the space, delete the folder
+        ``<cache>/ghsl``. A tile that is not
+        in the land index (:func:`ghsl_land_tiles`) is open sea: it counts as
+        zero people, makes no request, and the clip is still complete.
         Any other value is the path of a local raster in any CRS (for example
         WorldPop or a census grid). It is used as is.
     offline : bool, default False
-        Use the cache only; raise :class:`~pysewer.sources.OfflineCacheMissError`
-        if the clip is missing.
+        Use the cache only. The clip, or else every needed tile zip, must be
+        cached; otherwise raise :class:`~pysewer.sources.OfflineCacheMissError`.
     download : callable, optional
-        ``download(url, dest_path)``; default streams with ``urllib``. For tests.
+        ``download(url, dest_path)`` writes the tile zip; default streams with
+        ``urllib`` and the pysewer User-Agent. For tests.
     progress : callable, optional
         ``progress(stage, fraction, message)`` with stage ``fetch:population``.
+    retries, retry_wait : int, float
+        The download of a tile has a timeout of 60 s per network read (not per
+        download). A connection failure of a tile download is retried ``retries`` times; the
+        waits double from ``retry_wait`` seconds.
 
     Returns
     -------
@@ -462,7 +745,9 @@ def fetch_population_grid(
         The raster file. Cell values are people per cell; negative values and
         ``nodata`` are no data.
     provenance : dict
-        Source, release, licence, attribution, tiles, ``cache_hit``. If some
+        Source, release, licence, attribution, tiles, ``sea_tiles`` (not in
+        the land index), ``cache_hit``, ``tile_cache`` (``hits`` and ``misses`` of
+        the tile zips, ``bytes_downloaded`` in this call). If some indexed
         tiles are missing on the server (404), ``missing_tiles`` lists them,
         their area is no data, and the clip is not cached: it is written as
         ``*.partial.tif``, and later fetches delete partial clips older than
@@ -472,25 +757,20 @@ def fetch_population_grid(
     ------
     FetchError
         No tile covers the area, the server has none of the needed tiles, or a
-        downloaded tile is corrupt (nothing is cached then).
+        downloaded tile is corrupt (it is not kept).
     PopulationConnectionError
         The server is unreachable (also a ``ConnectionError``).
     OfflineCacheMissError
-        ``offline=True`` and the clip is not cached.
+        ``offline=True`` and the clip and a needed tile zip are not cached.
     ValueError
         Invalid box or a ``source`` that is neither ``"ghsl"`` nor a file.
     """
-    try:
-        w, s, e, n = (float(v) for v in bbox_wgs84)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(
-            "bbox_wgs84 must be four numbers (west, south, east, north)."
-        ) from exc
-    if not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
-        raise ValueError(f"Invalid bbox_wgs84: {bbox_wgs84}")
+    w, s, e, n = _io.validate_bbox(bbox_wgs84)
     if isinstance(source, str) and source.lower() == "ghsl":
         cache = Path(cache_dir) if cache_dir is not None else _default_cache_dir()
-        return _fetch_ghsl((w, s, e, n), cache, offline, download, progress)
+        return _fetch_ghsl(
+            (w, s, e, n), cache, offline, download, progress, retries, retry_wait
+        )
     path = Path(source)
     if not path.is_file():
         raise ValueError(
@@ -520,7 +800,11 @@ def buildings_bbox_wgs84(
 
 
 def _first_numeric(buildings: gpd.GeoDataFrame, names: tuple[str, ...]) -> np.ndarray:
-    """Return the first numeric column of ``names`` that has a value, per row."""
+    """
+    Return the first positive number of the columns ``names``, per row.
+
+    A value of 0 or below counts as missing (the next column or rule applies).
+    """
     import pandas as pd
 
     out = np.full(len(buildings), np.nan)
@@ -534,16 +818,24 @@ def _first_numeric(buildings: gpd.GeoDataFrame, names: tuple[str, ...]) -> np.nd
             buildings[col].astype(str).str.extract(r"^\s*(-?\d+(?:\.\d+)?)")[0],
             errors="coerce",
         ).to_numpy(dtype=float)
-        fill = np.isnan(out) & np.isfinite(vals)
+        fill = np.isnan(out) & np.isfinite(vals) & (vals > 0)
         out[fill] = vals[fill]
     return out
 
 
 def _floors(buildings, default_floors: float, floor_height: float) -> np.ndarray:
+    """
+    Number of floors of each building (at least 1).
+
+    Order: ``levels`` columns, then ``floor(height / floor_height)``, then
+    ``default_floors``. A level or height of 0 or below counts as missing. A height is rounded down: a 4.6 m house with a pitched
+    roof has 1 floor, 6.2 m has 2 (the roof adds height, not a storey).
+    """
     levels = _first_numeric(buildings, ("levels", "num_floors", "building:levels"))
     height = _first_numeric(buildings, ("height", "building:height"))
     with np.errstate(invalid="ignore"):
-        from_height = np.round(height / floor_height)
+        # the small term keeps an exact multiple (9.0 / 3.0) from falling short
+        from_height = np.floor(height / floor_height + 1e-9)
     floors = np.where(np.isfinite(levels), levels, from_height)
     floors = np.where(np.isfinite(floors), floors, default_floors)
     return np.maximum(floors, 1.0)
@@ -914,6 +1206,55 @@ def _redistribute(pools, centres, rgeoms, rweight, rroom, radius_m):
     return received, placed
 
 
+#: Bounds (m2 per person) of a calibrated floor area per person.
+_CAL_M2_MIN, _CAL_M2_MAX = 10.0, 200.0
+
+
+def _calibrate(
+    requested: bool,
+    covered: np.ndarray,
+    direct: np.ndarray,
+    floor_area: np.ndarray,
+    min_buildings: int,
+    lower: float,
+) -> dict:
+    """
+    Floor area per person from the buildings that the grid covers.
+
+    ``covered`` marks the buildings that a cell with people covers, ``direct``
+    their people before the redistribution and ``floor_area`` footprint area
+    times floors. The value is used only if there are at least
+    ``min_buildings`` covered buildings and it lies in ``[lower, 200]`` m2.
+    """
+    n_cov = int(covered.sum())
+    info = {
+        "requested": bool(requested),
+        "used": False,
+        "reason": "",
+        "n_covered_buildings": n_cov,
+        "m2_per_person": None,
+    }
+    if not requested:
+        info["reason"] = "calibration switched off"
+        return info
+    people = float(direct[covered].sum())
+    floor = float(floor_area[covered].sum())
+    if n_cov < min_buildings:
+        info["reason"] = f"fewer than {min_buildings} covered buildings"
+        return info
+    if people <= 0 or floor <= 0:
+        info["reason"] = "no people or no floor area in the covered buildings"
+        return info
+    value = floor / people
+    info["m2_per_person"] = value
+    if not (lower <= value <= _CAL_M2_MAX):
+        info["reason"] = f"calibrated value outside [{lower:g}, {_CAL_M2_MAX:g}] m2"
+        return info
+    info["used"] = True
+    info["reason"] = "calibrated"
+    return info
+
+
 def assign_population(
     buildings: gpd.GeoDataFrame,
     grid=None,
@@ -928,6 +1269,8 @@ def assign_population(
     aoi=None,
     max_density_m2_per_person: float | None = 10.0,
     redistribute_radius_m: float | None = 200.0,
+    calibrate: bool = True,
+    calibration_min_buildings: int = 20,
 ) -> gpd.GeoDataFrame:
     """
     Add ``population`` and ``population_method`` to building footprints.
@@ -936,9 +1279,12 @@ def assign_population(
     ----------
     buildings : geopandas.GeoDataFrame
         Polygon footprints in a projected CRS (metres). The column ``building``
-        (OSM tag or Overture class) sets the use. Floors come from the first
+        (OSM tag or Overture class) and, if present, ``subtype``, ``amenity``,
+        ``shop``, ``office`` and ``tourism`` set the use (see
+        :func:`classify_building_use`). Floors come from the first
         numeric of ``levels``, ``num_floors``, ``building:levels``; else
-        ``round(height / floor_height)``; else ``default_floors``. Multi-part
+        ``floor(height / floor_height)`` (at least 1); else
+        ``default_floors``. Multi-part
         footprints are split into one row per part, so that each point of the
         engine gets its own share. Invalid footprints are repaired
         (``shapely.make_valid``, polygonal parts only), exact duplicates are
@@ -956,12 +1302,14 @@ def assign_population(
         Give 0 to non-residential classes and to footprints under
         ``min_area_m2``. False treats every building as residential.
     m2_per_person : float, default 35.0
-        Floor area per person for the floor-area method.
+        Floor area per person for the floor-area method. With ``calibrate``
+        it is only the value of the last resort.
     default_floors, floor_height : float
         Floors without data and the storey height used to derive floors from
         a height (m).
     min_area_m2 : float, default 25.0
-        Footprints below this area get 0 residents.
+        Footprints below this area get 0 residents. Informal or rural areas
+        with small dwellings may need a lower value.
     units : {"count", "per_km2", "per_ha", "per_m2"}, default "count"
         Unit of the cell values of ``grid``. A density is multiplied by the
         cell area (from the transform in a projected CRS, geodesic per row in
@@ -984,6 +1332,18 @@ def assign_population(
         eligible building, or the density cap cut them) go to the nearest eligible
         buildings within this distance of the cell centre. ``None`` or 0
         switches the redistribution off.
+    calibrate : bool, default True
+        With a grid, the floor-area fallback (buildings that no cell with
+        people covers) uses the floor area per person that the grid gives in
+        this run: the floor area of the buildings that a cell with people
+        covers, divided by the people that the cells give them directly
+        (before the redistribution). It replaces ``m2_per_person`` only if
+        at least ``calibration_min_buildings`` such buildings exist and the
+        value lies between 10 and 200 m2 per person (and not below
+        ``max_density_m2_per_person``), so that the fallback stays under the
+        density cap. The result is in ``population_provenance["calibration"]``.
+    calibration_min_buildings : int, default 20
+        Fewest covered buildings for the calibration.
 
     Returns
     -------
@@ -1029,6 +1389,16 @@ def assign_population(
             "assign_population needs buildings in a projected CRS (metres); "
             f"got {None if buildings.crs is None else buildings.crs.to_string()}."
         )
+    for label, value in (
+        ("m2_per_person", m2_per_person),
+        ("min_area_m2", min_area_m2),
+        ("floor_height", floor_height),
+        ("default_floors", default_floors),
+        ("max_density_m2_per_person", max_density_m2_per_person),
+        ("redistribute_radius_m", redistribute_radius_m),
+    ):
+        if value is not None and not math.isfinite(value):
+            raise ValueError(f"{label} must be a finite number, got {value}.")
     if m2_per_person <= 0 or floor_height <= 0:
         raise ValueError("m2_per_person and floor_height must be positive.")
     if method == "grid" and grid is None:
@@ -1039,6 +1409,8 @@ def assign_population(
         raise ValueError("max_density_m2_per_person must be positive or None.")
     if redistribute_radius_m is not None and redistribute_radius_m < 0:
         raise ValueError("redistribute_radius_m must be >= 0 or None.")
+    if calibration_min_buildings < 1:
+        raise ValueError("calibration_min_buildings must be at least 1.")
     aoi = _check_aoi(aoi)
     radius = float(redistribute_radius_m or 0.0)
     if (
@@ -1059,15 +1431,15 @@ def assign_population(
     area = gdf.geometry.area.to_numpy()
     floors = _floors(gdf, default_floors, floor_height)
     if residential_filter:
-        res = (
-            np.array([classify_building(v) for v in gdf["building"]], dtype=bool)
-            if "building" in gdf
-            else np.ones(n, bool)
-        )
+        res, reason = _classify_frame(gdf)
         big = area >= min_area_m2
     else:
         res = np.ones(n, bool)
+        reason = np.full(n, "default", dtype=object)
         big = np.ones(n, bool)
+    use_counts = {
+        k: int((reason == k).sum()) for k in USE_REASONS
+    }  # of the footprints before the merge of equal centroids
     eligible = res & big
 
     pop = np.zeros(n)
@@ -1085,6 +1457,14 @@ def assign_population(
         "units": units,
         "max_density_m2_per_person": max_density_m2_per_person,
         "redistribute_radius_m": radius if radius > 0 else None,
+        "n_by_use_reason": use_counts,
+        "calibration": {
+            "requested": bool(calibrate),
+            "used": False,
+            "reason": "no grid" if not use_grid else "",
+            "n_covered_buildings": 0,
+            "m2_per_person": None,
+        },
         **repair,
         "n_duplicates_dropped": n_duplicates,
     }
@@ -1172,6 +1552,7 @@ def assign_population(
             )
             pop[idx[rpos]] += got_r
             received_all[idx[rpos]] = got_r
+        direct_positive = positive.copy()  # a cell with people covers it
         positive |= received_all > 0
         covered = positive
         assigned_grid = float(pop[idx].sum())
@@ -1195,10 +1576,27 @@ def assign_population(
         )
         rest = eligible & ~covered
         if method == "grid":
+            summary["calibration"]["reason"] = (
+                "method='grid' has no floor-area fallback"
+            )
             how[rest & touched] = "grid_zero"
             how[rest & ~touched] = "grid_uncovered"
         else:
-            pop[rest] = area[rest] * floors[rest] / m2_per_person
+            m2_used = m2_per_person
+            cal = _calibrate(
+                calibrate,
+                direct_positive & eligible,
+                pop - received_all,
+                area * floors,
+                calibration_min_buildings,
+                max(_CAL_M2_MIN, max_density_m2_per_person or 0.0),
+            )
+            summary["calibration"] = cal
+            if cal["used"]:
+                # the bounds of _calibrate keep the fallback under the density cap
+                m2_used = cal["m2_per_person"]
+            summary["m2_per_person_used"] = m2_used
+            pop[rest] = area[rest] * floors[rest] / m2_used
             how[rest] = "floor_area"
         summary["floor_area_population"] = (
             float(pop[rest].sum()) if method != "grid" else 0.0
@@ -1211,6 +1609,7 @@ def assign_population(
     if "population_redistributed" not in gdf:
         gdf["population_redistributed"] = 0.0
     summary.setdefault("floor_area_population", 0.0)
+    summary.setdefault("m2_per_person_used", m2_per_person)
     gdf, pop, how, n_merged = _merge_coincident_centroids(gdf, pop, how)
     # all counts come after the merge: they add up to n_buildings
     counts = {

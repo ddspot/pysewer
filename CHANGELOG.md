@@ -274,14 +274,107 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `n_capped`, `capped_population`, `n_received`,
     `redistributed_population` and `floor_area_population`.
 
+- Population: new options for the building use, the floor area and the
+  tile reading. `pysewer run` has the matching options.
+  - `pysewer run --population-m2-per-person M2` sets the floor area per
+    person. `--population-min-area M2` sets the smallest footprint that
+    gets residents (default 25). Use a lower value in informal or rural
+    areas with small dwellings. Both options work with `--population
+    ghsl`, `floor_area` or a raster file. `pysewer run
+    --population-no-calibration` switches the calibration off. All three
+    options need a population mode other than `none`.
+  - `pysewer run --population auto` is the default behaviour (the same as
+    no flag): `ghsl` with `--bbox` and a fallback to floor area if the grid
+    is not available, `none` with your own files. `pipeline.generate`
+    accepts `population="auto"`, which equals `None`. A program such as the
+    RustGIS plugin can always pass the flag. The other population options
+    follow the same rules as without the flag.
+  - The script `scripts/update_ghsl_land_index.py` writes the land-tile
+    index from the JRC server. `--check` compares the shipped file with
+    the server.
+  - `assign_population` has the new parameters `calibrate` (default
+    True) and `calibration_min_buildings` (default 20).
+  - `classify_building_use` is the one place of the use rules. It returns
+    the answer and the reason (`class`, `subtype`, `tag` or `default`).
+    The tables are `RESIDENTIAL_CLASSES`, `NON_RESIDENTIAL_CLASSES`,
+    `OVERTURE_RESIDENTIAL_SUBTYPES`, `OVERTURE_NON_RESIDENTIAL_SUBTYPES`,
+    `NON_RESIDENTIAL_TOURISM` and `RESIDENTIAL_AMENITIES`.
+  - The provenance records `n_by_use_reason`, `calibration` (with
+    `requested`, `used`, `reason`, `n_covered_buildings` and
+    `m2_per_person`) and `m2_per_person_used`.
+  - The package ships the land-tile index of GHS-POP E2025
+    (`pysewer/data/ghsl_pop_tiles.json`, 375 tiles). `ghsl_land_tiles()`
+    returns it. A tile that is not in the index is open sea:
+    pysewer makes no request and counts zero people. The clip is complete and
+    pysewer caches it. The provenance lists these tiles as `sea_tiles`.
+    A tile of the index that returns 404 is still a server problem: its
+    area is no data and the clip is not cached.
+  - `fetch_population_grid` keeps each GHS-POP tile zip in the cache.
+    GHSL tiles are single deflate streams, so a partial read does not
+    save data. pysewer downloads each needed tile once (about 40 MB) into
+    `<cache>/ghsl/`. It checks that the zip and its GeoTIFF open, and then
+    stores the file. It never keeps a corrupt or partial download. It clips
+    every box from the local zip. A later box in the same tile needs no
+    download, also with `offline=True`. To free the space, delete the
+    folder `<cache>/ghsl`.
+  - The download retries a connection failure (`retries`, default 2;
+    `retry_wait`, default 2 s) and then raises `PopulationConnectionError`.
+    It sends the pysewer User-Agent. The parameter `download` writes the
+    tile zip (for tests).
+  - The provenance has `tile_cache` with the tile zips found in the cache
+    (`hits`), the tile zips downloaded (`misses`) and `bytes_downloaded` in
+    this call.
+  - New module `pysewer._io` holds the helpers that `sources` and
+    `population` share: bounding box check, bounding box rounding,
+    retry, HTTP headers, GeoTIFF writer and unique temporary names. The
+    cache file names of the roads, the DEM and the population clip do not
+    change.
+
 ### Changed
 
+- Population: the building use follows new rules. The order is the
+  building class, then the Overture `subtype`, then the OSM tags.
+  - An explicit residential class (`house`, `apartments`, `residential`,
+    `detached`, `semidetached_house`, `terrace`, `bungalow`, `dormitory`,
+    `hut`, `cabin`, `farm`, `ger`, `static_caravan`, `houseboat`) is
+    residential. A class in the non-residential table (for example
+    `garage`) is not residential. Subtype and tags do not change this.
+    Some Overture garages have the subtype `residential`. They get no
+    people.
+  - The subtype decides only for a generic or unknown class (`yes`, empty,
+    or a class in neither table).
+  - For a generic or unknown class, a `shop`, an `office`, an `amenity` or
+    `tourism` = `hotel`, `hostel` or `guest_house` makes the building
+    non-residential. `amenity=social_facility` stays residential.
+  - The non-residential table has more classes (for example `glasshouse`,
+    `library`, `post_office`, `boathouse`, `bridge`, `slurry_tank`,
+    `water_tower`, `monastery`).
+  - `hut` is now residential. It is a small, simple dwelling.
+  - The lookup of classes and tags ignores the case. Missing values
+    (`None`, NaN, `pd.NA`) count as empty.
+- Population: the floors from a height use `floor(height / floor_height)`
+  with at least 1 floor. Before, pysewer rounded. A 4.6 m house with a
+  pitched roof now has 1 floor, and 6.2 m has 2 floors. Levels still come
+  first. The change lowers the floors of buildings that have only a height:
+  for example 4.75 m was 2 floors and is now 1 floor. A level or a height
+  of 0 or below counts as missing.
+- Population: the grid method calibrates the floor-area fallback. The
+  buildings that no cell with people covers used `m2_per_person`
+  (35 m2). Now they use the floor area per person of the covered buildings
+  in the same run: floor area divided by the people of the cells, before
+  the redistribution. pysewer uses this value only if at least 20
+  covered buildings exist and the value is between 10 and 200 m2 per
+  person (and not below the density cap). The fallback stays under the
+  density cap. `calibrate=False` switches this off.
+- Fetched buildings keep the tags `amenity`, `shop`, `office` and
+  `tourism` (OSM) and `subtype` (Overture). The cache keys change to v3,
+  so pysewer fetches buildings again.
 - Population (grid method): one redistribution step now replaces the
   plain split. It changes the numbers of fetched runs. Local data are
   not scaled at the edge. The floor-area method keeps its numbers.
   - Edge cells: `pipeline.generate` passes the fetched bounding box to
-    `assign_population` as the AOI. The count of each cell is scaled to
-    the part of the cell inside the AOI. Before, a cell at the edge counted fully.
+    `assign_population` as the area of interest (AOI). The count of each cell
+    is scaled to the part of the cell inside the area of interest (AOI). Before, a cell at the edge counted fully.
     `total_grid_population` is now the sum of the scaled counts.
   - Density cap: a building gets at most its floor area divided by
     10 m2 per person. Before, a small house in a dense cell could get
@@ -332,6 +425,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Population: the options `--population-m2-per-person`,
+  `--population-min-area`, `--population-max-density` and
+  `--population-radius` did not check for NaN and infinity. They now
+  reject these values with a clear message. `assign_population` raises
+  `ValueError` for a non-finite `m2_per_person`, `min_area_m2`,
+  `floor_height`, `default_floors`, `max_density_m2_per_person` or
+  `redistribute_radius_m`.
+- Population: an Overture `subtype` of `pd.NA` raised an error in the use
+  rules. It now counts as empty.
+- Population: `population_options` with the key `method` raised a
+  `TypeError`. It now raises a `ValueError` with a clear message, before
+  any download.
+- Population: the temporary file of a clip had the name
+  `<clip>.<pid>.tmp`. Two threads of one process could collide. The name now
+  has the thread id and a random token.
+- Population: the bounding box check of `fetch_population_grid` now
+  rejects NaN and infinite values with the same message as `sources`.
 - Population: an invalid building footprint lost its people. The
   engine drops invalid polygons. Now `assign_population` repairs each
   footprint first (`make_valid`, polygon parts only) and returns the
