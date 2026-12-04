@@ -688,6 +688,11 @@ def _merge_coincident_centroids(
 
     The engine keys a building node by its exact centroid ``(x, y)``, so such
     buildings collapse to one node. Their people are summed into the first row.
+    The merged row keeps the geometry of the first row: the union of the
+    footprints could move the centroid, which is the key of the engine. The
+    density cap acts on each footprint before the merge, so a merged building
+    can hold up to the sum of the caps of its members. The node stands for
+    all of its footprints.
     """
     import shapely
 
@@ -699,6 +704,12 @@ def _merge_coincident_centroids(
     if not merged:
         return gdf, pop, how, 0
     pop, how = pop.copy(), how.copy()
+    gdf = gdf.copy()
+    red = (
+        gdf["population_redistributed"].to_numpy(dtype=float).copy()
+        if "population_redistributed" in gdf
+        else None
+    )
     drop = np.zeros(len(gdf), bool)
     for g in merged:
         first = g[0]
@@ -706,7 +717,11 @@ def _merge_coincident_centroids(
         lead = next((i for i in g if pop[i] > 0), first)
         total = pop[g].sum()
         pop[first], how[first] = total, how[lead]
+        if red is not None:
+            red[first] = red[g].sum()
         drop[g[1:]] = True
+    if red is not None:
+        gdf["population_redistributed"] = red
     keep = ~drop
     return (
         gdf[keep].reset_index(drop=True).copy(),
@@ -754,6 +769,151 @@ def _density_to_counts(data, transform, crs, nodata, units: str) -> np.ndarray:
     return out
 
 
+#: Width (m) of the distance rings used by the redistribution.
+_RING_M = 25.0
+_EPS = 1e-9
+
+
+def _check_aoi(aoi):
+    """
+    Validate ``aoi``; return ``None``, a tuple of 4 floats or a valid polygon.
+
+    A bounding box is ``(west, south, east, north)`` in EPSG:4326 with finite
+    numbers, ``west < east`` and ``south < north``. A polygon must be a
+    non-empty Polygon or MultiPolygon. An invalid polygon is repaired with
+    ``shapely.make_valid`` (its polygonal part is kept). Every other value
+    raises ``ValueError``.
+    """
+    import shapely
+
+    if aoi is None:
+        return None
+    if hasattr(aoi, "geom_type"):
+        if aoi.is_empty:
+            raise ValueError("aoi is an empty geometry.")
+        if aoi.geom_type not in ("Polygon", "MultiPolygon"):
+            raise ValueError(f"aoi must be a polygon, got a {aoi.geom_type}.")
+        if not aoi.is_valid:
+            fixed = shapely.make_valid(aoi)
+            parts = _polygon_parts(fixed)
+            if not parts or shapely.area(fixed) <= 0:
+                raise ValueError("aoi is an invalid polygon that cannot be repaired.")
+            aoi = shapely.union_all(parts)
+        return aoi
+    try:
+        w, s, e, n = (float(v) for v in aoi)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "aoi must be a shapely polygon or four numbers (west, south, east, north)."
+        ) from exc
+    if not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
+        raise ValueError(
+            "Invalid aoi bounding box: need finite numbers with -180 <= west < "
+            f"east <= 180 and -90 <= south < north <= 90, got {tuple(aoi)}."
+        )
+    return (w, s, e, n)
+
+
+def _aoi_polygon(aoi, crs):
+    """
+    Return the validated AOI (see :func:`_check_aoi`) as a polygon in ``crs``.
+
+    A polygon is already in ``crs``. The edges of a bounding box get 21 points
+    each before they are reprojected, so that they follow the curvature of
+    the target CRS.
+    """
+    import shapely
+    from pyproj import Transformer
+
+    if hasattr(aoi, "geom_type"):
+        return aoi
+    w, s, e, n = aoi
+    t = np.linspace(0.0, 1.0, 21)
+    xs = np.concatenate(
+        [w + (e - w) * t, np.full(21, e), e - (e - w) * t, np.full(21, w)]
+    )
+    ys = np.concatenate(
+        [np.full(21, s), s + (n - s) * t, np.full(21, n), n - (n - s) * t]
+    )
+    x, y = Transformer.from_crs(4326, crs, always_xy=True).transform(xs, ys)
+    return shapely.Polygon(np.column_stack([x, y]))
+
+
+def _waterfill(pool: float, weight: np.ndarray, room: np.ndarray) -> np.ndarray:
+    """
+    Share ``pool`` by ``weight`` without exceeding ``room`` (array, may be inf).
+
+    A building whose share exceeds its room is filled and leaves the round;
+    the rest is shared again among the others. The result sums to
+    ``min(pool, room.sum())``.
+    """
+    alloc = np.zeros(len(weight))
+    active = room > _EPS
+    while pool > _EPS and active.any():
+        share = pool * weight[active] / weight[active].sum()
+        over = share >= room[active] - _EPS
+        ids = np.nonzero(active)[0]
+        if not over.any():
+            alloc[ids] += share
+            return alloc
+        full = ids[over]
+        alloc[full] += room[full]
+        pool -= float(room[full].sum())
+        room = room.copy()
+        room[full] = 0.0
+        active[full] = False
+    return alloc
+
+
+def _redistribute(pools, centres, rgeoms, rweight, rroom, radius_m):
+    """
+    Place the people of each cell pool on the receivers within ``radius_m``.
+
+    Cells are handled in the given order (the raster order, so independent of
+    the order of the buildings). For a cell, the receivers within the radius
+    are grouped in rings of ``_RING_M`` by the distance from the cell centre
+    to their footprint (0 inside the footprint). The nearest ring is filled
+    first: its people are shared by weight (floor area) up to the room of each
+    building; what is left goes to the next ring, and so on.
+
+    Returns ``(received, placed)``: people per receiver and the total placed.
+    ``rroom`` is changed in place (the room that is left).
+    """
+    import shapely
+    from shapely import STRtree
+
+    received = np.zeros(len(rgeoms))
+    if len(rgeoms) == 0 or len(pools) == 0:
+        return received, 0.0
+    tree = STRtree(rgeoms)
+    ci, ri = tree.query(centres, predicate="dwithin", distance=radius_m)
+    if len(ci) == 0:
+        return received, 0.0
+    dist = shapely.distance(centres[ci], rgeoms[ri])
+    ring = np.floor(dist / _RING_M).astype(int)
+    order = np.lexsort((ri, ring, ci))
+    ci, ri, ring = ci[order], ri[order], ring[order]
+    bounds = np.searchsorted(ci, np.arange(len(pools) + 1))
+    placed = 0.0
+    for c in range(len(pools)):
+        lo, hi = bounds[c], bounds[c + 1]
+        if lo == hi:
+            continue
+        pool = float(pools[c])
+        rr, rids = ring[lo:hi], ri[lo:hi]
+        edges = np.nonzero(np.diff(rr))[0] + 1
+        for grp in np.split(np.arange(len(rids)), edges):
+            if pool <= _EPS:
+                break
+            ids = rids[grp]
+            alloc = _waterfill(pool, rweight[ids], rroom[ids].copy())
+            received[ids] += alloc
+            rroom[ids] -= alloc
+            pool -= float(alloc.sum())
+        placed += float(pools[c]) - max(pool, 0.0)
+    return received, placed
+
+
 def assign_population(
     buildings: gpd.GeoDataFrame,
     grid=None,
@@ -765,6 +925,9 @@ def assign_population(
     floor_height: float = 3.0,
     min_area_m2: float = 25.0,
     units: str = "count",
+    aoi=None,
+    max_density_m2_per_person: float | None = 10.0,
+    redistribute_radius_m: float | None = 200.0,
 ) -> gpd.GeoDataFrame:
     """
     Add ``population`` and ``population_method`` to building footprints.
@@ -803,6 +966,24 @@ def assign_population(
         Unit of the cell values of ``grid``. A density is multiplied by the
         cell area (from the transform in a projected CRS, geodesic per row in
         a geographic CRS). GHS-POP is always a count.
+    aoi : (west, south, east, north), shapely polygon or None
+        The area of interest (AOI). A 4-tuple is a bounding box in EPSG:4326
+        (finite, west < east, south < north); a polygon is in the CRS of
+        ``buildings`` (an invalid polygon is repaired). Anything else raises
+        ``ValueError``, also when there is no grid. The count of each cell is multiplied by
+        ``area(cell and aoi) / area(cell)``, so a cell at the edge only counts
+        the part inside the area. ``None`` (default) does not scale.
+    max_density_m2_per_person : float or None, default 10.0
+        Density cap of the grid method: a building gets at most
+        ``footprint area x floors / max_density_m2_per_person`` people. The
+        excess goes to the redistribution. ``None`` switches the density cap off.
+        The floor-area method stays below the density cap as long as ``m2_per_person`` is
+        not smaller than this value (a warning is logged otherwise).
+    redistribute_radius_m : float or None, default 200.0
+        People of a cell that no eligible building can take (the cell has no
+        eligible building, or the density cap cut them) go to the nearest eligible
+        buildings within this distance of the cell centre. ``None`` or 0
+        switches the redistribution off.
 
     Returns
     -------
@@ -815,12 +996,29 @@ def assign_population(
 
     Notes
     -----
-    Cell counts are conserved: the people of a cell go to the residential
-    buildings that touch it, split by (footprint area in the cell) x floors.
-    People of a cell without a residential building are not dropped silently;
-    they appear as ``unassigned_population``. ``total_grid_population`` sums
-    the cells that touch the bounding box of the buildings, so a cell at the
-    edge counts fully although part of it lies outside the area.
+    The grid method is one redistribution step, in this order:
+
+    1. *Edge scaling* (``aoi``): each cell count is scaled to the part of the
+       cell inside the area.
+    2. *Weights*: the people of a cell go to the residential buildings that
+       touch it, split by (footprint area in the cell) x floors.
+    3. *Density cap*: a building above ``area x floors / max_density_m2_per_person``
+       keeps the density cap; the excess of each cell goes to the pool of that cell.
+       Cells with people but no eligible building also give their pool.
+    4. *Redistribution*: each pool goes to the eligible buildings within
+       ``redistribute_radius_m`` of the cell centre (distance to the repaired
+       footprint). See :func:`_redistribute`: rings of 25 m, nearest first,
+       shared by floor area, up to the density cap. A building that is a floor-area
+       fallback does not receive people.
+    5. What cannot be placed stays in ``unassigned_population``.
+
+    With the grid method, ``sum(population) - floor_area_population +
+    unassigned_population == total_grid_population``. ``total_grid_population``
+    sums the (scaled) cells that touch the bounding box of the buildings.
+    The column ``population_redistributed`` gives the people that a building
+    received from step 4 (included in ``population``). Buildings with the
+    floor-area fallback are outside the invariant and are summed in
+    ``floor_area_population``.
     """
     if method not in ("auto", "grid", "floor_area"):
         raise ValueError(
@@ -837,6 +1035,22 @@ def assign_population(
         raise ValueError("method='grid' needs a grid.")
     if units not in POPULATION_UNITS:
         raise ValueError(f"units must be one of {POPULATION_UNITS}, got {units!r}.")
+    if max_density_m2_per_person is not None and max_density_m2_per_person <= 0:
+        raise ValueError("max_density_m2_per_person must be positive or None.")
+    if redistribute_radius_m is not None and redistribute_radius_m < 0:
+        raise ValueError("redistribute_radius_m must be >= 0 or None.")
+    aoi = _check_aoi(aoi)
+    radius = float(redistribute_radius_m or 0.0)
+    if (
+        max_density_m2_per_person is not None
+        and m2_per_person < max_density_m2_per_person
+    ):
+        logger.warning(
+            "m2_per_person (%s) is below max_density_m2_per_person (%s): the "
+            "floor-area method can exceed the density cap.",
+            m2_per_person,
+            max_density_m2_per_person,
+        )
     use_grid = grid is not None and method in ("auto", "grid")
 
     gdf, repair = _repair_footprints(buildings)
@@ -869,11 +1083,13 @@ def assign_population(
         "min_area_m2": min_area_m2,
         "residential_filter": residential_filter,
         "units": units,
+        "max_density_m2_per_person": max_density_m2_per_person,
+        "redistribute_radius_m": radius if radius > 0 else None,
         **repair,
         "n_duplicates_dropped": n_duplicates,
     }
     covered = np.zeros(n, bool)
-    if use_grid and eligible.any() and n:
+    if use_grid and n:
         import shapely
         from shapely import STRtree
 
@@ -883,6 +1099,16 @@ def assign_population(
         if units != "count":
             data = _density_to_counts(data, transform, gcrs, nodata, units)
         polys, vals = _cell_polygons(data, transform, gcrs, gdf.crs, nodata)
+        unscaled = vals
+        aoi_geom = None
+        if aoi is not None and len(polys):
+            aoi_geom = _aoi_polygon(aoi, gdf.crs)
+            cell_area = shapely.area(polys)
+            inside = shapely.area(shapely.intersection(polys, aoi_geom))
+            frac = np.divide(
+                inside, cell_area, out=np.zeros_like(inside), where=cell_area > 0
+            )
+            vals = vals * np.clip(frac, 0.0, 1.0)
         geoms = gdf.geometry.values
         # the building index only has eligible buildings
         idx = np.nonzero(eligible)[0]
@@ -903,22 +1129,68 @@ def assign_population(
         share = np.divide(
             weight, cell_w[ci], out=np.zeros_like(weight), where=cell_w[ci] > 0
         )
-        np.add.at(pop, idx[bi], vals[ci] * share)
+        contrib = vals[ci] * share  # people of cell ci on building bi
         touched = np.zeros(n, bool)  # overlaps a valid cell
         touched[idx[bi[inter > 0]]] = True
         positive = np.zeros(n, bool)  # overlaps a cell with people
         positive[idx[bi[(inter > 0) & (vals[ci] > 0)]]] = True
-        covered = positive
+        # cap: a building keeps at most area x floors / max_density
+        room_all = np.full(len(idx), np.inf)
+        if max_density_m2_per_person is not None:
+            room_all = area[idx] * floors[idx] / max_density_m2_per_person
+        got = np.bincount(bi, weights=contrib, minlength=len(idx))
+        keep = np.divide(room_all, got, out=np.ones(len(idx)), where=got > room_all)
+        capped_b = got > room_all * (1 + 1e-12)
+        keep = np.where(capped_b, keep, 1.0)
+        kept = contrib * keep[bi]
+        np.add.at(pop, idx[bi], kept)
+        # pools: the cells without a building weight and the cap excess
+        pools = np.bincount(ci, weights=contrib - kept, minlength=len(polys))
+        pools = pools + np.where(cell_w <= 0, np.maximum(vals, 0.0), 0.0)
         # people in the cells that touch the bounding box of all buildings
         xmin, ymin, xmax, ymax = gdf.total_bounds
         rect = shapely.box(xmin, ymin, xmax, ymax)
         in_rect = shapely.intersects(polys, rect) if len(polys) else np.empty(0, bool)
         total_grid = float(vals[in_rect].sum()) if len(polys) else 0.0
+        pools = np.where(in_rect, pools, 0.0)
+        placed = 0.0
+        received_all = np.zeros(n)
+        if radius > 0 and (pools > _EPS).any():
+            # receivers: eligible buildings that are not a floor-area fallback
+            recv = eligible & (positive | (method == "grid"))
+            rpos = np.nonzero(recv[idx])[0]  # positions in idx
+            cells = np.nonzero(pools > _EPS)[0]
+            rweight = area[idx[rpos]] * floors[idx[rpos]]
+            rroom = np.maximum(room_all[rpos] - pop[idx[rpos]], 0.0)
+            got_r, placed = _redistribute(
+                pools[cells],
+                shapely.centroid(polys[cells]),
+                elig_geoms[rpos],
+                rweight,
+                rroom,
+                radius,
+            )
+            pop[idx[rpos]] += got_r
+            received_all[idx[rpos]] = got_r
+        positive |= received_all > 0
+        covered = positive
         assigned_grid = float(pop[idx].sum())
         how[idx[positive[idx]]] = "grid"
         summary.update(
             total_grid_population=total_grid,
+            grid_population_unscaled=float(unscaled[in_rect].sum())
+            if len(polys)
+            else 0.0,
+            aoi=(
+                None
+                if aoi is None
+                else ("polygon" if hasattr(aoi, "geom_type") else list(aoi))
+            ),
             unassigned_population=max(total_grid - assigned_grid, 0.0),
+            n_capped=int(capped_b.sum()),
+            capped_population=float((contrib - kept).sum()),
+            n_received=int((received_all > 0).sum()),
+            redistributed_population=placed,
             n_cells=int(in_rect.sum()) if len(polys) else 0,
         )
         rest = eligible & ~covered
@@ -928,9 +1200,17 @@ def assign_population(
         else:
             pop[rest] = area[rest] * floors[rest] / m2_per_person
             how[rest] = "floor_area"
+        summary["floor_area_population"] = (
+            float(pop[rest].sum()) if method != "grid" else 0.0
+        )
+        gdf["population_redistributed"] = received_all
     elif eligible.any():
         pop[eligible] = area[eligible] * floors[eligible] / m2_per_person
         how[eligible] = "floor_area"
+        summary["floor_area_population"] = float(pop.sum())
+    if "population_redistributed" not in gdf:
+        gdf["population_redistributed"] = 0.0
+    summary.setdefault("floor_area_population", 0.0)
     gdf, pop, how, n_merged = _merge_coincident_centroids(gdf, pop, how)
     # all counts come after the merge: they add up to n_buildings
     counts = {
@@ -951,6 +1231,8 @@ def assign_population(
         },
     )
     summary.setdefault("total_grid_population", None)
+    summary.setdefault("grid_population_unscaled", None)
+    summary.setdefault("aoi", None)
     summary.setdefault("unassigned_population", None)
     out.attrs["population_provenance"] = summary
     return out

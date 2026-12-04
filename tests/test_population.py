@@ -25,6 +25,15 @@ CRS = "EPSG:32633"
 X0, Y0 = 500_000.0, 5_000_000.0  # top-left corner of the synthetic grids
 
 
+# Before the cap and the redistribution (max density 10 m2 per person, radius
+# 200 m) these tests fix the plain split of a cell over buildings. Their small
+# fixtures put 100 people in 400 m2, which the default cap legitimately cuts.
+def _assign_old(*args, **kw):
+    kw.setdefault("max_density_m2_per_person", None)
+    kw.setdefault("redistribute_radius_m", None)
+    return pop.assign_population(*args, **kw)
+
+
 def _grid(path, values, crs=CRS, x0=X0, y0=Y0, size=100.0, nodata=-200.0):
     values = np.asarray(values, dtype="float32")
     with rasterio.open(
@@ -145,7 +154,7 @@ def test_grid_conserves_cell_counts(tmp_path):
             (X0 + 110, Y0 - 160, 20, "house", {}),  # cell (1,1)
         ]
     )
-    out = pop.assign_population(b, grid)
+    out = _assign_old(b, grid)
     assert out["population"].tolist() == pytest.approx([50, 50, 50, 30])
     assert set(out["population_method"]) == {"grid"}
     s = out.attrs["population_provenance"]
@@ -159,7 +168,7 @@ def test_building_split_over_two_cells_conserves(tmp_path):
     grid = _grid(tmp_path / "g.tif", [[100, 300]])
     # 40 m square over the cell edge x = X0 + 100: 10 m left, 30 m right
     b = _bld([(X0 + 90, Y0 - 50, 40, "house", {})])
-    out = pop.assign_population(b, grid)
+    out = _assign_old(b, grid)
     assert out["population"].iloc[0] == pytest.approx(400)
 
 
@@ -172,7 +181,7 @@ def test_unassigned_population_is_reported(tmp_path):
             (X0 + 110, Y0 - 40, 20, "warehouse", {}),
         ]
     )
-    out = pop.assign_population(b, grid)
+    out = _assign_old(b, grid)
     assert out["population"].tolist() == pytest.approx([100, 0])
     s = out.attrs["population_provenance"]
     assert s["total_grid_population"] == pytest.approx(170)
@@ -191,7 +200,7 @@ def test_residential_filter_and_small_buildings(tmp_path):
             (X0 + 10, Y0 - 50, 20, "yes", {}),
         ]
     )
-    out = pop.assign_population(b, grid)
+    out = _assign_old(b, grid)
     assert out["population"].tolist() == pytest.approx([45, 0, 0, 45])
     assert out["population_method"].tolist() == [
         "grid",
@@ -202,7 +211,7 @@ def test_residential_filter_and_small_buildings(tmp_path):
     s = out.attrs["population_provenance"]
     assert (s["n_residential"], s["n_non_residential"], s["n_too_small"]) == (2, 1, 1)
     # without the filter every building counts
-    out2 = pop.assign_population(b, grid, residential_filter=False)
+    out2 = _assign_old(b, grid, residential_filter=False)
     assert out2["population"].sum() == pytest.approx(90)
     assert (out2["population"] > 0).all()
 
@@ -262,10 +271,10 @@ def test_uncovered_building_uses_floor_area_in_auto_mode(tmp_path):
             (X0 + 5_000, Y0 - 40, 20, "house", {}),  # far outside the grid
         ]
     )
-    auto = pop.assign_population(b, grid, m2_per_person=40.0)
+    auto = _assign_old(b, grid, m2_per_person=40.0)
     assert auto["population"].tolist() == pytest.approx([100, 10])
     assert auto["population_method"].tolist() == ["grid", "floor_area"]
-    strict = pop.assign_population(b, grid, method="grid")
+    strict = _assign_old(b, grid, method="grid")
     assert strict["population"].tolist() == pytest.approx([100, 0])
     assert strict["population_method"].iloc[1] == "grid_uncovered"
 
@@ -668,7 +677,7 @@ def test_invalid_footprint_gets_people_and_is_returned_valid(tmp_path):
         geometry=[box(X0 + 50, Y0 - 40, X0 + 70, Y0 - 20), bow],
         crs=CRS,
     )
-    out = pop.assign_population(b, grid)
+    out = _assign_old(b, grid)
     assert out.geometry.is_valid.all() and not out.geometry.is_empty.any()
     assert len(out) >= 2  # the bow-tie became two triangles
     assert out["population"].sum() == pytest.approx(100)  # nothing is lost
@@ -713,7 +722,7 @@ def test_duplicate_footprints_are_dropped_and_shares_conserved(tmp_path):
             (X0 + 60, Y0 - 40, 20, "house", {}),
         ]
     )
-    out = pop.assign_population(b, grid)
+    out = _assign_old(b, grid)
     assert len(out) == 2
     assert out["population"].tolist() == pytest.approx([50, 50])
     assert out["building"].iloc[0] == "house"  # the specific class wins
@@ -864,15 +873,15 @@ def test_zero_cell_is_not_covered(tmp_path):
             (X0 + 110, Y0 - 40, 20, "house", {}),  # cell with 0 people
         ]
     )
-    auto = pop.assign_population(b, grid, m2_per_person=40.0)
+    auto = _assign_old(b, grid, m2_per_person=40.0)
     assert auto["population_method"].tolist() == ["grid", "floor_area"]
     assert auto["population"].tolist() == pytest.approx([100, 10])
-    strict = pop.assign_population(b, grid, method="grid")
+    strict = _assign_old(b, grid, method="grid")
     assert strict["population_method"].tolist() == ["grid", "grid_zero"]
     assert strict["population"].tolist() == pytest.approx([100, 0])
     nodata = _grid(tmp_path / "n.tif", [[100, -200]])
     assert (
-        pop.assign_population(b, nodata, method="grid")["population_method"].iloc[1]
+        _assign_old(b, nodata, method="grid")["population_method"].iloc[1]
         == "grid_uncovered"
     )
 
@@ -880,7 +889,7 @@ def test_zero_cell_is_not_covered(tmp_path):
 def test_building_over_zero_and_positive_cell_is_grid(tmp_path):
     grid = _grid(tmp_path / "g.tif", [[0, 80]])
     b = _bld([(X0 + 90, Y0 - 40, 20, "house", {})])  # 10 m in each cell
-    out = pop.assign_population(b, grid, method="grid")
+    out = _assign_old(b, grid, method="grid")
     assert out["population_method"].iloc[0] == "grid"
     assert out["population"].iloc[0] == pytest.approx(80)
 
@@ -891,7 +900,7 @@ def test_building_over_zero_and_positive_cell_is_grid(tmp_path):
 def test_density_units_projected(tmp_path, units, factor):
     grid = _grid(tmp_path / "g.tif", [[7.0]], size=100.0)  # cell of 10 000 m2
     b = _bld([(X0 + 10, Y0 - 40, 20, "house", {})])
-    out = pop.assign_population(b, grid, units=units)
+    out = _assign_old(b, grid, units=units)
     assert out["population"].iloc[0] == pytest.approx(7.0 * 10_000 * factor)
     assert out.attrs["population_provenance"]["units"] == units
 
@@ -934,7 +943,7 @@ def test_density_units_geographic(tmp_path, units, per):
             [lat0 + d, lat0 + d, lat0 + 2 * d, lat0 + 2 * d],
         )[0]
     )
-    out = pop.assign_population(b, grid, units=units)
+    out = _assign_old(b, grid, units=units)
     assert out["population"].iloc[0] == pytest.approx(3.0 * cell_m2 / per, rel=1e-6)
 
 

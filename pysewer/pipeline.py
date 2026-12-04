@@ -205,7 +205,11 @@ def _apply_population(
             )
             logger.warning(notes[-1])
     _report(progress, "load", 0.1, f"Assigning population ({method})")
-    out = assign_population(buildings, grid, method=method, **dict(options or {}))
+    opts = dict(options or {})
+    if prov.get("bbox_wgs84") and opts.get("aoi") is None:
+        # fetched data: scale the edge cells to the fetched box
+        opts["aoi"] = tuple(float(v) for v in prov["bbox_wgs84"])
+    out = assign_population(buildings, grid, method=method, **opts)
     summary = dict(out.attrs.get("population_provenance", {}))
     if out.empty:  # no footprint was a usable polygon
         if implicit:

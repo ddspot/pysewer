@@ -40,6 +40,15 @@ def _clean_config():
 BOWTIE = [(0, 0), (20, 20), (20, 0), (0, 20)]
 
 
+# Before the cap and the redistribution (max density 10 m2 per person, radius
+# 200 m) these tests fix the plain split of a cell over buildings. Their small
+# fixtures put 100 people in 400 m2, which the default cap legitimately cuts.
+def _assign_old(*args, **kw):
+    kw.setdefault("max_density_m2_per_person", None)
+    kw.setdefault("redistribute_radius_m", None)
+    return pop.assign_population(*args, **kw)
+
+
 def _gdf(geoms, classes=None, crs=CRS):
     classes = classes or ["house"] * len(geoms)
     return gpd.GeoDataFrame({"building": classes}, geometry=geoms, crs=crs)
@@ -86,7 +95,7 @@ def test_multipolygon_with_one_invalid_part(tmp_path):
     bow = Polygon([(X0 + 60 + x, Y0 - 90 + y) for x, y in BOWTIE])  # 2 x 100 m2
     mp = MultiPolygon([good, bow])
     assert not mp.is_valid
-    out = pop.assign_population(_gdf([mp]), grid)
+    out = _assign_old(_gdf([mp]), grid)
     assert out.geometry.is_valid.all()
     assert len(out) >= 2
     assert out["population"].sum() == pytest.approx(100.0)  # cell conserved
@@ -114,7 +123,7 @@ def test_valid_input_geometry_is_unchanged():
 def test_three_identical_duplicates_keep_most_specific_class(tmp_path):
     grid = _grid(tmp_path / "g.tif", [[100]])
     g = box(X0 + 10, Y0 - 40, X0 + 30, Y0 - 20)
-    out = pop.assign_population(_gdf([g, g, g], ["yes", "house", ""]), grid)
+    out = _assign_old(_gdf([g, g, g], ["yes", "house", ""]), grid)
     assert len(out) == 1
     assert out["building"].iloc[0] == "house"
     assert out["population"].iloc[0] == pytest.approx(100.0)
@@ -226,7 +235,7 @@ def test_straddling_zero_and_positive_cell_conserves(tmp_path):
             (X0 + 150, Y0 - 40, 20, "house", {}),  # fully in the 80 cell
         ]
     )
-    out = pop.assign_population(b, grid, method="grid")
+    out = _assign_old(b, grid, method="grid")
     assert out["population_method"].tolist() == ["grid", "grid"]
     # the zero cell has no weight: 80 people shared by 200 m2 (straddler) and 400 m2
     # wait: straddler overlaps the 80 cell with 10x20 = 200 m2, the other with 400 m2
@@ -328,7 +337,7 @@ def test_per_m2_projected_foot_units(tmp_path):
         geometry=[box(x0 + 10, y0 - 50, x0 + 30, y0 - 30)],
         crs=crs,
     )
-    out = pop.assign_population(b, grid, units="per_m2")
+    out = _assign_old(b, grid, units="per_m2")
     ft = 1200 / 3937  # US survey foot in m
     # 100 ft x 100 ft = 10 000 ft2 = 10 000 * ft^2 m2 = 929.03 m2 at 1 person/m2
     assert out["population"].iloc[0] == pytest.approx(10_000 * ft**2, rel=1e-4)
