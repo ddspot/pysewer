@@ -234,8 +234,9 @@ def calculate_hydraulic_parameters(
 
     lifting_stations : iterable of nodes, optional
         Nodes that get a lifting station even when gravity is possible. If
-        None and ``optimization.design_method`` is ``"depth_aware"``,
-        :func:`pysewer.depth_design.plan_lifting_stations` plans them. The
+        None and ``optimization.design_method`` is ``"gravity_first"`` or
+        ``"depth_aware"``, :func:`pysewer.depth_design.plan_lifting_stations`
+        plans them. The
         design step still adds a lifting station wherever a pipe would be
         deeper than ``tmax``.
 
@@ -243,7 +244,8 @@ def calculate_hydraulic_parameters(
     -------
     networkx.Graph
         The sewer network graph with updated hydraulic parameters. With
-        ``design_method`` ``"depth_aware"``, ``G.graph["depth_aware"]`` holds
+        ``design_method`` ``"gravity_first"`` or ``"depth_aware"``,
+        ``G.graph["depth_aware"]`` holds
         the plan (see :func:`pysewer.depth_design.plan_lifting_stations`).
 
     Notes
@@ -285,20 +287,25 @@ def calculate_hydraulic_parameters(
         else include_private_sewer
     )
     min_trench_depth = config.optimization.min_trench_depth
-    if lifting_stations is None and config.optimization.design_method == "depth_aware":
-        from .depth_design import plan_lifting_stations
+    design_method = config.optimization.design_method
+    if lifting_stations is None and design_method in ("depth_aware", "gravity_first"):
+        from .depth_design import design_with_plan
 
-        plan = plan_lifting_stations(
+        designed = design_with_plan(
             G,
             sinks,
+            gravity_first=design_method == "gravity_first",
+            pressurized_diameter=pressurized_diameter,
             diameters=diameters,
             roughness=roughness,
-            pressurized_diameter=pressurized_diameter,
             include_private_sewer=include_private_sewer,
             combined_sewer_factor=combined_sewer_factor,
         )
-        G.graph["depth_aware"] = plan
-        lifting_stations = plan["lifting_stations"]
+        # keep the contract of this function: G itself holds the design
+        G.clear()
+        G.update(designed)
+        G.graph.update(designed.graph)
+        return G
     planned_lifts = set(lifting_stations or ())
 
     nx.set_node_attributes(G, [0], name="inflow_trench_depths")
@@ -1119,6 +1126,14 @@ def select_diameter_with_constraints(
     return chosen, violations
 
 
+def _min_slope_of(diameter: float) -> float:
+    """The minimum laying slope of a diameter (negative, drop per length)."""
+    config = get_config()
+    if config.optimization.min_slope_model == "self_cleansing":
+        return min_self_cleansing_slope(diameter)
+    return config.optimization.min_slope
+
+
 def _edge_estimate(profile, peak_flow, max_inflow_diameter, diameters, roughness):
     """
     Estimate the diameter and the minimum slope of a pipe before it is laid.
@@ -1156,12 +1171,7 @@ def _edge_estimate(profile, peak_flow, max_inflow_diameter, diameters, roughness
         vmax=config.optimization.velocity_max,
     )
     diameter = max(diameter, max_inflow_diameter)
-    min_slope = (
-        min_self_cleansing_slope(diameter)
-        if self_cleansing
-        else config.optimization.min_slope
-    )
-    return diameter, min_slope
+    return diameter, _min_slope_of(diameter)
 
 
 def min_invert_depth(
