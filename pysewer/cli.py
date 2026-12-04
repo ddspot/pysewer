@@ -500,11 +500,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         name=name,
         progress=progress,
         population=args.population,
-        population_options=(
-            {"units": args.population_units}
-            if getattr(args, "population_units", None)
-            else None
-        ),
+        population_options=_population_options(args),
         cache_dir=args.cache_dir,
         offline=args.offline,
     )
@@ -827,6 +823,22 @@ def build_parser() -> argparse.ArgumentParser:
         "(people per cell, default) or a density, which is multiplied by the "
         "cell area (GHS-POP is always a count)",
     )
+    g.add_argument(
+        "--population-max-density",
+        type=float,
+        metavar="M2",
+        help="smallest floor area per person (m2) of a building with the grid "
+        "method: a building gets at most floor area / M2 people (default 10; "
+        "0 switches the density cap off)",
+    )
+    g.add_argument(
+        "--population-radius",
+        type=float,
+        metavar="M",
+        help="people that no building of their grid cell can take (no residential "
+        "building, or the density cap) go to the nearest residential buildings "
+        "within M metres of the cell centre (default 200; 0 switches it off)",
+    )
     g = p.add_argument_group("sink")
     g.add_argument(
         "--sink",
@@ -944,6 +956,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _population_options(args: argparse.Namespace) -> dict | None:
+    """Collect the ``--population-*`` options as ``assign_population`` keywords."""
+    opts: dict = {}
+    if getattr(args, "population_units", None):
+        opts["units"] = args.population_units
+    if getattr(args, "population_max_density", None) is not None:
+        # 0 switches the density cap off
+        opts["max_density_m2_per_person"] = args.population_max_density or None
+    if getattr(args, "population_radius", None) is not None:
+        opts["redistribute_radius_m"] = args.population_radius
+    return opts or None
+
+
 def _check_run_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     files = (args.dem, args.roads, args.buildings)
     try:
@@ -959,6 +984,20 @@ def _check_run_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -
             "--population-units needs --population PATH (a raster file); "
             f"--population is {args.population!r}"
         )
+    for flag, val in (
+        ("--population-max-density", getattr(args, "population_max_density", None)),
+        ("--population-radius", getattr(args, "population_radius", None)),
+    ):
+        if val is None:
+            continue
+        if val < 0:
+            parser.error(f"{flag} must be >= 0")
+        mode = None if args.population is None else str(args.population).lower()
+        if mode in ("none", "floor_area") or (mode is None and args.bbox is None):
+            parser.error(
+                f"{flag} needs --population ghsl or a raster PATH (or --bbox, "
+                f"which uses ghsl); --population is {args.population!r}"
+            )
     if args.bbox is not None:
         if any(files):
             parser.error("use either --bbox or --dem/--roads/--buildings, not both")

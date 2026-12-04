@@ -255,7 +255,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   matching option `--population-units`. GHS-POP is always a count.
   The provenance records the unit.
 
+- Population: new options for the grid method. The command
+  `pysewer run` has the matching options.
+  - `aoi` is the area of interest (AOI): a bounding box in WGS84 (west,
+    south, east, north) or a polygon in the CRS of the buildings. An
+    invalid value raises `ValueError`.
+  - `max_density_m2_per_person` is the density cap. The default is
+    10 m2 per person. `None` switches the density cap off.
+  - `redistribute_radius_m` is the radius of the redistribution. The
+    default is 200 m. `None` or 0 switches it off.
+  - `pysewer run --population-max-density M2` and
+    `--population-radius M` set the density cap and the radius. Use them with
+    `--population ghsl` or a raster file. Use 0 to switch the option off.
+  - The output has the new column `population_redistributed`. It gives
+    the people that a building received from other cells. The column
+    `population` holds the total.
+  - The provenance records `grid_population_unscaled`, `aoi`,
+    `n_capped`, `capped_population`, `n_received`,
+    `redistributed_population` and `floor_area_population`.
+
 ### Changed
+
+- Population (grid method): one redistribution step now replaces the
+  plain split. It changes the numbers of fetched runs. Local data are
+  not scaled at the edge. The floor-area method keeps its numbers.
+  - Edge cells: `pipeline.generate` passes the fetched bounding box to
+    `assign_population` as the AOI. The count of each cell is scaled to
+    the part of the cell inside the AOI. Before, a cell at the edge counted fully.
+    `total_grid_population` is now the sum of the scaled counts.
+  - Density cap: a building gets at most its floor area divided by
+    10 m2 per person. Before, a small house in a dense cell could get
+    more people than fit inside it.
+  - Redistribution: the people that a cell cannot place (no residential
+    building in the cell, or the density cap) go to the nearest residential
+    buildings within 200 m of the cell centre. The nearest ring of 25 m
+    is filled first. The people are shared by floor area and respect the
+    density cap. People that nobody can take stay in `unassigned_population`.
+  - When no building is eligible, the grid is still read and scaled.
+    All people of the grid are then unassigned. Before,
+    `total_grid_population` and `unassigned_population` were empty.
+  - Buildings with the same centroid are merged into one node. The
+    density cap acts on each footprint before the merge. A merged
+    building can thus hold the sum of the caps of its footprints.
+  - For the grid method, `sum(population) - floor_area_population +
+    unassigned_population` equals `total_grid_population`.
 
 - `import pysewer` loads the submodules `viz`, `bundle`, `metrics`,
   `compare`, `sources`, `pipeline`, `cli` and `plotting` only when you
