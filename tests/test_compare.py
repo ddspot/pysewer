@@ -564,10 +564,17 @@ def test_real_default_vs_tmax3():
     assert list(c.config_diff.index) == ["optimization.tmax"]
     assert c.config_diff.loc["optimization.tmax", "tmax3"] == 3
     st = c.stations
+    # a shallower limit never needs fewer stations (on this data, with the
+    # default tmax of 6 m, both runs have the same number)
     assert (
         st.loc["pumping_stations", "tmax3"] + st.loc["lifting_stations", "tmax3"]
-        > st.loc["pumping_stations", "default"] + st.loc["lifting_stations", "default"]
+        >= st.loc["pumping_stations", "default"] + st.loc["lifting_stations", "default"]
     )
+    # and the limit reaches the design step
+    from pysewer.metrics import network_metrics
+
+    assert network_metrics(b3)["max_depth_m"] <= 3 + 1e-6
+    assert network_metrics(b0)["max_depth_m"] > 3
     assert (
         c.metrics.loc["max_depth_m", "tmax3"] < c.metrics.loc["max_depth_m", "default"]
     )

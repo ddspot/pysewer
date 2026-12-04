@@ -19,12 +19,18 @@ from pysewer.routing import rsph_tree
 
 TEST_DATA = Path("tests") / "test_data"
 SINK = (691350, 2553250)
+# The station counts with and without house connections agree on this data
+# at tmax 8 m. At 6 m they differ: two buildings lie below the road, so their
+# house connections arrive 2.7 m and 4.8 m deep, the public sewer starts at
+# that depth and needs a lifting station. Without house connections the
+# public sewer starts shallow. (The deepest inflow sets the start depth.)
+TMAX = 8.0
 
 
 def _network(tmp_path, add_private_sewer):
     shutil.copy(TEST_DATA / "dem.tif", tmp_path / "dem.tif")
     pysewer.set_custom_config(
-        custom_settings_dict={"preprocessing": {"add_private_sewer": add_private_sewer}}
+        custom_settings_dict={"preprocessing": {"add_private_sewer": add_private_sewer}, "optimization": {"tmax": TMAX}}
     )
     try:
         md = pysewer.ModelDomain(

@@ -355,11 +355,14 @@ def test_real_plot_network_all_options(real):
 
 
 def test_real_profile_relay_and_pumping_station(real):
-    nodes = set(real.nodes["node_id"])
-    if "N000018" not in nodes or "N000115" not in nodes:
-        pytest.skip("node ids changed")
-    p = longitudinal_profile(real, "N000115")
-    assert any(m.kind == "pump_relay" for m in p.markers)
+    found = {}
+    for nid in real.nodes.loc[real.nodes.role == "building", "node_id"]:
+        for m in longitudinal_profile(real, nid).markers:
+            if m.kind in ("pump_relay", "pumping_station"):
+                found.setdefault(m.kind, nid)
+    assert set(found) == {"pump_relay", "pumping_station"}
+
+    p = longitudinal_profile(real, found["pump_relay"])
     _, ax = plot_profile(p)
     labels = _legend_labels(ax)
     assert "pump relay (no lift on this path)" in labels
@@ -368,13 +371,9 @@ def test_real_profile_relay_and_pumping_station(real):
         m.kind == "pumping_station" for m in p.markers
     )
 
-    q = longitudinal_profile(real, "N000023")
-    assert any(m.kind == "pumping_station" for m in q.markers)
+    q = longitudinal_profile(real, found["pumping_station"])
     _, ax = plot_profile(q)
     assert "Pumping station" in _legend_labels(ax)
-    # N000018 is a genuine pumping station here, not a relay
-    kq = {m.node_id: m.kind for m in q.markers}
-    assert kq["N000018"] == "pumping_station"
 
 
 # ------------------------------------------------------------------ import

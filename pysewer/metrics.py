@@ -585,8 +585,9 @@ def quality_checks(
     -----
     Checks on gravity pipes: ``depth_exceeds_tmax`` (error; end depth above
     ``tmax``), ``cover_below_min`` (warning; cover over the pipe crown,
-    ground minus crown, below ``min_cover``; pysewer's own ``min_cover``
-    check does not use the crown), ``velocity_low`` (warning; only when the
+    ground minus crown, below ``min_cover``; the design step lays each pipe
+    at ``max(tmin, min_cover + diameter)``, so a finding means other
+    settings or a network designed before that rule), ``velocity_low`` (warning; only when the
     peak flow is at least ``small_sewer_flow_threshold``), ``velocity_high``
     (warning), ``fill_above_target`` (error; ``d_over_D`` above
     ``max_depth_ratio``), ``invert_rises`` (error; positive invert slope).
@@ -642,8 +643,7 @@ def quality_checks(
             t.min_cover,
             "m",
             lambda v: (
-                f"Cover over the pipe crown is {v:.2f} m, below {t.min_cover:.2f} m. "
-                "The engine min_cover check does not use the crown."
+                f"Cover over the pipe crown is {v:.2f} m, below {t.min_cover:.2f} m."
             ),
         )
     )
@@ -863,8 +863,8 @@ def summarize_findings(
         if check == "cover_below_min":
             msg = (
                 f"{n} {noun} {has} less than {t.min_cover:g} m cover over the crown. "
-                f"The minimum trench depth (tmin = {t.tmin:g} m) is measured to "
-                "the invert, so the cover is tmin minus the diameter."
+                "The design step lays each pipe at least at max(tmin, min_cover + "
+                "diameter). Check the settings, or design the network again."
             )
         elif check.startswith("engine:"):
             msg = f"{n} {noun}: {_engine_text(check[7:])}."

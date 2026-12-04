@@ -136,6 +136,7 @@ def _nest(target: dict, dotted: str, value: Any) -> None:
 _CONVENIENCE = {
     "tmax": "optimization.tmax",
     "tmin": "optimization.tmin",
+    "min_cover": "optimization.min_cover",
     "people_per_building": "optimization.inhabitants_dwelling",
     "station_cost": "optimization.station_cost",
 }
@@ -154,8 +155,8 @@ def parse_overrides(
         (``3``, ``true``, ``[1, 2]``), else it stays a string. They win over
         the convenience values.
     **convenience
-        ``tmax``, ``tmin``, ``people_per_building``, ``station_cost``
-        (None is ignored).
+        ``tmax``, ``tmin``, ``min_cover``, ``people_per_building``,
+        ``station_cost`` (None is ignored).
 
     Returns
     -------
@@ -482,6 +483,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         args.set,
         tmax=args.tmax,
         tmin=args.tmin,
+        min_cover=args.min_cover,
         people_per_building=args.people_per_building,
         station_cost=args.station_cost,
     )
@@ -828,7 +830,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     g = p.add_argument_group("configuration overrides")
     g.add_argument("--tmax", type=float, metavar="M", help="maximum trench depth in m")
-    g.add_argument("--tmin", type=float, metavar="M", help="minimum cover in m")
+    g.add_argument(
+        "--tmin", type=float, metavar="M", help="minimum invert depth in m, for any diameter"
+    )
+    g.add_argument(
+        "--min-cover",
+        type=float,
+        metavar="M",
+        help="minimum cover over the pipe crown in m (optimization.min_cover)",
+    )
     g.add_argument(
         "--people-per-building",
         type=int,

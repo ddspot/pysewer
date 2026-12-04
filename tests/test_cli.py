@@ -28,6 +28,7 @@ DEM, ROADS, BUILDINGS = (
 )
 SINK = "691350,2553250"
 FILES = ["--dem", DEM, "--roads", ROADS, "--buildings", BUILDINGS]
+DEFAULT_TMAX = 6.0  # optimization.tmax in settings.yaml
 DATA_RE = re.compile(
     r'<script type="application/json" id="pysewer-data">(.*?)</script>', re.S
 )
@@ -266,7 +267,7 @@ def test_run_directory_formats(tmp_path, fmt, marker):
 
 def test_run_overrides_reach_config(tmp_path, bundles):
     a, b = (NetworkBundle.read(p) for p in bundles)
-    assert a.metadata["config"]["optimization"]["tmax"] == 8.0
+    assert a.metadata["config"]["optimization"]["tmax"] == DEFAULT_TMAX
     assert b.metadata["config"]["optimization"]["tmax"] == 3.0
 
 
@@ -380,7 +381,7 @@ def test_compare_text(bundles, capsys):
     assert any(line.startswith("a: ") for line in lines)
     assert any(line.startswith("b against a: shares") for line in lines)
     assert "Configuration differences:" in out
-    assert "optimization.tmax: a=8.0, b=3.0" in out
+    assert f"optimization.tmax: a={DEFAULT_TMAX}, b=3.0" in out
 
 
 def test_compare_json_without_geometry(bundles, capsys):

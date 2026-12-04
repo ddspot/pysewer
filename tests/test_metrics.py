@@ -482,13 +482,14 @@ def test_summarize_singular_plural(b):
     assert s3["cover_below_min"].startswith("2 pipes have ")
 
 
-def test_summarize_cover_message_explains_crown_vs_tmin(b):
+def test_summarize_cover_message_states_the_cover_rule(b):
     msg = {d["check"]: d["message"] for d in
            summarize_findings(quality_checks(b, cfg()), cfg())}["cover_below_min"]
-    assert "crown" in msg and "tmin" in msg
-    assert "0.25" in msg  # min_cover and tmin both 0.25 in cfg
+    assert "crown" in msg
+    assert "max(tmin, min_cover + diameter)" in msg
+    assert "0.25" in msg  # min_cover in cfg
     msg2 = {d["check"]: d["message"] for d in summarize_findings(
-        quality_checks(b, cfg(tmin=0.6)), cfg(tmin=0.6))}["cover_below_min"]
+        quality_checks(b, cfg(min_cover=0.6)), cfg(min_cover=0.6))}["cover_below_min"]
     assert "0.6" in msg2
 
 
@@ -547,9 +548,9 @@ def test_real_metrics_match_sewer_info(designed, real):
 def test_real_findings_plausible(real):
     f = quality_checks(real)
     assert list(f.columns) == COLUMNS
-    assert len(only(f, "cover_below_min")) > 0
-    assert only(f, "cover_below_min").severity.eq("warning").all()
-    assert only(f, "cover_below_min").value.lt(0.25).all()
+    # the cover rule: every gravity pipe has min_cover over its crown
+    # (before the rule, 71 of 111 pipes of this network had less)
+    assert only(f, "cover_below_min").empty
     # the engine enforces the limit it designs to
     assert only(f, "depth_exceeds_tmax").empty
     assert only(f, "invert_rises").empty
