@@ -115,22 +115,23 @@ def _population_plan(population, inputs: Inputs, config, overrides):
     is a reason text if the user already chose a population attribute or a
     number of people per building, else ``None``.
     """
-    implicit = population is None
+    from .population import POPULATION_MODES
+
+    # "auto" is the same as None: the implicit default
+    implicit = population is None or (
+        isinstance(population, str) and population.lower() == "auto"
+    )
     if implicit:
         population = "ghsl" if (inputs.provenance or {}).get("bbox_wgs84") else "none"
     source = None
-    if isinstance(population, str) and population.lower() in (
-        "none",
-        "ghsl",
-        "floor_area",
-    ):
+    if isinstance(population, str) and population.lower() in POPULATION_MODES:
         mode = population.lower()
     elif isinstance(population, (str, os.PathLike)):
         mode, source = "file", population
     else:
         raise ValueError(
-            "population must be None, 'none', 'ghsl', 'floor_area' or a raster "
-            f"path, got {population!r}."
+            "population must be None, one of "
+            f"{POPULATION_MODES} or a raster path, got {population!r}."
         )
     skip = None
     if mode != "none":
@@ -164,7 +165,13 @@ def _apply_population(
         buildings_bbox_wgs84,
         fetch_population_grid,
     )
+    from .sources import FetchError
 
+    if "method" in (options or {}):
+        raise ValueError(
+            "population_options cannot set 'method': the method follows from the "
+            "'population' argument (grid or floor area)."
+        )
     if isinstance(buildings, (str, os.PathLike)):
         buildings = gpd.read_file(buildings)
     if (
@@ -177,6 +184,8 @@ def _apply_population(
         raise ValueError("Population needs building polygons (footprints).")
     prov = dict(inputs.provenance or {})
     grid, grid_prov, method = None, None, "floor_area"
+    if mode == "ghsl" and (options or {}).get("units", "count") != "count":
+        raise ValueError("GHS-POP is always a count; units applies to a raster file.")
     if mode in ("ghsl", "file"):
         bbox = prov.get("bbox_wgs84") or buildings_bbox_wgs84(buildings)
         try:
@@ -187,11 +196,14 @@ def _apply_population(
                 offline,
                 progress=progress,
             )
-            method = "grid"
-        except (OSError, ValueError) as exc:
-            # Expected failures: FetchError (a ValueError), connection and
-            # offline-cache errors (OSError), unreadable rasters (rasterio's
-            # RasterioIOError is an OSError). A TypeError is a bug: let it out.
+            # "auto": a building that no cell with people covers (for example a
+            # new development) uses floor area, not 0
+            method = "auto"
+        except (FetchError, OSError, ValueError) as exc:
+            # Expected failures: FetchError (also corrupt or truncated tiles),
+            # connection and offline-cache errors (OSError), unreadable rasters
+            # (rasterio's RasterioIOError is an OSError). A TypeError is a bug:
+            # let it out.
             if not implicit:
                 raise
             notes.append(
@@ -199,8 +211,17 @@ def _apply_population(
             )
             logger.warning(notes[-1])
     _report(progress, "load", 0.1, f"Assigning population ({method})")
-    out = assign_population(buildings, grid, method=method, **dict(options or {}))
+    opts = dict(options or {})
+    if prov.get("bbox_wgs84") and opts.get("aoi") is None:
+        # fetched data: scale the edge cells to the fetched box
+        opts["aoi"] = tuple(float(v) for v in prov["bbox_wgs84"])
+    out = assign_population(buildings, grid, method=method, **opts)
     summary = dict(out.attrs.get("population_provenance", {}))
+    if out.empty:  # no footprint was a usable polygon
+        if implicit:
+            notes.append("population skipped: no building is a usable polygon")
+            return buildings, {"mode": mode, "skipped": notes[-1]}
+        raise ValueError("Population needs building polygons (footprints).")
     summary.update(mode=mode, grid=grid_prov)
     return out, summary
 
@@ -313,18 +334,20 @@ def generate(
         (fraction between 0.55 and 0.9). The callback can cancel the run: an
         exception it raises aborts the run, propagates to the caller, and the
         config is restored.
-    population : {"ghsl", "floor_area", "none"}, path or None
+    population : {"auto", "ghsl", "floor_area", "none"}, path or None
         How to give the buildings inhabitants (see :mod:`pysewer.population`).
+        The names are listed in :data:`pysewer.population.POPULATION_MODES`; a
+        raster path is the fifth form.
         ``"ghsl"`` spreads the GHS-POP grid over the residential buildings,
         ``"floor_area"`` divides floor area by m2 per person, a raster path
         uses that grid, ``"none"`` keeps the engine default (one value for
-        each building). ``None`` means ``"ghsl"`` if the inputs come from
-        :func:`pysewer.sources.fetch_inputs` (provenance has ``bbox_wgs84``)
+        each building). ``None`` and ``"auto"`` are the same: ``"ghsl"`` if
+        the inputs come from :func:`pysewer.sources.fetch_inputs` (provenance has ``bbox_wgs84``)
         and ``"none"`` otherwise. For this run only, the option sets
         ``optimization.inhabitants_dwelling_attribute_name`` to
         ``"population"``. It does nothing if the user already set that
-        attribute (or, with ``None``, ``optimization.inhabitants_dwelling``).
-        With ``None``, an unavailable grid falls back to ``"floor_area"``
+        attribute (or, with ``None`` or ``"auto"``, ``optimization.inhabitants_dwelling``).
+        With ``None`` or ``"auto"``, an unavailable grid falls back to ``"floor_area"``
         with a note; an explicit grid that fails raises. The result goes to
         ``provenance["extra"]["population"]`` of the bundle.
     population_options : mapping, optional

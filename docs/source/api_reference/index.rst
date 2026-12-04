@@ -12,6 +12,7 @@ API reference
    metrics
    visualisation
    export
+   population
    config_settings
    utilities
   

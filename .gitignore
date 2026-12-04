@@ -221,3 +221,7 @@ work
 
 # osmnx download cache
 cache/
+
+# package data of pysewer (the "data/" rule above is for scratch folders)
+!pysewer/data/
+!pysewer/data/*.json

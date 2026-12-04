@@ -137,7 +137,8 @@ the head nodes to the sink. For each pipe:
 2. Get the minimum slope of that diameter (self-cleansing model) and its
    minimum depth (cover rule).
 3. Try to lay the pipe by gravity from its minimum depth. If the pipe would
-   be deeper than ``tmax``, place a **pumping station** and a pressure main.
+   be deeper than ``tmax`` even from its minimum depth, place a **pumping
+   station** and a pressure main.
 4. Else, try to lay the pipe from the depth of its deepest inflow. If the
    pipe would be deeper than ``tmax``, place a **lifting station**. The new
    pipe starts at its minimum depth.
