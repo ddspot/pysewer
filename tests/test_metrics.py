@@ -254,7 +254,7 @@ def test_checks_synthetic_exact_with_explicit_config(b):
 
 
 def test_checks_default_global_config(b):
-    # defaults: tmax 8, min_cover 0.25 -> only P3 cover; velocity 0.7 is not < 0.7
+    # defaults: tmax 6, min_cover 0.5 -> only P3 cover (0.2 m); velocity 0.7 is not < 0.7
     f = quality_checks(b)
     assert list(only(f, "cover_below_min").element_id) == ["P000003"]
     assert only(f, "depth_exceeds_tmax").empty

@@ -265,6 +265,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The configuration check rejects a `tmax` that is not larger than the
     minimum depth of the smallest pipe.
   - Pipes lie deeper, so some networks get more lifting stations.
+- **The default `min_cover` is 0.5 m** (was 0.25 m). With the cover rule, a
+  DN200 pipe lies at least 0.70 m deep and a DN500 pipe 1.00 m. It is a
+  general value: set `min_cover` from the local standard.
 - **The default `tmax` is 6 m** (was 8 m). With 8 m, the deepest pipe of
   each benchmark case was at 7.8 to 8.0 m, 4 to 15 % of the gravity length
   was deeper than 5 m, and many drops were higher than 2 m. A lower `tmax`

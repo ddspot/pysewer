@@ -62,11 +62,11 @@ optimization:
   # min_cover: the minimum cover over the pipe crown [m] (ground - crown).
   # The cover rule lays each pipe at least at
   #   min invert depth = max(tmin, min_cover + diameter)
-  # for example DN200 at 0.45 m and DN500 at 0.75 m with the values here.
-  # Pressure mains use pressurized_diameter. Set min_cover from the local
-  # standard (frost depth, traffic load). A larger value gives deeper pipes
-  # and more lifting stations.
-  min_cover: 0.25
+  # for example DN200 at 0.70 m and DN500 at 1.00 m with the values here.
+  # Pressure mains use pressurized_diameter. 0.5 m (2026-12) is a general
+  # default; set min_cover from the local standard (frost depth, traffic
+  # load). A larger value gives deeper pipes and more lifting stations.
+  min_cover: 0.5
   min_pipe_length: 2.0
   velocity_min: 0.7
   velocity_max: 3.0

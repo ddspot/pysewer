@@ -50,7 +50,7 @@ The settings
      - 0.25 m
      - The minimum depth of any pipe, for any diameter.
    * - ``min_cover``
-     - 0.25 m
+     - 0.5 m
      - The minimum cover over the crown of a pipe. See `The cover rule`_.
    * - ``tmax``
      - 6.0 m
@@ -88,7 +88,7 @@ depth (:func:`pysewer.optimization.min_invert_depth`)::
      - DN600
      - DN800
      - DN1000
-   * - ``min_cover`` = 0.25 m (default)
+   * - ``min_cover`` = 0.25 m
      - 0.45
      - 0.55
      - 0.65
@@ -96,6 +96,14 @@ depth (:func:`pysewer.optimization.min_invert_depth`)::
      - 0.85
      - 1.05
      - 1.25
+   * - ``min_cover`` = 0.5 m (default)
+     - 0.70
+     - 0.80
+     - 0.90
+     - 1.00
+     - 1.10
+     - 1.30
+     - 1.50
    * - ``min_cover`` = 1.0 m
      - 1.20
      - 1.30
@@ -112,8 +120,9 @@ Notes:
   both ends.
 - The rule does not include the pipe wall or the bedding. To include them,
   add their thickness to ``min_cover``.
-- Set ``min_cover`` from the local standard, for example for frost depth and
-  traffic load. A larger value gives deeper pipes and more lifting stations.
+- The default of 0.5 m is a general value. Set ``min_cover`` from the local
+  standard, for example for frost depth and traffic load. A larger value gives
+  deeper pipes and more lifting stations.
 - ``tmax`` must be larger than the minimum depth of the smallest pipe. The
   configuration check rejects other values.
 
@@ -185,6 +194,7 @@ Before the cover rule, ``tmin`` was the minimum depth of every pipe, and
 ``min_cover`` was only a check. A DN300 pipe at 0.25 m depth had its crown
 0.05 m above the ground. On the test data, 71 of 111 pipes had less than
 0.25 m cover. With the cover rule, every pipe has at least ``min_cover`` over
-its crown. There is no setting for the old behaviour: with ``min_cover`` 0,
+its crown. The default ``min_cover`` changed from 0.25 m to 0.5 m at the same
+time. There is no setting for the old behaviour: with ``min_cover`` 0,
 each pipe still lies at least one diameter deep, so its crown stays below the
 ground. Set ``tmax`` to 8 to get the old maximum depth.
