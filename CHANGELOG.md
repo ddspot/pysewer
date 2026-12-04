@@ -246,6 +246,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (default 8). Only `route_and_design` uses them. The value 200 m is a
   proxy. Set it from local costs.
 
+- The option `units` of `assign_population` (and of the `population_options`
+  of `pipeline.generate`) sets the unit of a local population raster.
+  The values are `"count"` (default), `"per_km2"`, `"per_ha"` and
+  `"per_m2"`. A density is multiplied by the cell area. In a projected
+  CRS, the area comes from the transform. In a geographic CRS, the area
+  is the geodesic area of each row. The command `pysewer run` has the
+  matching option `--population-units`. GHS-POP is always a count.
+  The provenance records the unit.
+
 ### Changed
 
 - `import pysewer` loads the submodules `viz`, `bundle`, `metrics`,
@@ -279,6 +288,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the network around the stations, use `route_and_design`.
 
 ### Fixed
+
+- Population: an invalid building footprint lost its people. The
+  engine drops invalid polygons. Now `assign_population` repairs each
+  footprint first (`make_valid`, polygon parts only) and returns the
+  repaired geometry. The area filter and the floor-area method use the
+  repaired area. The provenance records `n_repaired`.
+
+- Population: duplicate footprints (for example an OSM way and a
+  relation) split a cell and then collapsed to one engine node. Now
+  `assign_population` drops exact duplicates and keeps the most specific
+  building class. It also merges buildings with an identical centroid
+  and sums their people. The provenance records `n_duplicates_dropped`
+  and `n_centroid_merged`.
+
+- Population: a corrupt or truncated GHS-POP download crashed
+  `pysewer run --bbox`. Now a bad zip file, an incomplete read or an
+  unreadable tile raises `FetchError` (`PopulationConnectionError` for a
+  network failure) and names the tile. Nothing is cached. The implicit
+  default then uses the floor-area method.
+
+- Population: a building that overlaps only cells with 0 people counted
+  as covered and got 0 people. Now only a cell with more than 0 people
+  covers a building. In `"auto"` mode and in `pipeline.generate`, such a
+  building uses the floor-area method. With `method="grid"`, it gets 0
+  and the method `"grid_zero"`.
+
+- Population: an empty building frame, or a frame without a usable
+  polygon, crashed `assign_population`. Now it returns an empty frame
+  with the columns `population` and `population_method` and counters
+  of 0. In `pipeline.generate`, a run without a residential building
+  does not fail. The provenance counters now add up after the merge of
+  identical centroids.
+
+- `pysewer run` now rejects `--population-units` unless `--population`
+  is a raster path. Before, the option had no effect with `none`,
+  `floor_area` or `ghsl`.
+
+- Population: a density raster was used as a count. Use the new option
+  `units` (see Added).
 
 - `plot_model_domain` with `plot_junction_graph=True` no longer fails.
   The junction graph does not exist. The function now plots the

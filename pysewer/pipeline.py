@@ -164,6 +164,7 @@ def _apply_population(
         buildings_bbox_wgs84,
         fetch_population_grid,
     )
+    from .sources import FetchError
 
     if isinstance(buildings, (str, os.PathLike)):
         buildings = gpd.read_file(buildings)
@@ -177,6 +178,8 @@ def _apply_population(
         raise ValueError("Population needs building polygons (footprints).")
     prov = dict(inputs.provenance or {})
     grid, grid_prov, method = None, None, "floor_area"
+    if mode == "ghsl" and (options or {}).get("units", "count") != "count":
+        raise ValueError("GHS-POP is always a count; units applies to a raster file.")
     if mode in ("ghsl", "file"):
         bbox = prov.get("bbox_wgs84") or buildings_bbox_wgs84(buildings)
         try:
@@ -187,11 +190,14 @@ def _apply_population(
                 offline,
                 progress=progress,
             )
-            method = "grid"
-        except (OSError, ValueError) as exc:
-            # Expected failures: FetchError (a ValueError), connection and
-            # offline-cache errors (OSError), unreadable rasters (rasterio's
-            # RasterioIOError is an OSError). A TypeError is a bug: let it out.
+            # "auto": a building that no cell with people covers (for example a
+            # new development) uses floor area, not 0
+            method = "auto"
+        except (FetchError, OSError, ValueError) as exc:
+            # Expected failures: FetchError (also corrupt or truncated tiles),
+            # connection and offline-cache errors (OSError), unreadable rasters
+            # (rasterio's RasterioIOError is an OSError). A TypeError is a bug:
+            # let it out.
             if not implicit:
                 raise
             notes.append(
@@ -201,6 +207,11 @@ def _apply_population(
     _report(progress, "load", 0.1, f"Assigning population ({method})")
     out = assign_population(buildings, grid, method=method, **dict(options or {}))
     summary = dict(out.attrs.get("population_provenance", {}))
+    if out.empty:  # no footprint was a usable polygon
+        if implicit:
+            notes.append("population skipped: no building is a usable polygon")
+            return buildings, {"mode": mode, "skipped": notes[-1]}
+        raise ValueError("Population needs building polygons (footprints).")
     summary.update(mode=mode, grid=grid_prov)
     return out, summary
 

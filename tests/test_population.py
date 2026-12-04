@@ -462,6 +462,14 @@ def test_fetch_partial_404_marks_nodata_and_is_not_cached(tmp_path):
         ],
         crs="EPSG:32633",
     )
+    # the fake tile is 0 here; a zero cell now counts as not covered, so put
+    # people in the cells around the covered building
+    with rasterio.open(path) as ds:
+        profile, a = ds.profile, ds.read(1)
+        r0, c0 = ds.index(959_000.0 - 500.0, 6_010_500.0)
+    a[max(r0 - 2, 0) : r0 + 3, max(c0 - 2, 0) : c0 + 3] = 5.0
+    with rasterio.open(path, "w", **profile) as ds:
+        ds.write(a, 1)
     out = pop.assign_population(b, path, m2_per_person=40.0)
     assert out["population_method"].tolist() == ["grid", "floor_area"]
     assert out["population"].iloc[1] == pytest.approx(400 / 40.0)
@@ -544,17 +552,6 @@ def test_fetch_local_raster_and_bad_source(tmp_path):
 DEM = DATA / "dem.tif"
 ROADS = DATA / "roads_clipped.shp"
 SINK = (691350, 2553250)
-
-
-@pytest.fixture(scope="module")
-def polygons():
-    pts = gpd.read_file(DATA / "buildings_clipped.shp")
-    gdf = gpd.GeoDataFrame(
-        {"building": ["house"] * len(pts)},
-        geometry=[g.geoms[0].buffer(5, cap_style=3) for g in pts.geometry],
-        crs=pts.crs,
-    )
-    return gdf
 
 
 def _building_nodes(bundle):
@@ -651,6 +648,419 @@ def test_pipeline_rejects_bad_population_and_points():
         generate(Inputs(DEM, ROADS, pts), sink=SINK, population=3)
     with pytest.raises(ValueError, match="polygons"):
         generate(Inputs(DEM, ROADS, pts), sink=SINK, population="floor_area")
+
+
+# --------------------------------------------------------------------------
+# leaks between population.py and the engine (review findings)
+# --------------------------------------------------------------------------
+
+BOWTIE = [(0, 0), (20, 20), (20, 0), (0, 20)]  # self-intersecting, area 0
+
+
+def test_invalid_footprint_gets_people_and_is_returned_valid(tmp_path):
+    from shapely.geometry import Polygon
+
+    grid = _grid(tmp_path / "g.tif", [[100]])
+    bow = Polygon([(X0 + 10 + x, Y0 - 60 + y) for x, y in BOWTIE])
+    assert not bow.is_valid
+    b = gpd.GeoDataFrame(
+        {"building": ["house", "house"]},
+        geometry=[box(X0 + 50, Y0 - 40, X0 + 70, Y0 - 20), bow],
+        crs=CRS,
+    )
+    out = pop.assign_population(b, grid)
+    assert out.geometry.is_valid.all() and not out.geometry.is_empty.any()
+    assert len(out) >= 2  # the bow-tie became two triangles
+    assert out["population"].sum() == pytest.approx(100)  # nothing is lost
+    assert (out["population"] > 0).all()
+    s = out.attrs["population_provenance"]
+    assert s["n_repaired"] == 1
+    assert out.geom_type.eq("Polygon").all()
+
+
+def test_invalid_footprint_uses_repaired_area_for_filter_and_floor_area():
+    from shapely.geometry import Polygon
+
+    bow = Polygon([(X0 + x, Y0 + y) for x, y in BOWTIE])  # unrepaired area 0
+    b = gpd.GeoDataFrame({"building": ["house"]}, geometry=[bow], crs=CRS)
+    out = pop.assign_population(b, None, m2_per_person=40.0, min_area_m2=1.0)
+    assert out["population_method"].eq("floor_area").all()
+    assert out["population"].sum() == pytest.approx(200 / 40.0)  # two 100 m2 triangles
+
+
+def test_geometry_collection_keeps_only_the_polygons():
+    from shapely.geometry import GeometryCollection, LineString
+
+    gc = GeometryCollection(
+        [box(X0, Y0, X0 + 20, Y0 + 20), LineString([(0, 0), (5, 5)])]
+    )
+    b = gpd.GeoDataFrame(
+        {"building": ["house", "house"]},
+        geometry=[gc, LineString([(0, 0), (1, 1)])],
+        crs=CRS,
+    )
+    out = pop.assign_population(b, None)
+    assert len(out) == 1 and out.geom_type.iloc[0] == "Polygon"
+    assert out.attrs["population_provenance"]["n_dropped_no_polygon"] == 1
+
+
+def test_duplicate_footprints_are_dropped_and_shares_conserved(tmp_path):
+    grid = _grid(tmp_path / "g.tif", [[100]])
+    b = _bld(
+        [
+            (X0 + 10, Y0 - 40, 20, "", {}),  # OSM way without a class
+            (X0 + 10, Y0 - 40, 20, "house", {}),  # the same footprint, relation
+            (X0 + 60, Y0 - 40, 20, "house", {}),
+        ]
+    )
+    out = pop.assign_population(b, grid)
+    assert len(out) == 2
+    assert out["population"].tolist() == pytest.approx([50, 50])
+    assert out["building"].iloc[0] == "house"  # the specific class wins
+    assert out.attrs["population_provenance"]["n_duplicates_dropped"] == 1
+
+
+def test_identical_centroids_are_merged_without_losing_people(tmp_path):
+    grid = _grid(tmp_path / "g.tif", [[100]])
+    b = _bld(
+        [
+            (X0 + 10, Y0 - 60, 40, "house", {}),
+            (X0 + 20, Y0 - 50, 20, "house", {}),  # inside the first, same centroid
+            (X0 + 70, Y0 - 60, 20, "house", {}),
+        ]
+    )
+    out = pop.assign_population(b, grid)
+    assert len(out) == 2
+    assert out["population"].sum() == pytest.approx(100)
+    s = out.attrs["population_provenance"]
+    assert s["n_centroid_merged"] == 1
+    assert s["assigned_population"] == pytest.approx(100)
+    xy = {(p.x, p.y) for p in out.geometry.centroid}
+    assert len(xy) == len(out)
+    assert (
+        s["n_residential"] + s["n_non_residential"] + s["n_too_small"]
+        == s["n_buildings"]
+        == sum(s["n_by_method"].values())
+        == len(out)
+    )
+
+
+def test_counters_add_up_with_merge_and_filters(tmp_path):
+    grid = _grid(tmp_path / "g.tif", [[100]])
+    b = _bld(
+        [
+            (X0 + 10, Y0 - 60, 40, "house", {}),
+            (X0 + 20, Y0 - 50, 20, "house", {}),  # merged into the first
+            (X0 + 60, Y0 - 60, 10, "garage", {}),  # non-residential
+            (X0 + 80, Y0 - 60, 3, "house", {}),  # too small
+        ]
+    )
+    s = pop.assign_population(b, grid).attrs["population_provenance"]
+    assert s["n_centroid_merged"] == 1
+    assert s["n_non_residential"] == 1 and s["n_too_small"] == 1
+    assert s["n_residential"] == 1
+    assert (
+        s["n_residential"] + s["n_non_residential"] + s["n_too_small"]
+        == s["n_buildings"]
+        == sum(s["n_by_method"].values())
+    )
+
+
+def test_empty_input_gives_empty_frame_with_columns():
+    empty = gpd.GeoDataFrame({"building": []}, geometry=[], crs=CRS)
+    out = pop.assign_population(empty, None)
+    assert len(out) == 0
+    assert {"population", "population_method"} <= set(out.columns)
+    s = out.attrs["population_provenance"]
+    assert s["n_buildings"] == 0 and s["n_residential"] == 0
+    assert s["assigned_population"] == 0
+
+
+def test_engineering_crs_units_raise_clear_error(tmp_path):
+    from pyproj import CRS as PCRS
+
+    eng = PCRS.from_wkt(
+        'ENGCRS["local",EDATUM["x"],CS[Cartesian,2],AXIS["x",east],'
+        'AXIS["y",north],LENGTHUNIT["metre",1]]'
+    )
+    grid = _grid(tmp_path / "g.tif", [[7.0]], crs=CRS)
+    with rasterio.open(grid) as ds:
+        data, tr = ds.read(1), ds.transform
+    b = _bld([(X0 + 10, Y0 - 40, 20, "house", {})])
+    with pytest.raises(ValueError, match="projected or geographic"):
+        pop.assign_population(b, (data, tr, eng), units="per_km2")
+
+
+def _corrupt_download(kind):
+    def download(url, dest):
+        if kind == "notzip":
+            dest.write_bytes(b"<html>truncated")
+        elif kind == "truncated":
+            # a real zip cut in half
+            import io
+
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as zf:
+                zf.writestr("t.tif", b"x" * 4000)
+            dest.write_bytes(buf.getvalue()[: len(buf.getvalue()) // 2])
+        elif kind == "badtif":
+            with zipfile.ZipFile(dest, "w") as zf:
+                zf.writestr("tile.tif", b"not a tiff at all")
+        elif kind == "incomplete":
+            import http.client
+
+            raise http.client.IncompleteRead(b"abc", 100)
+
+    return download
+
+
+@pytest.mark.parametrize("kind", ["notzip", "truncated", "badtif", "incomplete"])
+def test_fetch_corrupt_tile_raises_fetch_error_and_caches_nothing(tmp_path, kind):
+    cache = tmp_path / "cache"
+    with pytest.raises(FetchError, match="R3_C19"):
+        pop.fetch_population_grid(LEIPZIG, cache, download=_corrupt_download(kind))
+    assert not list(cache.glob("population_ghsl_*"))
+    assert not list(cache.glob("ghsl_*"))  # the temp folders are gone
+
+
+def test_incomplete_read_is_a_connection_error(tmp_path):
+    with pytest.raises(pop.PopulationConnectionError):
+        pop.fetch_population_grid(
+            LEIPZIG, tmp_path, download=_corrupt_download("incomplete")
+        )
+
+
+def test_pipeline_implicit_mode_falls_back_on_corrupt_tile(polygons, tmp_path):
+    inputs = Inputs(
+        DEM,
+        ROADS,
+        polygons,
+        provenance={"bbox_wgs84": LEIPZIG, "cache_dir": str(tmp_path)},
+    )
+
+    def fetch(bbox, cache_dir=None, source="ghsl", offline=False, **kw):
+        return real_fetch(
+            bbox, cache_dir, source, offline, download=_corrupt_download("notzip")
+        )
+
+    real_fetch = pop.fetch_population_grid
+    pop.fetch_population_grid = fetch
+    try:
+        b = generate(inputs, sink=SINK)
+        prov = b.metadata["provenance"]["extra"]
+        assert prov["population"]["method"] == "floor_area"
+        assert any("floor area" in n for n in prov["crs_notes"])
+        with pytest.raises(FetchError):
+            generate(inputs, sink=SINK, population="ghsl")
+    finally:
+        pop.fetch_population_grid = real_fetch
+
+
+def test_zero_cell_is_not_covered(tmp_path):
+    grid = _grid(tmp_path / "g.tif", [[100, 0]])
+    b = _bld(
+        [
+            (X0 + 10, Y0 - 40, 20, "house", {}),  # cell with 100 people
+            (X0 + 110, Y0 - 40, 20, "house", {}),  # cell with 0 people
+        ]
+    )
+    auto = pop.assign_population(b, grid, m2_per_person=40.0)
+    assert auto["population_method"].tolist() == ["grid", "floor_area"]
+    assert auto["population"].tolist() == pytest.approx([100, 10])
+    strict = pop.assign_population(b, grid, method="grid")
+    assert strict["population_method"].tolist() == ["grid", "grid_zero"]
+    assert strict["population"].tolist() == pytest.approx([100, 0])
+    nodata = _grid(tmp_path / "n.tif", [[100, -200]])
+    assert (
+        pop.assign_population(b, nodata, method="grid")["population_method"].iloc[1]
+        == "grid_uncovered"
+    )
+
+
+def test_building_over_zero_and_positive_cell_is_grid(tmp_path):
+    grid = _grid(tmp_path / "g.tif", [[0, 80]])
+    b = _bld([(X0 + 90, Y0 - 40, 20, "house", {})])  # 10 m in each cell
+    out = pop.assign_population(b, grid, method="grid")
+    assert out["population_method"].iloc[0] == "grid"
+    assert out["population"].iloc[0] == pytest.approx(80)
+
+
+@pytest.mark.parametrize(
+    "units, factor", [("per_km2", 1e-6), ("per_ha", 1e-4), ("per_m2", 1.0)]
+)
+def test_density_units_projected(tmp_path, units, factor):
+    grid = _grid(tmp_path / "g.tif", [[7.0]], size=100.0)  # cell of 10 000 m2
+    b = _bld([(X0 + 10, Y0 - 40, 20, "house", {})])
+    out = pop.assign_population(b, grid, units=units)
+    assert out["population"].iloc[0] == pytest.approx(7.0 * 10_000 * factor)
+    assert out.attrs["population_provenance"]["units"] == units
+
+
+def test_units_count_is_default_and_bad_units_raise(tmp_path):
+    grid = _grid(tmp_path / "g.tif", [[7.0]])
+    b = _bld([(X0 + 10, Y0 - 40, 20, "house", {})])
+    out = pop.assign_population(b, grid)
+    assert out["population"].iloc[0] == pytest.approx(7.0)
+    assert out.attrs["population_provenance"]["units"] == "count"
+    with pytest.raises(ValueError, match="units"):
+        pop.assign_population(b, grid, units="per_acre")
+
+
+def test_density_units_nodata_stays_nodata(tmp_path):
+    grid = _grid(tmp_path / "g.tif", [[-200.0, 5.0]])
+    b = _bld([(X0 + 10, Y0 - 40, 20, "house", {})])
+    out = pop.assign_population(b, grid, method="grid", units="per_km2")
+    assert out["population_method"].iloc[0] == "grid_uncovered"
+
+
+@pytest.mark.parametrize("units, per", [("per_km2", 1e6), ("per_ha", 1e4)])
+def test_density_units_geographic(tmp_path, units, per):
+    from pyproj import Geod
+
+    # 0.01 degree cells at 51 N; buildings in UTM 33N reprojected back
+    lon0, lat0, d = 12.0, 51.0, 0.01
+    grid = _grid(tmp_path / "g.tif", [[3.0, 3.0], [3.0, 3.0]], crs="EPSG:4326",
+                 x0=lon0, y0=lat0 + 2 * d, size=d)  # fmt: skip
+    to_utm = Transformer.from_crs(4326, "EPSG:32633", always_xy=True)
+    x, y = to_utm.transform(lon0 + 0.005, lat0 + 0.015)
+    b = gpd.GeoDataFrame(
+        {"building": ["house"]}, geometry=[box(x, y, x + 20, y + 20)], crs="EPSG:32633"
+    )
+    geod = Geod(ellps="WGS84")
+    # top row: lat0 + d .. lat0 + 2d
+    cell_m2 = abs(
+        geod.polygon_area_perimeter(
+            [lon0, lon0 + d, lon0 + d, lon0],
+            [lat0 + d, lat0 + d, lat0 + 2 * d, lat0 + 2 * d],
+        )[0]
+    )
+    out = pop.assign_population(b, grid, units=units)
+    assert out["population"].iloc[0] == pytest.approx(3.0 * cell_m2 / per, rel=1e-6)
+
+
+def test_ghsl_with_units_is_rejected_in_pipeline(polygons):
+    inputs = Inputs(DEM, ROADS, polygons, provenance={"bbox_wgs84": [0, 0, 1, 1]})
+    with pytest.raises(ValueError, match="count"):
+        generate(
+            inputs,
+            sink=SINK,
+            population="ghsl",
+            population_options={"units": "per_km2"},
+        )
+
+
+def test_pipeline_file_grid_with_density_units(polygons, tmp_path):
+    xmin, _, _, ymax = polygons.total_bounds
+    grid = _grid(  # 50 m cells = 2500 m2; 1000 per km2 = 2.5 people per cell
+        tmp_path / "g.tif",
+        np.full((40, 40), 1000.0),
+        crs=polygons.crs,
+        x0=xmin - 500,
+        y0=ymax + 500,
+        size=50.0,
+    )
+    b = generate(
+        Inputs(DEM, ROADS, polygons),
+        sink=SINK,
+        population=grid,
+        population_options={"units": "per_km2"},
+    )
+    prov = b.metadata["provenance"]["extra"]["population"]
+    assert prov["units"] == "per_km2"
+    assert prov["assigned_population"] > 0
+    assert _sink_pe(b) == pytest.approx(prov["assigned_population"], abs=1.0)
+
+
+def test_sink_conserves_every_assigned_person(polygons, tmp_path):
+    """No person is lost between population.py and the engine.
+
+    The inputs hold an invalid (bow-tie) footprint, a duplicate footprint
+    (generic class "yes") and a block of zero cells. The zero cells fall back
+    to floor area. The sum of ``upstream_pe`` over the sinks must equal the
+    assigned population, apart from the rounding of ``upstream_pe`` to whole
+    numbers. A building that the engine cannot connect (``unrouted``) is
+    counted by its own population, so the assertion also holds then.
+    """
+    import pandas as pd
+    from shapely.geometry import Polygon
+
+    c = polygons.geometry.iloc[0].centroid
+    bow = Polygon(
+        [(c.x + 30 + x * 0.5, c.y + 30 + y * 0.5) for x, y in BOWTIE]  # 10 m bow-tie
+    )
+    assert not bow.is_valid
+    dup = polygons.iloc[[1]].copy()
+    dup["building"] = "yes"
+    bad = gpd.GeoDataFrame({"building": ["house"]}, geometry=[bow], crs=polygons.crs)
+    allb = gpd.GeoDataFrame(
+        pd.concat([polygons, bad, dup], ignore_index=True), crs=polygons.crs
+    )
+    xmin, _, _, ymax = polygons.total_bounds
+    values = np.full((60, 60), 4.0, dtype="float32")
+    values[8:14, 6:10] = 0.0  # a block of zero cells over some buildings
+    grid = _grid(
+        tmp_path / "g.tif",
+        values,
+        crs=polygons.crs,
+        x0=xmin - 300,
+        y0=ymax + 300,
+        size=50.0,
+    )
+    b = generate(Inputs(DEM, ROADS, allb), sink=SINK, population=grid)
+    prov = b.metadata["provenance"]["extra"]["population"]
+    assert prov["n_repaired"] == 1
+    assert prov["n_duplicates_dropped"] == 1
+    assert prov["n_by_method"].get("floor_area", 0) >= 1  # the zero block
+    nodes = b.nodes
+    sinks = nodes[nodes["role"] == "sink"]
+    pe = float(sinks["upstream_pe"].sum())
+    blds = nodes[nodes["role"] == "building"]
+    unrouted_pe = float(blds.loc[blds["unrouted"].astype(bool), "population"].sum())
+    # every building of the input reached the engine as its own node
+    assert len(blds) == prov["n_buildings"]
+    assert prov["assigned_population"] > 0
+    # upstream_pe is rounded to whole numbers once per sink
+    assert pe + unrouted_pe == pytest.approx(
+        prov["assigned_population"], abs=0.5 * len(sinks)
+    )
+    # the bow-tie reached the engine: every repaired part is a building node
+    # that carries its people
+    expected = pop.assign_population(allb, grid)
+    bow_parts = expected[expected.geometry.intersects(bow)]
+    assert len(bow_parts) >= 2 and (bow_parts["population"] > 0).all()
+    for geom, people in zip(bow_parts.geometry, bow_parts["population"], strict=True):
+        cen = geom.centroid
+        hit = blds[blds.geometry.distance(cen) < 1e-6]
+        assert len(hit) == 1, "the repaired bow-tie part is missing in the engine"
+        assert float(hit["population"].iloc[0]) == pytest.approx(people)
+        assert float(hit["population"].iloc[0]) > 0
+    # the counters add up
+    assert (
+        prov["n_residential"] + prov["n_non_residential"] + prov["n_too_small"]
+        == prov["n_buildings"]
+        == sum(prov["n_by_method"].values())
+    )
+
+
+def test_pipeline_without_eligible_building_does_not_crash(polygons):
+    garages = polygons.assign(building="garage")
+    b = generate(Inputs(DEM, ROADS, garages), sink=SINK, population="floor_area")
+    prov = b.metadata["provenance"]["extra"]["population"]
+    assert prov["assigned_population"] == 0
+    assert prov["n_residential"] == 0
+    assert prov["n_non_residential"] == prov["n_buildings"] == len(polygons)
+
+
+def test_pipeline_with_only_unusable_footprints(polygons):
+    from shapely.geometry import Polygon
+
+    flat = gpd.GeoDataFrame(
+        {"building": ["house"]},
+        geometry=[Polygon([(0, 0), (10, 0), (20, 0)])],
+        crs=polygons.crs,
+    )
+    with pytest.raises(ValueError, match="footprints"):
+        generate(Inputs(DEM, ROADS, flat), sink=SINK, population="floor_area")
 
 
 # --------------------------------------------------------------------------
