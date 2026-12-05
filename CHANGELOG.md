@@ -33,6 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The docs page "Trench depth, cover and stations" explains the cost
     model and the method.
 
+- Tutorial notebook `notebooks/design_tradeoff.ipynb`: greedy against
+  gravity first, the trade-off curve and its knee, local prices, maps and
+  depth along a flow path, on the example case. The docs pages "Trench
+  depth, cover and stations" and "Choosing a design" show its figures
+  (`docs/source/figures/`) and link to it. The figures use the house style
+  of the Urban Water toolset (`notebooks/styles/publication.mplstyle`).
 - Docs page "Choosing a design: stations or depth": a decision guide for
   the design method and the point of the trade-off curve, with the results
   of the benchmark cases.

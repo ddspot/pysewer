@@ -295,6 +295,13 @@ the whole network (:func:`pysewer.depth_design.gravity_first_station_cost`).
 Thus one station less is always better than any saving in excavation.
 ``station_cost`` has no effect.
 
+.. figure:: figures/tradeoff_depth_bands.png
+   :width: 70%
+   :alt: Gravity length in each depth band for greedy and gravity first.
+
+   Gravity length in each depth band. Both designs have 42 stations; gravity
+   first has 0.5 km deeper than 5 m, greedy 1.3 km. Example case (``notebooks/example_data``), made by the tutorial notebook.
+
 The difference to ``"greedy"``: greedy places a lifting station at the last
 pipe before ``tmax``. It does not search for the place where the station
 saves the most depth, and it does not prove that its count is the smallest.
@@ -328,6 +335,9 @@ and the public drops of 2 m or more.
 - **The knee** is the point after which one more station saves little
   excavation. pysewer scales both axes to 0..1 between the two ends of the
   curve, and takes the point farthest below the straight line between them.
+
+The tutorial notebook `design_tradeoff.ipynb <https://github.com/ddspot/pysewer/blob/main/notebooks/design_tradeoff.ipynb>`_ shows the curve
+step by step, and :doc:`design_guide` explains how to choose a point.
 
 Use it from the command line or from Python:
 
