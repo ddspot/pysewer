@@ -295,7 +295,7 @@ the whole network (:func:`pysewer.depth_design.gravity_first_station_cost`).
 Thus one station less is always better than any saving in excavation.
 ``station_cost`` has no effect.
 
-.. figure:: figures/tradeoff_depth_bands.png
+.. figure:: ../figures/tradeoff_depth_bands.png
    :width: 70%
    :alt: Gravity length in each depth band for greedy and gravity first.
 

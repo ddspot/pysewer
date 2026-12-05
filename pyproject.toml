@@ -54,6 +54,10 @@ fetch = [
     "osmnx>=2.0",
     "overturemaps>=2.0",
 ]
+# core + plot + fetch
+all = [
+    "pysewer[plot,fetch]",
+]
 dev = [
     "pytest",
     "ruff",

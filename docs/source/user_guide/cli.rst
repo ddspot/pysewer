@@ -5,7 +5,7 @@ Command line
 ============
 
 The ``pysewer`` command designs sewer networks without Python code. Install
-the package (see :doc:`install`) and run ``pysewer --help``. Each subcommand
+the package (see :doc:`../install`) and run ``pysewer --help``. Each subcommand
 has its own ``--help``.
 
 .. code-block:: text
