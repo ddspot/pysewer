@@ -90,6 +90,11 @@ class Optimization:
     # routings. Only route_and_design uses these settings.
     station_cost: float = 200.0
     station_max_iterations: int = 8
+    # Placement of lifting stations in the design step (see settings.yaml):
+    # "greedy" lifts only where a pipe would pass tmax; "depth_aware" weighs
+    # excavation against station_cost on the whole tree.
+    design_method: str = "greedy"
+    excavation_weight: float = 0.1
 
 
 @dataclass
@@ -263,6 +268,15 @@ def validate_config_values(config: "Config") -> None:
         )
     if opt.station_cost < 0:
         raise ValueError(f"optimization.station_cost ({opt.station_cost}) must be >= 0")
+    if opt.design_method not in ("greedy", "depth_aware"):
+        raise ValueError(
+            f"optimization.design_method ({opt.design_method!r}) must be "
+            "'greedy' or 'depth_aware'"
+        )
+    if opt.excavation_weight < 0:
+        raise ValueError(
+            f"optimization.excavation_weight ({opt.excavation_weight}) must be >= 0"
+        )
     if opt.station_max_iterations < 1:
         raise ValueError(
             f"optimization.station_max_iterations ({opt.station_max_iterations}) must be >= 1"

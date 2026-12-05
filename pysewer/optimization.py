@@ -199,6 +199,7 @@ def calculate_hydraulic_parameters(
     roughness: float | None = None,
     include_private_sewer: bool | None = None,
     combined_sewer_factor: float = 1.0,
+    lifting_stations=None,
 ):
     """
     Calculates hydraulic parameters for a sewer network graph.
@@ -231,10 +232,19 @@ def calculate_hydraulic_parameters(
         with P being the total upstream population. Typical values vary by catchment and
         design standard; use calibration (see Notes) if a reference network exists.
 
+    lifting_stations : iterable of nodes, optional
+        Nodes that get a lifting station even when gravity is possible. If
+        None and ``optimization.design_method`` is ``"depth_aware"``,
+        :func:`pysewer.depth_design.plan_lifting_stations` plans them. The
+        design step still adds a lifting station wherever a pipe would be
+        deeper than ``tmax``.
+
     Returns
     -------
     networkx.Graph
-        The sewer network graph with updated hydraulic parameters.
+        The sewer network graph with updated hydraulic parameters. With
+        ``design_method`` ``"depth_aware"``, ``G.graph["depth_aware"]`` holds
+        the plan (see :func:`pysewer.depth_design.plan_lifting_stations`).
 
     Notes
     -----
@@ -275,6 +285,21 @@ def calculate_hydraulic_parameters(
         else include_private_sewer
     )
     min_trench_depth = config.optimization.min_trench_depth
+    if lifting_stations is None and config.optimization.design_method == "depth_aware":
+        from .depth_design import plan_lifting_stations
+
+        plan = plan_lifting_stations(
+            G,
+            sinks,
+            diameters=diameters,
+            roughness=roughness,
+            pressurized_diameter=pressurized_diameter,
+            include_private_sewer=include_private_sewer,
+            combined_sewer_factor=combined_sewer_factor,
+        )
+        G.graph["depth_aware"] = plan
+        lifting_stations = plan["lifting_stations"]
+    planned_lifts = set(lifting_stations or ())
 
     nx.set_node_attributes(G, [0], name="inflow_trench_depths")
     nx.set_node_attributes(G, [0], name="inflow_diameters")
@@ -305,44 +330,16 @@ def calculate_hydraulic_parameters(
             profile = G.edges[edge]["profile"]
             peak_flow = G.nodes[upstream]["peak_flow"] * combined_sewer_factor
 
-            # Estimate the diameter before the pipe is laid. The diameter sets
-            # the minimum laying slope (self-cleansing model) and the minimum
-            # invert depth (cover rule: min_cover over the crown). The
-            # estimate uses a terrain-following reference slope, never
-            # flatter than the minimum slope, floored to the largest inflow
-            # diameter (diameters never decrease downstream).
-            if profile and profile[-1][0] != profile[0][0]:
-                ref_slope = (profile[-1][1] - profile[0][1]) / (
-                    profile[-1][0] - profile[0][0]
-                )
-            else:
-                ref_slope = 0.0
-            self_cleansing = config.optimization.min_slope_model == "self_cleansing"
-            if self_cleansing:
-                # both negative; never flatter than the smallest-pipe grade so
-                # sizing has a valid slope on flat/uphill ground
-                ref_slope = min(ref_slope, min_self_cleansing_slope(min(diameters)))
-            else:
-                ref_slope = min(ref_slope, config.optimization.min_slope)
-            diam_est, _ = select_diameter_with_constraints(
-                peak_flow,
-                diameters,
-                roughness,
-                ref_slope,
-                max_depth_ratio=config.optimization.max_depth_ratio,
-                vmin=config.optimization.velocity_min,
-                vmax=config.optimization.velocity_max,
-            )
-            diam_est = max(diam_est, max_inflow_diameters)
-            edge_min_slope = (
-                min_self_cleansing_slope(diam_est)
-                if self_cleansing
-                else config.optimization.min_slope
+            # Estimate the diameter before the pipe is laid (see
+            # _edge_estimate). It sets the minimum slope and the minimum depth.
+            diam_est, edge_min_slope = _edge_estimate(
+                profile, peak_flow, max_inflow_diameters, diameters, roughness
             )
             t_pressure = min_invert_depth(pressurized_diameter)
 
             def lay(gravity_diameter, profile=profile, inflow=max_inflow_tds,
-                    slope=edge_min_slope, t_pressure=t_pressure):
+                    slope=edge_min_slope, t_pressure=t_pressure,
+                    force_lift=upstream in planned_lifts):
                 return _lay_edge(
                     profile,
                     inflow_depth=inflow,
@@ -350,6 +347,7 @@ def calculate_hydraulic_parameters(
                     t_gravity=min_invert_depth(gravity_diameter),
                     t_pressure=t_pressure,
                     start_depth=min_trench_depth,
+                    force_lift=force_lift,
                 )
 
             def size(td_profile, graph=G, upstream=upstream, downstream=downstream,
@@ -1121,6 +1119,51 @@ def select_diameter_with_constraints(
     return chosen, violations
 
 
+def _edge_estimate(profile, peak_flow, max_inflow_diameter, diameters, roughness):
+    """
+    Estimate the diameter and the minimum slope of a pipe before it is laid.
+
+    The diameter sets the minimum laying slope (self-cleansing model) and the
+    minimum invert depth (cover rule). The estimate uses a terrain-following
+    reference slope, never flatter than the minimum slope, and is never
+    smaller than the largest inflow diameter (diameters never decrease
+    downstream).
+
+    Returns
+    -------
+    tuple
+        ``(diameter, min_slope)``; the slope is negative (drop per length).
+    """
+    config = get_config()
+    if profile and profile[-1][0] != profile[0][0]:
+        ref_slope = (profile[-1][1] - profile[0][1]) / (profile[-1][0] - profile[0][0])
+    else:
+        ref_slope = 0.0
+    self_cleansing = config.optimization.min_slope_model == "self_cleansing"
+    if self_cleansing:
+        # both negative; never flatter than the smallest-pipe grade so sizing
+        # has a valid slope on flat/uphill ground
+        ref_slope = min(ref_slope, min_self_cleansing_slope(min(diameters)))
+    else:
+        ref_slope = min(ref_slope, config.optimization.min_slope)
+    diameter, _ = select_diameter_with_constraints(
+        peak_flow,
+        diameters,
+        roughness,
+        ref_slope,
+        max_depth_ratio=config.optimization.max_depth_ratio,
+        vmin=config.optimization.velocity_min,
+        vmax=config.optimization.velocity_max,
+    )
+    diameter = max(diameter, max_inflow_diameter)
+    min_slope = (
+        min_self_cleansing_slope(diameter)
+        if self_cleansing
+        else config.optimization.min_slope
+    )
+    return diameter, min_slope
+
+
 def min_invert_depth(
     diameter: float,
     tmin: float | None = None,
@@ -1174,6 +1217,7 @@ def _lay_edge(
     t_gravity: float,
     t_pressure: float,
     start_depth: float,
+    force_lift: bool = False,
 ):
     """
     Decide how one pipe is laid: gravity, a lifting station, or a pump.
@@ -1186,6 +1230,9 @@ def _lay_edge(
        new pipe then starts at its minimum depth.
     3. **Gravity** otherwise. The pipe starts at the deeper of the inflow
        depth and its own minimum depth.
+
+    With ``force_lift``, a pipe that would be gravity gets a lifting station
+    (a station planned by :func:`pysewer.depth_design.plan_lifting_stations`).
 
     ``t_gravity`` is the minimum invert depth of the gravity pipe (see
     :func:`min_invert_depth`). The minimum depth at the start is the larger
@@ -1215,6 +1262,8 @@ def _lay_edge(
             [(0, y[0] - t_pressure), (x[-1], y[-1] - t_pressure)],
             head_depth,
         )
+    if force_lift:
+        return "lift", out_depth, td_profile, head_depth
     needs_p, out_depth, td_profile = needs_pump(
         profile=profile,
         min_slope=min_slope,

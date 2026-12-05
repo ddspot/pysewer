@@ -61,6 +61,13 @@ The settings
      - The start depth of a pipe at a head node or after a station. The
        design step uses the larger of this value and the minimum depth of
        the cover rule.
+   * - ``design_method``
+     - ``"greedy"``
+     - Where the design step places lifting stations. See
+       `Depth-aware placement of lifting stations`_.
+   * - ``excavation_weight``, ``station_cost``
+     - 0.1, 200 m
+     - The cost model of ``"depth_aware"``.
    * - ``pressurized_diameter``
      - 0.3 m
      - The diameter of the pressure mains. The cover rule uses it for the
@@ -161,8 +168,9 @@ Two rules of the design step make the network deeper downstream:
 2. **On flat or rising ground, the pipe only gets deeper.** The invert falls
    at the minimum slope. A lifting station comes only at ``tmax``.
 
-The design step does not compare the cost of a deeper trench with the cost of
-a station. Up to ``tmax``, depth has no cost.
+With the default ``design_method`` ``"greedy"``, the design step does not
+compare the cost of a deeper trench with the cost of a station. Up to
+``tmax``, depth has no cost. See `Depth-aware placement of lifting stations`_.
 
 Use these tools to measure the result:
 
@@ -187,6 +195,74 @@ pipe of each benchmark case was at 7.8 to 8.0 m; 4 to 15 % of the gravity
 length was deeper than 5 m; and many drops in the public sewer were higher
 than 2 m. Use ``benchmarks/scripts/depth_baseline.py`` to compare settings
 on your own cases.
+
+Depth-aware placement of lifting stations
+-----------------------------------------
+
+With ``design_method: "depth_aware"``, the design step weighs the excavation
+against the cost of a station, over the whole network.
+
+**The cost model.** All costs are in metres of shallow gravity pipe, the unit
+of ``station_cost``:
+
+- One metre of gravity pipe at depth *d* costs ``1 + excavation_weight * d**2``.
+  The square stands for a trench that gets deeper and wider, and needs
+  shoring.
+- A pumping station or a lifting station costs ``station_cost`` (default
+  200 m). A pump at a building (a private pump) is not a station cost.
+
+.. list-table:: Cost of 1 m of pipe, with ``excavation_weight`` = 0.1 (default)
+   :header-rows: 1
+
+   * - Depth
+     - 1 m
+     - 2 m
+     - 3 m
+     - 4 m
+     - 5 m
+     - 6 m
+   * - Cost (m of shallow pipe)
+     - 1.1
+     - 1.4
+     - 1.9
+     - 2.6
+     - 3.5
+     - 4.6
+
+Example: 100 m of pipe at 5 m depth costs about 250 m more than the same pipe
+near the surface. That is more than one station (200 m). Thus a lifting
+station pays for itself when it saves about 100 m of trench at 5 m.
+
+The two values are relative weights, not prices. To use local prices, set
+``station_cost`` to the cost of a station divided by the cost of 1 m of
+shallow sewer, and choose ``excavation_weight`` so that the table above
+matches the local cost of deep trenches.
+
+**The method.** After routing, the network is a tree. A pipe starts at the
+depth of its deepest inflow, or at its minimum depth after a station. Thus the
+only free decision is where to put a lifting station.
+:func:`pysewer.depth_design.plan_lifting_stations` makes this decision with
+dynamic programming, from the head nodes to the sink:
+
+1. For each node, keep the lowest cost of everything upstream, for each depth
+   at which the pipes arrive (a grid of 0.05 m).
+2. For each pipe, compare two choices: lay it by gravity from each arrival
+   depth, or put a lifting station at its start.
+3. At the sink, take the cheapest result and trace the choices back.
+
+The design step then lays the network with the planned lifting stations. It
+uses the final diameters, so it can still add a station where a pipe would be
+deeper than ``tmax``. The plan is in ``G.graph["depth_aware"]``.
+
+:func:`pysewer.depth_design.design_cost` gives the total cost of any
+designed network with the same model. Use it to compare a greedy and a
+depth-aware design.
+
+**Settings.**
+
+- ``excavation_weight`` 0 places only the stations that ``tmax`` needs.
+- A large ``station_cost`` gives the greedy result.
+- ``route_and_design`` works with both methods.
 
 Changes to earlier versions
 ---------------------------

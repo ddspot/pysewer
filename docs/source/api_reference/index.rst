@@ -10,6 +10,7 @@ API reference
    routing_solver
    optimization
    metrics
+   depth_design
    visualisation
    export
    population

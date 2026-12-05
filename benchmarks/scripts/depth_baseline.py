@@ -36,6 +36,7 @@ import pysewer
 from pysewer.bundle import NetworkBundle
 from pysewer.cli import parse_overrides
 from pysewer.config.manager import get_config, set_config
+from pysewer.depth_design import design_cost
 from pysewer.metrics import network_metrics
 
 REPO = Path(__file__).resolve().parents[2]
@@ -101,10 +102,15 @@ def run_case(case_path: Path, methods: list[str], out_dir: Path) -> list[dict]:
             "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "settings": {
                 k: getattr(get_config().optimization, k)
-                for k in ("tmax", "tmin", "min_cover", "min_slope_model", "station_cost")
+                for k in (
+                    "tmax", "tmin", "min_cover", "min_slope_model", "station_cost",
+                    "design_method", "excavation_weight",
+                )
             },
             "time_graph_s": round(t_graph, 1),
             "time_design_s": round(time.perf_counter() - t1, 1),
+            # the cost model of pysewer.depth_design, in metres of shallow pipe
+            "design_cost_m": round(design_cost(designed), 1),
             **{k: metrics[k] for k in KEYS},
         }
         (out_dir / f"{case['name']}_{method}.json").write_text(json.dumps(rec, indent=2))
@@ -127,7 +133,7 @@ def summary(records: list[dict]) -> str:
         "| Case | Method | Gravity length (m) | Lifting / pumping stations "
         "| Deeper than 3 m | Deeper than 5 m | Max depth (m) "
         "| Public drops (≥ 2 m) | Highest public drop (m) | House-connection drops "
-        "| Excavation proxy (m³/m) |\n|" + "---|" * 11
+        "| Excavation proxy (m³/m) | Total cost (m of pipe) |\n|" + "---|" * 12
     )
     rows = []
     for r in records:
@@ -143,7 +149,7 @@ def summary(records: list[dict]) -> str:
             f"| {share(r['gravity_length_deeper_3m_m'])} | {share(r['gravity_length_deeper_5m_m'])} "
             f"| {fmt(r['max_depth_along_m'], 2)} | {r['n_drops_public']} ({big}) "
             f"| {fmt(r['max_drop_public_m'], 2)} | {r['n_drops_private']} "
-            f"| {fmt(r['excavation_proxy_m3_per_m_width'])} |"
+            f"| {fmt(r['excavation_proxy_m3_per_m_width'])} | {fmt(r.get('design_cost_m'))} |"
         )
     return head + "\n" + "\n".join(rows) + "\n"
 
