@@ -33,6 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The docs page "Trench depth, cover and stations" explains the cost
     model and the method.
 
+- The trade-off between stations and trench depth:
+  `pysewer.tradeoff.design_tradeoff` designs a routed network for greedy,
+  gravity first and a range of station costs. It returns the table of
+  points, the trade-off curve (Pareto front) and its knee.
+  - `pysewer run --tradeoff` (and `generate(..., tradeoff=True)`) records
+    the result in `provenance["extra"]["tradeoff"]` of the bundle and lists
+    the curve in the summary.
+  - The HTML report shows the curve in a new section "Stations and trench
+    depth", if the bundle has it.
+
 - Trench depth and drop metrics. They show how deep the design step lays
   the gravity pipes, and where it needs drops.
   - `metrics.depth_bands` gives the gravity length in each depth band

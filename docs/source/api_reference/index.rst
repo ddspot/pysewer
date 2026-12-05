@@ -11,6 +11,7 @@ API reference
    optimization
    metrics
    depth_design
+   tradeoff
    visualisation
    export
    population
