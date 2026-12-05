@@ -36,15 +36,20 @@ optimization:
   # still used verbatim under min_slope_model: "uniform".
   min_slope: -0.01
   max_slope: -0.05
-  # Maximum trench depth [m]. A gravity pipe is buried down to tmax before a
-  # lifting station is forced, so tmax trades station count against
-  # excavation depth on flat terrain. 8 m (up from 6 m; the historical
-  # Pysewer-1 value) is a practical open-cut limit with standard shoring and
-  # roughly halves lifting stations vs 6 m on flat networks, at the cost of a
-  # deeper tail (~p95 trench ~5.8 m on Wasweta II). Raise to 10 m to cut
-  # stations further if deeper excavation (shoring/groundwater) is acceptable.
-  tmax: 8.0
+  # Trench depth and cover. All depths are from the ground to the pipe
+  # invert [m]. See the docs page "Trench depth, cover and stations".
+  #
+  # tmax: the maximum invert depth of a gravity pipe. A gravity pipe gets
+  # deeper on flat or rising ground. Where it would pass tmax, the design
+  # step places a lifting station. 6 m (from 8 m, 2026-12): at 8 m, 4-15 %
+  # of the gravity length of the benchmark cases was deeper than 5 m, and
+  # many drops were deeper than 2 m. A lower tmax gives more lifting
+  # stations and shallower trenches.
+  tmax: 6.0
+  # tmin: the minimum invert depth, for any diameter.
   tmin: 0.25
+  # Start depths [m] of a pipe at a head node or after a station. The design
+  # step uses the larger of these and the minimum invert depth above.
   inflow_trench_depth: 0.25
   min_trench_depth: 0.25
   diameters: [0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.2, 1.5, 2.0]
@@ -54,10 +59,14 @@ optimization:
   # value here understates n ~8x, inflating capacity and velocity.
   roughness: 0.013
   pressurized_diameter: 0.3
-  # min_cover must not exceed tmin/inflow_trench_depth, otherwise every
-  # gravity edge is flagged with a min_cover violation. To require deeper
-  # burial, raise tmin (and inflow_trench_depth) together with min_cover.
-  min_cover: 0.25
+  # min_cover: the minimum cover over the pipe crown [m] (ground - crown).
+  # The cover rule lays each pipe at least at
+  #   min invert depth = max(tmin, min_cover + diameter)
+  # for example DN200 at 0.70 m and DN500 at 1.00 m with the values here.
+  # Pressure mains use pressurized_diameter. 0.5 m (2026-12) is a general
+  # default; set min_cover from the local standard (frost depth, traffic
+  # load). A larger value gives deeper pipes and more lifting stations.
+  min_cover: 0.5
   min_pipe_length: 2.0
   velocity_min: 0.7
   velocity_max: 3.0

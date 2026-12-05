@@ -305,45 +305,91 @@ def calculate_hydraulic_parameters(
             profile = G.edges[edge]["profile"]
             peak_flow = G.nodes[upstream]["peak_flow"] * combined_sewer_factor
 
-            # Minimum laying slope for this edge. Under the self-cleansing
-            # model it is diameter-dependent (flatter for larger pipes), so
-            # estimate the diameter first — from a terrain-following reference
-            # slope, floored to the pipe grid via the monotonic
-            # max_inflow_diameters — then derive the slope the pump/lift/trench
-            # walk below uses. Trunks inherit their (flat) self-cleansing slope
-            # through max_inflow_diameters; small head pipes keep a steep grade.
-            edge_min_slope = config.optimization.min_slope
-            if config.optimization.min_slope_model == "self_cleansing":
-                if profile and profile[-1][0] != profile[0][0]:
-                    ref_slope = (profile[-1][1] - profile[0][1]) / (
-                        profile[-1][0] - profile[0][0]
-                    )
-                else:
-                    ref_slope = 0.0
+            # Estimate the diameter before the pipe is laid. The diameter sets
+            # the minimum laying slope (self-cleansing model) and the minimum
+            # invert depth (cover rule: min_cover over the crown). The
+            # estimate uses a terrain-following reference slope, never
+            # flatter than the minimum slope, floored to the largest inflow
+            # diameter (diameters never decrease downstream).
+            if profile and profile[-1][0] != profile[0][0]:
+                ref_slope = (profile[-1][1] - profile[0][1]) / (
+                    profile[-1][0] - profile[0][0]
+                )
+            else:
+                ref_slope = 0.0
+            self_cleansing = config.optimization.min_slope_model == "self_cleansing"
+            if self_cleansing:
                 # both negative; never flatter than the smallest-pipe grade so
                 # sizing has a valid slope on flat/uphill ground
                 ref_slope = min(ref_slope, min_self_cleansing_slope(min(diameters)))
-                diam_est, _ = select_diameter_with_constraints(
+            else:
+                ref_slope = min(ref_slope, config.optimization.min_slope)
+            diam_est, _ = select_diameter_with_constraints(
+                peak_flow,
+                diameters,
+                roughness,
+                ref_slope,
+                max_depth_ratio=config.optimization.max_depth_ratio,
+                vmin=config.optimization.velocity_min,
+                vmax=config.optimization.velocity_max,
+            )
+            diam_est = max(diam_est, max_inflow_diameters)
+            edge_min_slope = (
+                min_self_cleansing_slope(diam_est)
+                if self_cleansing
+                else config.optimization.min_slope
+            )
+            t_pressure = min_invert_depth(pressurized_diameter)
+
+            def lay(gravity_diameter, profile=profile, inflow=max_inflow_tds,
+                    slope=edge_min_slope, t_pressure=t_pressure):
+                return _lay_edge(
+                    profile,
+                    inflow_depth=inflow,
+                    min_slope=slope,
+                    t_gravity=min_invert_depth(gravity_diameter),
+                    t_pressure=t_pressure,
+                    start_depth=min_trench_depth,
+                )
+
+            def size(td_profile, graph=G, upstream=upstream, downstream=downstream,
+                     peak_flow=peak_flow, floor=max_inflow_diameters):
+                slope = get_mean_slope(
+                    graph, upstream, downstream, td_profile[0][1], td_profile[-1][1]
+                )
+                diam, violations = select_diameter_with_constraints(
                     peak_flow,
                     diameters,
                     roughness,
-                    ref_slope,
+                    slope,
                     max_depth_ratio=config.optimization.max_depth_ratio,
                     vmin=config.optimization.velocity_min,
                     vmax=config.optimization.velocity_max,
                 )
-                diam_est = max(diam_est, max_inflow_diameters)
-                edge_min_slope = min_self_cleansing_slope(diam_est)
+                return slope, max(diam, floor), violations
 
-            # Does the edge need a pump starting at min td?
-            needs_p, out_trench_depth, td_profile = needs_pump(
-                profile=profile,
-                inflow_trench_depth=min_trench_depth,
-                min_slope=edge_min_slope,
-            )
-            if needs_p:
+            kind, out_trench_depth, td_profile, head_depth = lay(diam_est)
+            violations = []
+            if kind != "pump":
+                slope, diam, violations = size(td_profile)
+                if min_invert_depth(diam) > min_invert_depth(diam_est) + 1e-9:
+                    # The pipe is larger than estimated, so it needs more
+                    # depth for the same cover. Lay it again for its diameter.
+                    # The diameter never becomes smaller than the first one.
+                    kind, out_trench_depth, td_profile, head_depth = lay(diam)
+                    if kind != "pump":
+                        slope, diam2, violations = size(td_profile)
+                        diam = max(diam, diam2)
+            pressurized = kind == "pump"
+            if pressurized:
+                diam = pressurized_diameter
+                violations = []
+                slope = get_mean_slope(
+                    G, upstream, downstream, td_profile[0][1], td_profile[-1][1]
+                )
+
+            if pressurized:
                 G = place_pump(G, upstream)
-                pressurized = True
                 edge_attrs = {
                     edge: {
                         "trench_depth_profile": td_profile,
@@ -357,29 +403,26 @@ def calculate_hydraulic_parameters(
                         ),
                     }
                 }
+                # rise of the pressure main plus the depth of the deepest
+                # inflow below the start of the main
                 node_attrs = {
                     upstream: {
-                        "total_static_head": round(td_profile[1][1] - td_profile[0][1] + max(0, max_inflow_tds - config.optimization.tmin),  2)
+                        "total_static_head": round(
+                            td_profile[1][1]
+                            - td_profile[0][1]
+                            + max(0, max_inflow_tds - t_pressure),
+                            2,
+                        )
                     }
                 }
                 nx.set_node_attributes(G, node_attrs)
 
             else:
-                # check if edge needs a lifting station based on max inflow td
-                needs_p, out_trench_depth, td_profile = needs_pump(
-                    profile=profile,
-                    inflow_trench_depth=max_inflow_tds,
-                    min_slope=edge_min_slope,
-                )
-                if needs_p:
+                if kind == "lift":
                     G = place_lifting_station(G, upstream)
-                    # update outflow td value now with lifting station at start of edge
-                    _, out_trench_depth, td_profile = needs_pump(
-                        profile=profile,
-                        inflow_trench_depth=min_trench_depth,
-                        min_slope=edge_min_slope,
-                    )
                 # append downstream inflow td value and upstream total static head
+                # (for a lifting station: from the deepest inflow up to the
+                # start depth of the new pipe)
                 node_attrs = {
                     downstream: {
                         "inflow_trench_depths": G.nodes()[downstream][
@@ -388,7 +431,7 @@ def calculate_hydraulic_parameters(
                         + [out_trench_depth]
                     },
                     upstream: {
-                        "total_static_head": round(max_inflow_tds - config.optimization.tmin, 2)
+                        "total_static_head": round(max_inflow_tds - head_depth, 2)
                     }
                 }
                 nx.set_node_attributes(G, node_attrs)
@@ -401,27 +444,8 @@ def calculate_hydraulic_parameters(
                         ),
                     }
                 }
-            # Diameter
             nx.set_edge_attributes(G, edge_attrs)
 
-            slope = get_mean_slope(
-                G, upstream, downstream, td_profile[0][1], td_profile[-1][1]
-            )
-            # Calculate diameter (peak_flow computed above, combined-sewer adjusted)
-            violations = []
-            if pressurized:
-                diam = pressurized_diameter
-            else:
-                diam, violations = select_diameter_with_constraints(
-                    peak_flow,
-                    diameters,
-                    roughness,
-                    slope,
-                    max_depth_ratio=config.optimization.max_depth_ratio,
-                    vmin=config.optimization.velocity_min,
-                    vmax=config.optimization.velocity_max,
-                )
-                diam = max(diam, max_inflow_diameters)
 
             # Hydraulic checks for reporting: true proportional depth d/D
             # (normal depth via wetted angle, Butler's quantity — NOT the
@@ -1095,6 +1119,117 @@ def select_diameter_with_constraints(
     elif velocity > vmax:
         violations.append("velocity_max")
     return chosen, violations
+
+
+def min_invert_depth(
+    diameter: float,
+    tmin: float | None = None,
+    min_cover: float | None = None,
+) -> float:
+    """
+    Return the minimum depth of the invert of a pipe (the cover rule).
+
+    The ground must be at least ``min_cover`` above the crown of the pipe.
+    The crown is one ``diameter`` above the invert, so the invert must be at
+    least ``min_cover + diameter`` below the ground. ``tmin`` is an absolute
+    lower limit of the invert depth, for any diameter::
+
+        min_invert_depth = max(tmin, min_cover + diameter)
+
+    The wall thickness is not included.
+
+    Parameters
+    ----------
+    diameter : float
+        The inner diameter of the pipe [m].
+    tmin : float, optional
+        The minimum invert depth [m]. Default: ``optimization.tmin``.
+    min_cover : float, optional
+        The minimum cover over the crown [m]. Default:
+        ``optimization.min_cover``.
+
+    Returns
+    -------
+    float
+        The minimum invert depth [m].
+
+    Examples
+    --------
+    With ``tmin`` 0.25 m and ``min_cover`` 0.25 m, a DN200 pipe needs an
+    invert depth of 0.45 m and a DN500 pipe 0.75 m:
+
+    >>> min_invert_depth(0.2, tmin=0.25, min_cover=0.25)
+    0.45
+    """
+    config = get_config()
+    tmin = config.optimization.tmin if tmin is None else tmin
+    min_cover = config.optimization.min_cover if min_cover is None else min_cover
+    return max(tmin, round(min_cover + diameter, 9))
+
+
+def _lay_edge(
+    profile,
+    inflow_depth: float,
+    min_slope: float,
+    t_gravity: float,
+    t_pressure: float,
+    start_depth: float,
+):
+    """
+    Decide how one pipe is laid: gravity, a lifting station, or a pump.
+
+    1. A **pump** (pressure main) when the pipe cannot drain by gravity even
+       when it starts at its minimum depth. The pressure main lies at
+       ``t_pressure`` below the ground at both ends.
+    2. A **lifting station** when the pipe can drain from its minimum depth,
+       but not from the depth of its deepest inflow (``inflow_depth``). The
+       new pipe then starts at its minimum depth.
+    3. **Gravity** otherwise. The pipe starts at the deeper of the inflow
+       depth and its own minimum depth.
+
+    ``t_gravity`` is the minimum invert depth of the gravity pipe (see
+    :func:`min_invert_depth`). The minimum depth at the start is the larger
+    of ``start_depth`` (``optimization.min_trench_depth``) and
+    ``t_gravity``.
+
+    Returns
+    -------
+    tuple
+        ``(kind, out_depth, td_profile, head_depth)``: ``kind`` is
+        ``"pump"``, ``"lift"`` or ``"gravity"``; ``out_depth`` is the invert
+        depth at the downstream end (0 for a pump); ``td_profile`` the invert
+        elevations; ``head_depth`` the minimum depth at the start.
+    """
+    head_depth = max(start_depth, t_gravity)
+    needs_p, out_depth, td_profile = needs_pump(
+        profile=profile,
+        min_slope=min_slope,
+        tmin=t_gravity,
+        inflow_trench_depth=head_depth,
+    )
+    if needs_p:
+        x, y = zip(*profile, strict=False)
+        return (
+            "pump",
+            0,
+            [(0, y[0] - t_pressure), (x[-1], y[-1] - t_pressure)],
+            head_depth,
+        )
+    needs_p, out_depth, td_profile = needs_pump(
+        profile=profile,
+        min_slope=min_slope,
+        tmin=t_gravity,
+        inflow_trench_depth=max(inflow_depth, t_gravity),
+    )
+    if needs_p:
+        _, out_depth, td_profile = needs_pump(
+            profile=profile,
+            min_slope=min_slope,
+            tmin=t_gravity,
+            inflow_trench_depth=head_depth,
+        )
+        return "lift", out_depth, td_profile, head_depth
+    return "gravity", out_depth, td_profile, head_depth
 
 
 def needs_pump(

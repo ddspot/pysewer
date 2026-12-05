@@ -54,7 +54,7 @@ class Optimization:
     diameters: list[float] = field(default_factory=list)
     roughness: float = 0.013
     pressurized_diameter: float = 0.2
-    min_cover: float = 0.25
+    min_cover: float = 0.5
     min_pipe_length: float = 2.0
     velocity_min: float = 0.7
     velocity_max: float = 3.0
@@ -198,6 +198,16 @@ def validate_config_values(config: "Config") -> None:
             f"optimization.tmax ({opt.tmax}) must be greater than "
             f"optimization.tmin ({opt.tmin})"
         )
+    # cover rule: the smallest pipe needs max(tmin, min_cover + diameter)
+    if opt.diameters:
+        shallowest = max(opt.tmin, opt.min_cover + min(opt.diameters))
+        if opt.tmax <= shallowest:
+            raise ValueError(
+                f"optimization.tmax ({opt.tmax}) must be greater than the minimum "
+                f"invert depth of the smallest pipe ({shallowest:g} m = max(tmin, "
+                "min_cover + smallest diameter)); otherwise no pipe can be laid "
+                "by gravity"
+            )
     if opt.velocity_max <= opt.velocity_min:
         raise ValueError(
             f"optimization.velocity_max ({opt.velocity_max}) must be greater "

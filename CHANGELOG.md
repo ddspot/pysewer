@@ -344,6 +344,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking: the cover rule.** The design step lays each pipe at least at the depth
+  `max(tmin, min_cover + diameter)`, so the ground is at least `min_cover`
+  above the crown of every pipe. Before, every pipe could lie at `tmin`
+  (0.25 m) below the ground, measured to the invert. A DN300 pipe then had
+  its crown 0.05 m above the ground. On the test data, 71 of 111 pipes had
+  less than 0.25 m cover. Now none has.
+  - Gravity pipes use their own diameter. When the selected diameter is
+    larger than the estimate, the design step lays the pipe again for the
+    larger diameter.
+  - Pressure mains lie at the minimum depth of `pressurized_diameter`.
+  - The routing flag `needs_pump` uses the minimum depth of the smallest
+    diameter, as the design step does. Its `min_cover` check now measures
+    the cover over the crown.
+  - New: `optimization.min_invert_depth`, `pysewer run --min-cover`.
+  - The configuration check rejects a `tmax` that is not larger than the
+    minimum depth of the smallest pipe.
+  - Pipes lie deeper, so some networks get more lifting stations.
+  - `tmin` (and `pysewer run --tmin`) is now the minimum depth of the
+    invert. Before, it acted as the minimum cover. A saved configuration
+    with `tmin` keeps its value, but the value has the new meaning.
+  - These changes give different networks for the same input. On the
+    benchmark cases there are more stations and shallower trenches. To get
+    the old maximum depth, set `tmax` to 8. No setting gives the old cover
+    behaviour.
+- **Breaking: the default `min_cover` is 0.5 m** (was 0.25 m). With the cover rule, a
+  DN200 pipe lies at least 0.70 m deep and a DN500 pipe 1.00 m. It is a
+  general value: set `min_cover` from the local standard.
+- **Breaking: the default `tmax` is 6 m** (was 8 m). With 8 m, the deepest pipe of
+  each benchmark case was at 7.8 to 8.0 m, 4 to 15 % of the gravity length
+  was deeper than 5 m, and many drops were higher than 2 m. A lower `tmax`
+  gives more lifting stations and shallower trenches.
+- The new docs page "Trench depth, cover and stations" explains the
+  settings, the cover rule, how the design step lays a pipe, and why drops
+  form. The API reference has a page for `pysewer.metrics`.
 - Population: the building use follows new rules. The order is the
   building class, then the Overture `subtype`, then the OSM tags.
   - An explicit residential class (`house`, `apartments`, `residential`,

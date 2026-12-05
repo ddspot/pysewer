@@ -68,8 +68,13 @@ def test_house_connections_are_left_out_of_the_design(networks):
     assert all(networks[False].edges[e]["pressurized"] is None for e in house)
     assert without["Gravity Sewer Length [m]"] < with_ps["Gravity Sewer Length [m]"]
     assert without["Private Pumps"] == 0
-    for k in ("Lifting Stations", "Pumping Stations"):
-        assert without[k] == with_ps[k]
+    # A pump does not depend on the inflow depth, so the pumps agree.
+    assert without["Pumping Stations"] == with_ps["Pumping Stations"]
+    # A house connection can only make the public sewer deeper (the deepest
+    # inflow sets the start depth), so leaving them out never needs more
+    # lifting stations. On this data, two buildings lie below the road; their
+    # house connections arrive deep and cause lifting stations.
+    assert without["Lifting Stations"] <= with_ps["Lifting Stations"]
 
 
 def test_reverse_bfs_leaves_graph_unchanged():

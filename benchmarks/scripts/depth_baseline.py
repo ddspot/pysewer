@@ -11,13 +11,15 @@ after the change on the same cases.
 Usage::
 
     python benchmarks/scripts/depth_baseline.py CASE.yaml [...] \
-        [--method rsph|route_and_design|both] [--out DIR]
+        [--method rsph|route_and_design|both] [--out DIR] \
+        [--set optimization.min_cover=1.0 ...]
 
 A case file is the same as for ``export_steiner_instances.py``: ``name``,
 ``dem``, ``roads``, ``buildings``, ``sink`` (``[x, y]`` or ``lowest``) and
-optionally ``crs``. The script uses the active pysewer configuration. It
-writes one JSON file for each case and method, and ``summary.md`` with one
-table for all of them.
+optionally ``crs``. The script uses the default pysewer configuration, with
+the ``--set`` overrides (as in ``pysewer run --set``). It writes one JSON
+file for each case and method, and ``summary.md`` with one table for all of
+them.
 """
 
 import argparse
@@ -32,7 +34,8 @@ from export_steiner_instances import build_case
 
 import pysewer
 from pysewer.bundle import NetworkBundle
-from pysewer.config.manager import get_config
+from pysewer.cli import parse_overrides
+from pysewer.config.manager import get_config, set_config
 from pysewer.metrics import network_metrics
 
 REPO = Path(__file__).resolve().parents[2]
@@ -98,7 +101,7 @@ def run_case(case_path: Path, methods: list[str], out_dir: Path) -> list[dict]:
             "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "settings": {
                 k: getattr(get_config().optimization, k)
-                for k in ("tmax", "tmin", "min_slope_model", "station_cost")
+                for k in ("tmax", "tmin", "min_cover", "min_slope_model", "station_cost")
             },
             "time_graph_s": round(t_graph, 1),
             "time_design_s": round(time.perf_counter() - t1, 1),
@@ -150,7 +153,14 @@ def main(argv=None) -> int:
     ap.add_argument("cases", nargs="+", type=Path)
     ap.add_argument("--method", choices=["rsph", "route_and_design", "both"], default="both")
     ap.add_argument("--out", type=Path, default=REPO / "work" / "benchmarks" / "depth_baseline")
+    ap.add_argument(
+        "--set", action="append", default=[], metavar="SECTION.KEY=VALUE",
+        help="configuration override, for example optimization.min_cover=1.0",
+    )
     args = ap.parse_args(argv)
+    overrides = parse_overrides(args.set)
+    set_config(custom_settings_dict=overrides or None)
+    print(f"overrides: {overrides or 'none'}", flush=True)
     methods = ["rsph", "route_and_design"] if args.method == "both" else [args.method]
     args.out.mkdir(parents=True, exist_ok=True)
     records = []

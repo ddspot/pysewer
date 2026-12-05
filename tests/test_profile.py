@@ -766,22 +766,34 @@ def test_pump_relay_as_start_stays_start():
 
 
 # ------------------------------------------------------------------ real data nodes
+def _station_paths(bundle):
+    """``{node_id: {kind: start building}}`` for pump_relay / pumping_station markers."""
+    found = {}
+    for nid in bundle.nodes.loc[bundle.nodes.role == "building", "node_id"]:
+        for m in longitudinal_profile(bundle, nid).markers:
+            if m.kind in ("pump_relay", "pumping_station"):
+                found.setdefault(m.node_id, {}).setdefault(m.kind, nid)
+    return found
+
+
 def test_real_pump_relay_and_pumping_station(real):
-    nodes = real.nodes.set_index("node_id")
-    if "N000018" not in nodes.index or "N000115" not in nodes.index:
-        pytest.skip("node ids changed")
-    p = longitudinal_profile(real, "N000115")
-    assert "N000018" in p.node_ids
-    kinds = {m.node_id: m.kind for m in p.markers}
-    assert kinds["N000018"] == "pump_relay"
-    m = p.markers[p.node_ids.index("N000018")]
+    found = _station_paths(real)
+    relays = [(n, d["pump_relay"]) for n, d in found.items() if "pump_relay" in d]
+    stations = [(n, d["pumping_station"]) for n, d in found.items() if "pumping_station" in d]
+    assert relays and stations
+    # a relay: the pressure main before it ends where the next main starts
+    node, start = relays[0]
+    p = longitudinal_profile(real, start)
+    i = p.node_ids.index(node)
+    m = p.markers[i]
+    assert m.kind == "pump_relay"
     assert abs(m.invert_out - m.invert_in) <= 1e-6
-    # the same station is a genuine pumping station on the N000023 path
-    q = longitudinal_profile(real, "N000023")
-    assert "N000018" in q.node_ids
-    kq = {m.node_id: m.kind for m in q.markers}
-    assert kq["N000018"] == "pumping_station"
-    mq = q.markers[q.node_ids.index("N000018")]
+    assert p.segments[i - 1].pipe_type == "pressurized"
+    # a genuine pumping station lifts the flow
+    node, start = stations[0]
+    q = longitudinal_profile(real, start)
+    mq = q.markers[q.node_ids.index(node)]
+    assert mq.kind == "pumping_station"
     assert abs(mq.invert_out - mq.invert_in) > 1e-6
 
 
@@ -937,7 +949,9 @@ def test_pressurized_no_config_at_all_still_works_for_finite_ends():
     assert p.params["tmin"] is None
 
 
-def test_real_n000115_pressurized_depth_is_tmin(real):
+def test_real_n000115_pressurized_depth_is_the_minimum_depth(real):
+    opt = real.metadata["config"]["optimization"]
+    pressure_depth = max(opt["tmin"], opt["min_cover"] + opt["pressurized_diameter"])
     p = longitudinal_profile(real, "N000115")
     n_press = 0
     for seg in p.segments:
@@ -949,5 +963,6 @@ def test_real_n000115_pressurized_depth_is_tmin(real):
         assert len(seg.invert) == len(seg.ground) >= 2
         for (sg, g), (si, z) in zip(seg.ground, seg.invert, strict=True):
             assert si == pytest.approx(sg, abs=1e-9)
-            assert g - z == pytest.approx(0.25, abs=1e-9)  # config tmin 0.25
+            # cover rule: max(tmin, min_cover + pressurized_diameter)
+            assert g - z == pytest.approx(pressure_depth, abs=1e-9)
     assert n_press > 0

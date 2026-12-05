@@ -12,6 +12,7 @@ from pyproj import Transformer
 
 import pysewer.pipeline as pipeline
 from pysewer.config import manager
+from pysewer.metrics import network_metrics
 from pysewer.pipeline import Inputs, generate
 
 DATA = Path(__file__).parent / "test_data"
@@ -19,6 +20,7 @@ DEM = DATA / "dem.tif"
 ROADS = DATA / "roads_clipped.shp"
 BUILDINGS = DATA / "buildings_clipped.shp"
 SINK = (691350, 2553250)
+DEFAULT_TMAX = 6.0  # optimization.tmax in settings.yaml
 
 
 @pytest.fixture(autouse=True)
@@ -103,18 +105,21 @@ def test_progress_stages_and_monotone(default_run):
 
 
 def test_default_tmax_in_metadata(default_run):
-    assert default_run[0].metadata["config"]["optimization"]["tmax"] == 8.0
+    assert default_run[0].metadata["config"]["optimization"]["tmax"] == DEFAULT_TMAX
 
 
 def test_overrides_tmax(default_run, tmax3_run):
     assert tmax3_run.metadata["config"]["optimization"]["tmax"] == 3
-    assert _stations(tmax3_run) > _stations(default_run[0])
-    assert manager.get_config().optimization.tmax == 8.0
+    # the override reaches the design step: no gravity pipe deeper than 3 m,
+    # while the default run has deeper pipes
+    assert network_metrics(tmax3_run)["max_depth_m"] <= 3 + 1e-6
+    assert network_metrics(default_run[0])["max_depth_m"] > 3
+    assert manager.get_config().optimization.tmax == DEFAULT_TMAX
 
 
 def test_overrides_restored_after_run(tmax3_run):
     # fixture ran with overrides; global config must be back to default
-    assert manager.get_config().optimization.tmax == 8.0
+    assert manager.get_config().optimization.tmax == DEFAULT_TMAX
 
 
 def test_custom_config_preserved_and_merged(inputs):
@@ -126,7 +131,7 @@ def test_custom_config_preserved_and_merged(inputs):
     assert opt["tmax"] == 3
     assert manager.get_config() is custom
     assert manager.get_config().optimization.tmin == 1.7
-    assert manager.get_config().optimization.tmax == 8.0
+    assert manager.get_config().optimization.tmax == DEFAULT_TMAX
 
 
 def test_custom_config_used_without_overrides(inputs):
@@ -145,7 +150,7 @@ def test_config_restored_on_mid_run_error(inputs, monkeypatch):
     with pytest.raises(RuntimeError, match="forced failure"):
         generate(inputs, sink=SINK, overrides={"optimization": {"tmax": 3}})
     assert manager.get_config() is before
-    assert manager.get_config().optimization.tmax == 8.0
+    assert manager.get_config().optimization.tmax == DEFAULT_TMAX
 
 
 def test_sink_lowest(inputs):
@@ -196,7 +201,7 @@ def test_missing_file_raises(which):
     paths[which] = DATA / "does_not_exist.xyz"
     with pytest.raises(ValueError, match="does_not_exist"):
         generate(Inputs(**paths), sink=SINK)
-    assert manager.get_config().optimization.tmax == 8.0
+    assert manager.get_config().optimization.tmax == DEFAULT_TMAX
 
 
 def test_unprojected_dem_raises(tmp_path):
@@ -283,7 +288,7 @@ def test_progress_value_error_aborts(inputs):
 
     with pytest.raises(RuntimeError, match="stop at connect"):
         generate(inputs, sink=SINK, progress=cb)
-    assert manager.get_config().optimization.tmax == 8.0
+    assert manager.get_config().optimization.tmax == DEFAULT_TMAX
 
 
 def test_run_provenance(default_run, tmax3_run):

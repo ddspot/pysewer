@@ -39,7 +39,7 @@ from .helper import (
     is_valid_geometry,
     remove_third_dimension,
 )
-from .optimization import min_self_cleansing_slope, needs_pump
+from .optimization import min_invert_depth, min_self_cleansing_slope, needs_pump
 from .simplify import simplify_graph
 
 logger = logging.getLogger(__name__)
@@ -1046,6 +1046,12 @@ class ModelDomain:
             routing_min_slope = min_self_cleansing_slope(min(opt.diameters))
         else:
             routing_min_slope = opt.min_slope
+        # The same holds for the depth: the design step lays each pipe at the
+        # minimum invert depth of its diameter (cover rule). Use the smallest
+        # diameter, the shallowest pipe the design step can lay.
+        smallest = min(opt.diameters) if opt.diameters else 0.0
+        routing_tmin = min_invert_depth(smallest)
+        routing_inflow = max(opt.inflow_trench_depth, routing_tmin)
 
         # Count edges that need pumps
         edges_needing_pumps = 0
@@ -1073,8 +1079,8 @@ class ModelDomain:
                         profile=connection_digraph[u][v][0]["profile"],
                         min_slope=routing_min_slope,
                         tmax=config.optimization.tmax,
-                        tmin=config.optimization.tmin,
-                        inflow_trench_depth=config.optimization.inflow_trench_depth,
+                        tmin=routing_tmin,
+                        inflow_trench_depth=routing_inflow,
                     )
                     profile = connection_digraph[u][v][0]["profile"]
                     if profile and profile[-1][0] != profile[0][0]:
@@ -1088,16 +1094,18 @@ class ModelDomain:
                     connection_digraph[u][v][0]["trench_depth"] = trench_depth
                     connection_digraph[u][v][0]["slope"] = slope
 
-                    # Constraint flags
+                    # Constraint flags. The cover is measured over the crown
+                    # of the smallest pipe: ground - invert - diameter.
                     cover_profile = [
-                        topo[1] - td[1] for td, topo in zip(trench_depth, profile, strict=False)
+                        topo[1] - td[1] - smallest
+                        for td, topo in zip(trench_depth, profile, strict=False)
                     ]
                     min_cover = min(cover_profile) if cover_profile else 0
                     violations = []
                     # A pump does not remedy insufficient cover (deeper
-                    # trenching does, governed by tmin), so a min_cover
-                    # violation is recorded but does not force needs_pump.
-                    if min_cover < config.optimization.min_cover:
+                    # trenching does), so a min_cover violation is recorded
+                    # but does not force needs_pump.
+                    if min_cover < config.optimization.min_cover - 1e-9:
                         violations.append("min_cover")
                     if dist < config.optimization.min_pipe_length:
                         violations.append("min_pipe_length")

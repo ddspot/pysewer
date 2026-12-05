@@ -9,6 +9,7 @@ API reference
    preprocessing
    routing_solver
    optimization
+   metrics
    visualisation
    export
    population

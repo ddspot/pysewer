@@ -83,7 +83,7 @@ Sink
     location in the DEM CRS. With ``--sink-crs 4326`` it is lon,lat.
 
 Overrides
-    ``--tmax M``, ``--tmin M``, ``--people-per-building N``,
+    ``--tmax M``, ``--tmin M``, ``--min-cover M``, ``--people-per-building N``,
     ``--station-cost M``, and any other value with ``--set section.key=value``.
     The value is read as JSON if possible (``3``, ``true``), else as a string.
     ``--set`` wins over the flags. Example:
