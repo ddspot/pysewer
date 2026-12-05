@@ -378,6 +378,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The default `optimization.design_method` is now `"gravity_first"`
+  (before: `"greedy"`). It places the same number of public stations as
+  greedy on the benchmark cases, with 12 % less gravity length deeper than
+  3 m and 37 % less deeper than 5 m. The design step takes about 2.5 times
+  as long, because it lays up to three candidate designs. Set
+  `design_method: "greedy"` for the earlier result.
+
 - **Breaking: the cover rule.** The design step lays each pipe at least at the depth
   `max(tmin, min_cover + diameter)`, so the ground is at least `min_cover`
   above the crown of every pipe. Before, every pipe could lie at `tmin`

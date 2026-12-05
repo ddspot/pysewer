@@ -91,10 +91,10 @@ class Optimization:
     station_cost: float = 200.0
     station_max_iterations: int = 8
     # Placement of lifting stations in the design step (see settings.yaml):
-    # "greedy" lifts only where a pipe would pass tmax; "gravity_first" uses
-    # the fewest stations, then the least excavation; "depth_aware" weighs
+    # "gravity_first" (default) uses the fewest stations, then the least
+    # excavation; "greedy" lifts only where a pipe would pass tmax; "depth_aware" weighs
     # excavation against station_cost on the whole tree.
-    design_method: str = "greedy"
+    design_method: str = "gravity_first"
     excavation_weight: float = 0.1
 
 

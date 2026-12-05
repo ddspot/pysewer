@@ -121,17 +121,18 @@ optimization:
   station_cost: 200.0
   # station_max_iterations: the maximum number of routings.
   station_max_iterations: 8
-  # Placement of lifting stations in the design step. See the docs page
-  # "Trench depth, cover and stations".
+  # Placement of lifting stations in the design step. See the docs pages
+  # "Trench depth, cover and stations" and "Choosing a design".
+  #   "gravity_first" (default): the fewest public stations that the rules
+  #     (cover, slope, tmax) allow; among those, the least excavation. It
+  #     ignores station_cost.
   #   "greedy": a lifting station only where a gravity pipe would be deeper
-  #     than tmax. Depth has no cost up to tmax.
-  #   "gravity_first": the fewest public stations that the rules (cover,
-  #     slope, tmax) allow; among those, the least excavation. It ignores
-  #     station_cost.
+  #     than tmax. Depth has no cost up to tmax. The default before
+  #     December 2026.
   #   "depth_aware": weigh the excavation against station_cost over the whole
   #     routed network (dynamic programming) and place the lifting stations
   #     where they give the lowest total cost.
-  design_method: "greedy"
+  design_method: "gravity_first"
   # excavation_weight: the extra cost of depth for design_method
   # "depth_aware" (and the tie-break of "gravity_first"). One metre of gravity pipe at depth d costs
   # 1 + excavation_weight * d**2 metres of shallow pipe, in the unit of
