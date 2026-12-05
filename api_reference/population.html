@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Population &#8212; pysewer 0.4.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-codeautolink.css?v=b2176991" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../_static/documentation_options.js?v=6c02275b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=5ae071a5"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api_reference/population';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Configuration Setting" href="config_settings.html" />
+    <link rel="prev" title="Export" href="export.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">pysewer 0.4.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../cli.html">
+    Command line
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../design_rules.html">
+    Trench depth, cover and stations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../design_guide.html">
+    Choosing a design: stations or depth
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../population.html">
+    Population estimate
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../cli.html">
+    Command line
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../design_rules.html">
+    Trench depth, cover and stations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../design_guide.html">
+    Choosing a design: stations or depth
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../population.html">
+    Population estimate
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Content:</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="preprocessing.html">Preprocessing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="routing_solver.html">Routing Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optimization.html">Hydraulic Design and Optimisation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="metrics.html">Metrics and quality checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="depth_design.html">Depth-aware design</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tradeoff.html">Trade-off between stations and depth</a></li>
+<li class="toctree-l1"><a class="reference internal" href="visualisation.html">Visualisation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Export</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Population</a></li>
+<li class="toctree-l1"><a class="reference internal" href="config_settings.html">Configuration Setting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utilities.html">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">API reference</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Population</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <section id="population">
+<h1>Population<a class="headerlink" href="#population" title="Link to this heading">#</a></h1>
+<p>See <a class="reference internal" href="../population.html"><span class="doc">Population estimate</span></a> for the method and the default values.</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+</tbody>
+</table>
+</div>
+<p id="module-pysewer.population">Give each building a number of inhabitants.</p>
+<p>Fetched OSM or Overture buildings carry no population, so the engine assumes
+<code class="docutils literal notranslate"><span class="pre">optimization.inhabitants_dwelling</span></code> people for each building. This module
+replaces that guess with a derived <code class="docutils literal notranslate"><span class="pre">population</span></code> column. The pipeline reads
+it through <code class="docutils literal notranslate"><span class="pre">optimization.inhabitants_dwelling_attribute_name</span> <span class="pre">=</span> <span class="pre">&quot;population&quot;</span></code>
+(see <code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.pipeline.generate()</span></code>).</p>
+<p>Three methods exist, in this order of preference:</p>
+<ul class="simple">
+<li><p><strong>Grid</strong> (method “grid”): the people of each population grid cell are
+spread over the residential buildings that touch the cell. The weight of a
+building is its footprint area inside the cell times its number of floors.
+The sum over the buildings of a cell equals the cell count.</p></li>
+<li><p><strong>Building use</strong>: only residential buildings get residents. The rules are
+in one place, <a class="reference internal" href="#pysewer.population.classify_building_use" title="pysewer.population.classify_building_use"><code class="xref py py-func docutils literal notranslate"><span class="pre">classify_building_use()</span></code></a> (Overture <code class="docutils literal notranslate"><span class="pre">subtype</span></code>, then the
+building class, then the OSM use tags). Footprints below <code class="docutils literal notranslate"><span class="pre">min_area_m2</span></code>
+get none.</p></li>
+<li><p><strong>Floor area</strong> (method “floor_area”, fallback): footprint area times floors,
+divided by <code class="docutils literal notranslate"><span class="pre">m2_per_person</span></code>. It needs no grid. When a grid is used, the
+floor-area fallback takes the floor area per person from the buildings that
+the grid covers in the same run (see <code class="docutils literal notranslate"><span class="pre">calibrate</span></code> of
+<a class="reference internal" href="#pysewer.population.assign_population" title="pysewer.population.assign_population"><code class="xref py py-func docutils literal notranslate"><span class="pre">assign_population()</span></code></a>).</p></li>
+</ul>
+<p>The global grid is GHS-POP E2025 (R2023A, 100 m, Mollweide ESRI:54009) from
+the Joint Research Centre. In some countries a national census grid is more
+accurate; pass its raster path as <code class="docutils literal notranslate"><span class="pre">source</span></code>. The adapter contract is the
+same as for the other optional inputs: optional, derived output only,
+CRS-explicit, deterministic and count-conserving.</p>
+<p>Heavy imports (rasterio, shapely, pyproj) happen inside the functions, so
+<code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">pysewer.population</span></code> stays light.</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="pysewer.population.NON_RESIDENTIAL_CLASSES">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">NON_RESIDENTIAL_CLASSES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'agricultural',</span> <span class="pre">'allotment_house',</span> <span class="pre">'barn',</span> <span class="pre">'boathouse',</span> <span class="pre">'bridge',</span> <span class="pre">'bunker',</span> <span class="pre">'carport',</span> <span class="pre">'cathedral',</span> <span class="pre">'chapel',</span> <span class="pre">'church',</span> <span class="pre">'civic',</span> <span class="pre">'collapsed',</span> <span class="pre">'college',</span> <span class="pre">'commercial',</span> <span class="pre">'construction',</span> <span class="pre">'container',</span> <span class="pre">'cowshed',</span> <span class="pre">'digester',</span> <span class="pre">'education',</span> <span class="pre">'entertainment',</span> <span class="pre">'factory',</span> <span class="pre">'farm_auxiliary',</span> <span class="pre">'fire_station',</span> <span class="pre">'garage',</span> <span class="pre">'garages',</span> <span class="pre">'glasshouse',</span> <span class="pre">'government',</span> <span class="pre">'grandstand',</span> <span class="pre">'greenhouse',</span> <span class="pre">'guardhouse',</span> <span class="pre">'hangar',</span> <span class="pre">'hospital',</span> <span class="pre">'hotel',</span> <span class="pre">'industrial',</span> <span class="pre">'kindergarten',</span> <span class="pre">'kiosk',</span> <span class="pre">'library',</span> <span class="pre">'livestock',</span> <span class="pre">'manufacture',</span> <span class="pre">'medical',</span> <span class="pre">'military',</span> <span class="pre">'monastery',</span> <span class="pre">'mosque',</span> <span class="pre">'museum',</span> <span class="pre">'office',</span> <span class="pre">'outbuilding',</span> <span class="pre">'parking',</span> <span class="pre">'pavilion',</span> <span class="pre">'post_office',</span> <span class="pre">'public',</span> <span class="pre">'religious',</span> <span class="pre">'retail',</span> <span class="pre">'roof',</span> <span class="pre">'ruins',</span> <span class="pre">'school',</span> <span class="pre">'service',</span> <span class="pre">'shed',</span> <span class="pre">'shrine',</span> <span class="pre">'silo',</span> <span class="pre">'slurry_tank',</span> <span class="pre">'sports_centre',</span> <span class="pre">'sports_hall',</span> <span class="pre">'stable',</span> <span class="pre">'stadium',</span> <span class="pre">'storage_tank',</span> <span class="pre">'sty',</span> <span class="pre">'supermarket',</span> <span class="pre">'synagogue',</span> <span class="pre">'temple',</span> <span class="pre">'toilets',</span> <span class="pre">'tower',</span> <span class="pre">'train_station',</span> <span class="pre">'transformer_tower',</span> <span class="pre">'transportation',</span> <span class="pre">'university',</span> <span class="pre">'warehouse',</span> <span class="pre">'water_tower',</span> <span class="pre">'wayside_shrine'})</span></span><a class="headerlink" href="#pysewer.population.NON_RESIDENTIAL_CLASSES" title="Link to this definition">#</a></dt>
+<dd><p>Building classes (lower case) that get no residents. A class that is in
+neither table (<code class="docutils literal notranslate"><span class="pre">yes</span></code>, the empty class, an unknown value) is generic: the
+Overture subtype and then the use tags decide, and without them it counts
+as residential.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="pysewer.population.POPULATION_MODES">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">POPULATION_MODES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('auto',</span> <span class="pre">'ghsl',</span> <span class="pre">'floor_area',</span> <span class="pre">'none')</span></span><a class="headerlink" href="#pysewer.population.POPULATION_MODES" title="Link to this definition">#</a></dt>
+<dd><p>The named values of the <code class="docutils literal notranslate"><span class="pre">population</span></code> argument of
+<code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.pipeline.generate()</span></code> and of <code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">run</span> <span class="pre">--population</span></code>. The
+fifth form is the path of a local population raster. <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (and
+<code class="docutils literal notranslate"><span class="pre">None</span></code> in Python) is the implicit default: <code class="docutils literal notranslate"><span class="pre">&quot;ghsl&quot;</span></code> if the inputs carry
+an area of interest (<code class="docutils literal notranslate"><span class="pre">provenance[&quot;bbox_wgs84&quot;]</span></code>; <code class="docutils literal notranslate"><span class="pre">--bbox</span></code> or <code class="docutils literal notranslate"><span class="pre">--aoi</span></code>
+in the CLI), else <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="pysewer.population.POPULATION_UNITS">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">POPULATION_UNITS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('count',</span> <span class="pre">'per_km2',</span> <span class="pre">'per_ha',</span> <span class="pre">'per_m2')</span></span><a class="headerlink" href="#pysewer.population.POPULATION_UNITS" title="Link to this definition">#</a></dt>
+<dd><p>people per cell, or a density.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Units of a local population raster</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="pysewer.population.RESIDENTIAL_CLASSES">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">RESIDENTIAL_CLASSES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'apartments',</span> <span class="pre">'bungalow',</span> <span class="pre">'cabin',</span> <span class="pre">'detached',</span> <span class="pre">'dormitory',</span> <span class="pre">'farm',</span> <span class="pre">'ger',</span> <span class="pre">'house',</span> <span class="pre">'houseboat',</span> <span class="pre">'hut',</span> <span class="pre">'residential',</span> <span class="pre">'semidetached_house',</span> <span class="pre">'static_caravan',</span> <span class="pre">'terrace'})</span></span><a class="headerlink" href="#pysewer.population.RESIDENTIAL_CLASSES" title="Link to this definition">#</a></dt>
+<dd><p>Building classes (OSM <code class="docutils literal notranslate"><span class="pre">building=*</span></code>, Overture <code class="docutils literal notranslate"><span class="pre">class</span></code>; lower case) that
+are residential even if a use tag says otherwise. <code class="docutils literal notranslate"><span class="pre">hut</span></code> is here on
+purpose: the OSM definition is a small, simple dwelling. The size filter
+(<code class="docutils literal notranslate"><span class="pre">min_area_m2</span></code>) still applies.</p>
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="pysewer.population.PopulationConnectionError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">PopulationConnectionError</span></span><a class="reference internal" href="../_modules/pysewer/population.html#PopulationConnectionError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysewer.population.PopulationConnectionError" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">FetchError</span></code>, <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ConnectionError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConnectionError</span></code></a></p>
+<p>The population server could not be reached (a network failure).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysewer.population.assign_population">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">assign_population</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">buildings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">GeoDataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residential_filter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m2_per_person</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">35.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">default_floors</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">floor_height</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_area_m2</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">25.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'count'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aoi</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_density_m2_per_person</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">redistribute_radius_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">200.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calibrate</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calibration_min_buildings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">GeoDataFrame</span></span></span><a class="reference internal" href="../_modules/pysewer/population.html#assign_population"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysewer.population.assign_population" title="Link to this definition">#</a></dt>
+<dd><p>Add <code class="docutils literal notranslate"><span class="pre">population</span></code> and <code class="docutils literal notranslate"><span class="pre">population_method</span></code> to building footprints.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>buildings</strong> (<em>geopandas.GeoDataFrame</em>) – Polygon footprints in a projected CRS (metres). The column <code class="docutils literal notranslate"><span class="pre">building</span></code>
+(OSM tag or Overture class) and, if present, <code class="docutils literal notranslate"><span class="pre">subtype</span></code>, <code class="docutils literal notranslate"><span class="pre">amenity</span></code>,
+<code class="docutils literal notranslate"><span class="pre">shop</span></code>, <code class="docutils literal notranslate"><span class="pre">office</span></code> and <code class="docutils literal notranslate"><span class="pre">tourism</span></code> set the use (see
+<a class="reference internal" href="#pysewer.population.classify_building_use" title="pysewer.population.classify_building_use"><code class="xref py py-func docutils literal notranslate"><span class="pre">classify_building_use()</span></code></a>). Floors come from the first
+numeric of <code class="docutils literal notranslate"><span class="pre">levels</span></code>, <code class="docutils literal notranslate"><span class="pre">num_floors</span></code>, <code class="docutils literal notranslate"><span class="pre">building:levels</span></code>; else
+<code class="docutils literal notranslate"><span class="pre">floor(height</span> <span class="pre">/</span> <span class="pre">floor_height)</span></code> (at least 1); else
+<code class="docutils literal notranslate"><span class="pre">default_floors</span></code>. Multi-part
+footprints are split into one row per part, so that each point of the
+engine gets its own share. Invalid footprints are repaired
+(<code class="docutils literal notranslate"><span class="pre">shapely.make_valid</span></code>, polygonal parts only), exact duplicates are
+dropped, and buildings with an identical centroid are merged (their
+people are summed), so that no person is lost between this module and
+the engine. The returned geometry is the repaired one.</p></li>
+<li><p><strong>grid</strong> (<em>path, (array, transform, crs) or None</em>) – Population raster (people per cell, any CRS). <code class="docutils literal notranslate"><span class="pre">None</span></code> means no grid.</p></li>
+<li><p><strong>method</strong> (<em>{“auto”, “grid”, “floor_area”}, default “auto”</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> uses the grid if one is given, else floor area. With
+<code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code>, a residential building that no valid cell covers gets 0
+(method <code class="docutils literal notranslate"><span class="pre">&quot;grid_uncovered&quot;</span></code>). In <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> such a building uses floor
+area.</p></li>
+<li><p><strong>residential_filter</strong> (<em>bool, default True</em>) – Give 0 to non-residential classes and to footprints under
+<code class="docutils literal notranslate"><span class="pre">min_area_m2</span></code>. False treats every building as residential.</p></li>
+<li><p><strong>m2_per_person</strong> (<em>float, default 35.0</em>) – Floor area per person for the floor-area method. With <code class="docutils literal notranslate"><span class="pre">calibrate</span></code>
+it is only the value of the last resort.</p></li>
+<li><p><strong>default_floors, floor_height</strong> (<em>float</em>) – Floors without data and the storey height used to derive floors from
+a height (m).</p></li>
+<li><p><strong>min_area_m2</strong> (<em>float, default 25.0</em>) – Footprints below this area get 0 residents. Informal or rural areas
+with small dwellings may need a lower value.</p></li>
+<li><p><strong>units</strong> (<em>{“count”, “per_km2”, “per_ha”, “per_m2”}, default “count”</em>) – Unit of the cell values of <code class="docutils literal notranslate"><span class="pre">grid</span></code>. A density is multiplied by the
+cell area (from the transform in a projected CRS, geodesic per row in
+a geographic CRS). GHS-POP is always a count.</p></li>
+<li><p><strong>aoi</strong> (<em>(west, south, east, north), shapely polygon or None</em>) – The area of interest (AOI). A 4-tuple is a bounding box in EPSG:4326
+(finite, west &lt; east, south &lt; north); a polygon is in the CRS of
+<code class="docutils literal notranslate"><span class="pre">buildings</span></code> (an invalid polygon is repaired). Anything else raises
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, also when there is no grid. The count of each cell is multiplied by
+<code class="docutils literal notranslate"><span class="pre">area(cell</span> <span class="pre">and</span> <span class="pre">aoi)</span> <span class="pre">/</span> <span class="pre">area(cell)</span></code>, so a cell at the edge only counts
+the part inside the area. <code class="docutils literal notranslate"><span class="pre">None</span></code> (default) does not scale.</p></li>
+<li><p><strong>max_density_m2_per_person</strong> (<em>float or None, default 10.0</em>) – Density cap of the grid method: a building gets at most
+<code class="docutils literal notranslate"><span class="pre">footprint</span> <span class="pre">area</span> <span class="pre">x</span> <span class="pre">floors</span> <span class="pre">/</span> <span class="pre">max_density_m2_per_person</span></code> people. The
+excess goes to the redistribution. <code class="docutils literal notranslate"><span class="pre">None</span></code> switches the density cap off.
+The floor-area method stays below the density cap as long as <code class="docutils literal notranslate"><span class="pre">m2_per_person</span></code> is
+not smaller than this value (a warning is logged otherwise).</p></li>
+<li><p><strong>redistribute_radius_m</strong> (<em>float or None, default 200.0</em>) – People of a cell that no eligible building can take (the cell has no
+eligible building, or the density cap cut them) go to the nearest eligible
+buildings within this distance of the cell centre. <code class="docutils literal notranslate"><span class="pre">None</span></code> or 0
+switches the redistribution off.</p></li>
+<li><p><strong>calibrate</strong> (<em>bool, default True</em>) – With a grid, the floor-area fallback (buildings that no cell with
+people covers) uses the floor area per person that the grid gives in
+this run: the floor area of the buildings that a cell with people
+covers, divided by the people that the cells give them directly
+(before the redistribution). It replaces <code class="docutils literal notranslate"><span class="pre">m2_per_person</span></code> only if
+at least <code class="docutils literal notranslate"><span class="pre">calibration_min_buildings</span></code> such buildings exist and the
+value lies between 10 and 200 m2 per person (and not below
+<code class="docutils literal notranslate"><span class="pre">max_density_m2_per_person</span></code>), so that the fallback stays under the
+density cap. The result is in <code class="docutils literal notranslate"><span class="pre">population_provenance[&quot;calibration&quot;]</span></code>.</p></li>
+<li><p><strong>calibration_min_buildings</strong> (<em>int, default 20</em>) – Fewest covered buildings for the calibration.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A copy in the CRS of <code class="docutils literal notranslate"><span class="pre">buildings</span></code> with <code class="docutils literal notranslate"><span class="pre">population</span></code> (float) and
+<code class="docutils literal notranslate"><span class="pre">population_method</span></code> (<code class="docutils literal notranslate"><span class="pre">grid</span></code>, <code class="docutils literal notranslate"><span class="pre">floor_area</span></code>, <code class="docutils literal notranslate"><span class="pre">grid_uncovered</span></code>,
+<code class="docutils literal notranslate"><span class="pre">grid_zero</span></code>, <code class="docutils literal notranslate"><span class="pre">non_residential</span></code>, <code class="docutils literal notranslate"><span class="pre">too_small</span></code>). The summary is in
+<code class="docutils literal notranslate"><span class="pre">result.attrs[&quot;population_provenance&quot;]</span></code> (grid total, assigned,
+unassigned, counts).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>geopandas.GeoDataFrame</p>
+</dd>
+</dl>
+<div class="admonition-notes admonition">
+<p class="admonition-title">Notes</p>
+<p>The grid method is one redistribution step, in this order:</p>
+<ol class="arabic simple">
+<li><p><em>Edge scaling</em> (<code class="docutils literal notranslate"><span class="pre">aoi</span></code>): each cell count is scaled to the part of the
+cell inside the area.</p></li>
+<li><p><em>Weights</em>: the people of a cell go to the residential buildings that
+touch it, split by (footprint area in the cell) x floors.</p></li>
+<li><p><em>Density cap</em>: a building above <code class="docutils literal notranslate"><span class="pre">area</span> <span class="pre">x</span> <span class="pre">floors</span> <span class="pre">/</span> <span class="pre">max_density_m2_per_person</span></code>
+keeps the density cap; the excess of each cell goes to the pool of that cell.
+Cells with people but no eligible building also give their pool.</p></li>
+<li><p><em>Redistribution</em>: each pool goes to the eligible buildings within
+<code class="docutils literal notranslate"><span class="pre">redistribute_radius_m</span></code> of the cell centre (distance to the repaired
+footprint). See <code class="xref py py-func docutils literal notranslate"><span class="pre">_redistribute()</span></code>: rings of 25 m, nearest first,
+shared by floor area, up to the density cap. A building that is a floor-area
+fallback does not receive people.</p></li>
+<li><p>What cannot be placed stays in <code class="docutils literal notranslate"><span class="pre">unassigned_population</span></code>.</p></li>
+</ol>
+<p>With the grid method, <code class="docutils literal notranslate"><span class="pre">sum(population)</span> <span class="pre">-</span> <span class="pre">floor_area_population</span> <span class="pre">+</span>
+<span class="pre">unassigned_population</span> <span class="pre">==</span> <span class="pre">total_grid_population</span></code>. <code class="docutils literal notranslate"><span class="pre">total_grid_population</span></code>
+sums the (scaled) cells that touch the bounding box of the buildings.
+The column <code class="docutils literal notranslate"><span class="pre">population_redistributed</span></code> gives the people that a building
+received from step 4 (included in <code class="docutils literal notranslate"><span class="pre">population</span></code>). Buildings with the
+floor-area fallback are outside the invariant and are summed in
+<code class="docutils literal notranslate"><span class="pre">floor_area_population</span></code>.</p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysewer.population.classify_building">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">classify_building</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../_modules/pysewer/population.html#classify_building"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysewer.population.classify_building" title="Link to this definition">#</a></dt>
+<dd><p>Tell if a building class is residential (class table only, no tags).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>value</strong> (<em>str or None</em>) – An OSM <code class="docutils literal notranslate"><span class="pre">building</span></code> value or an Overture <code class="docutils literal notranslate"><span class="pre">class</span></code>, in any case.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>False for a class in <a class="reference internal" href="#pysewer.population.NON_RESIDENTIAL_CLASSES" title="pysewer.population.NON_RESIDENTIAL_CLASSES"><code class="xref py py-data docutils literal notranslate"><span class="pre">NON_RESIDENTIAL_CLASSES</span></code></a>, else True.
+See <a class="reference internal" href="#pysewer.population.classify_building_use" title="pysewer.population.classify_building_use"><code class="xref py py-func docutils literal notranslate"><span class="pre">classify_building_use()</span></code></a> for the full rules.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysewer.population.classify_building_use">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">classify_building_use</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">building</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">subtype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amenity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">office</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tourism</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/pysewer/population.html#classify_building_use"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysewer.population.classify_building_use" title="Link to this definition">#</a></dt>
+<dd><p>Tell if a building is residential, and which rule decided.</p>
+<p>The rules apply in this order. All lookups are case-insensitive. Several
+values joined by <code class="docutils literal notranslate"><span class="pre">;</span></code> or <code class="docutils literal notranslate"><span class="pre">,</span></code> are residential if any one is.</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">building</span></code> (OSM value or Overture class): a class in
+<a class="reference internal" href="#pysewer.population.RESIDENTIAL_CLASSES" title="pysewer.population.RESIDENTIAL_CLASSES"><code class="xref py py-data docutils literal notranslate"><span class="pre">RESIDENTIAL_CLASSES</span></code></a> makes the building residential, also
+when use tags or a subtype exist. Classes that are all in
+<a class="reference internal" href="#pysewer.population.NON_RESIDENTIAL_CLASSES" title="pysewer.population.NON_RESIDENTIAL_CLASSES"><code class="xref py py-data docutils literal notranslate"><span class="pre">NON_RESIDENTIAL_CLASSES</span></code></a> make it non-residential (reason
+<code class="docutils literal notranslate"><span class="pre">class</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">subtype</span></code> (Overture), only when the class is generic or unknown (in
+neither table, for example <code class="docutils literal notranslate"><span class="pre">yes</span></code>, empty or a new value): a value in
+<code class="xref py py-data docutils literal notranslate"><span class="pre">OVERTURE_RESIDENTIAL_SUBTYPES</span></code> or
+<code class="xref py py-data docutils literal notranslate"><span class="pre">OVERTURE_NON_RESIDENTIAL_SUBTYPES</span></code> decides (reason
+<code class="docutils literal notranslate"><span class="pre">subtype</span></code>). An unknown or empty subtype is skipped.</p></li>
+<li><p>Tags, for a generic or unknown class: a non-empty <code class="docutils literal notranslate"><span class="pre">shop</span></code> or
+<code class="docutils literal notranslate"><span class="pre">office</span></code>, an <code class="docutils literal notranslate"><span class="pre">amenity</span></code> that is not in
+<code class="xref py py-data docutils literal notranslate"><span class="pre">RESIDENTIAL_AMENITIES</span></code>, or <code class="docutils literal notranslate"><span class="pre">tourism</span></code> in
+<code class="xref py py-data docutils literal notranslate"><span class="pre">NON_RESIDENTIAL_TOURISM</span></code> makes it non-residential
+(reason <code class="docutils literal notranslate"><span class="pre">tag</span></code>).</p></li>
+<li><p>Else the building counts as residential (reason <code class="docutils literal notranslate"><span class="pre">default</span></code>).</p></li>
+</ol>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">(is_residential,</span> <span class="pre">reason)</span></code> with a reason of <code class="xref py py-data docutils literal notranslate"><span class="pre">USE_REASONS</span></code>.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>(<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysewer.population.fetch_population_grid">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">fetch_population_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bbox_wgs84</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/os.html#os.PathLike" title="(in Python v3.15)"><span class="pre">PathLike</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/os.html#os.PathLike" title="(in Python v3.15)"><span class="pre">PathLike</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'ghsl'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offline</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">download</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progress</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">retries</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">retry_wait</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">2.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/pysewer/population.html#fetch_population_grid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysewer.population.fetch_population_grid" title="Link to this definition">#</a></dt>
+<dd><p>Get a population grid for a bounding box.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>bbox_wgs84</strong> (<em>tuple of float</em>) – <code class="docutils literal notranslate"><span class="pre">(west,</span> <span class="pre">south,</span> <span class="pre">east,</span> <span class="pre">north)</span></code> in degrees (EPSG:4326).</p></li>
+<li><p><strong>cache_dir</strong> (<em>str or os.PathLike, optional</em>) – Cache folder. Default: the folder of <code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.sources.fetch_inputs()</span></code>.</p></li>
+<li><p><strong>source</strong> (<em>“ghsl” or path, default “ghsl”</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;ghsl&quot;</span></code> reads the GHS-POP E2025 R2023A 100 m tiles from the JRC
+server and caches a clip of the box plus 300 m as a small GeoTIFF.
+The GHSL tiles are single deflate streams, so a partial read does not
+save data. pysewer therefore downloads each needed tile zip (about
+40 MB) once into <code class="docutils literal notranslate"><span class="pre">&lt;cache&gt;/ghsl/</span></code> and clips every box from that local
+file. Later boxes in the same tile need no download, also with
+<code class="docutils literal notranslate"><span class="pre">offline=True</span></code>. To free the space, delete the folder
+<code class="docutils literal notranslate"><span class="pre">&lt;cache&gt;/ghsl</span></code>. A tile that is not
+in the land index (<a class="reference internal" href="#pysewer.population.ghsl_land_tiles" title="pysewer.population.ghsl_land_tiles"><code class="xref py py-func docutils literal notranslate"><span class="pre">ghsl_land_tiles()</span></code></a>) is open sea: it counts as
+zero people, makes no request, and the clip is still complete.
+Any other value is the path of a local raster in any CRS (for example
+WorldPop or a census grid). It is used as is.</p></li>
+<li><p><strong>offline</strong> (<em>bool, default False</em>) – Use the cache only. The clip, or else every needed tile zip, must be
+cached; otherwise raise <code class="xref py py-class docutils literal notranslate"><span class="pre">OfflineCacheMissError</span></code>.</p></li>
+<li><p><strong>download</strong> (<em>callable, optional</em>) – <code class="docutils literal notranslate"><span class="pre">download(url,</span> <span class="pre">dest_path)</span></code> writes the tile zip; default streams with
+<code class="docutils literal notranslate"><span class="pre">urllib</span></code> and the pysewer User-Agent. For tests.</p></li>
+<li><p><strong>progress</strong> (<em>callable, optional</em>) – <code class="docutils literal notranslate"><span class="pre">progress(stage,</span> <span class="pre">fraction,</span> <span class="pre">message)</span></code> with stage <code class="docutils literal notranslate"><span class="pre">fetch:population</span></code>.</p></li>
+<li><p><strong>retries, retry_wait</strong> (<em>int, float</em>) – The download of a tile has a timeout of 60 s per network read (not per
+download). A connection failure of a tile download is retried <code class="docutils literal notranslate"><span class="pre">retries</span></code> times; the
+waits double from <code class="docutils literal notranslate"><span class="pre">retry_wait</span></code> seconds.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>path</strong> (<em>pathlib.Path</em>) – The raster file. Cell values are people per cell; negative values and
+<code class="docutils literal notranslate"><span class="pre">nodata</span></code> are no data.</p></li>
+<li><p><strong>provenance</strong> (<em>dict</em>) – Source, release, licence, attribution, tiles, <code class="docutils literal notranslate"><span class="pre">sea_tiles</span></code> (not in
+the land index), <code class="docutils literal notranslate"><span class="pre">cache_hit</span></code>, <code class="docutils literal notranslate"><span class="pre">tile_cache</span></code> (<code class="docutils literal notranslate"><span class="pre">hits</span></code> and <code class="docutils literal notranslate"><span class="pre">misses</span></code> of
+the tile zips, <code class="docutils literal notranslate"><span class="pre">bytes_downloaded</span></code> in this call). If some indexed
+tiles are missing on the server (404), <code class="docutils literal notranslate"><span class="pre">missing_tiles</span></code> lists them,
+their area is no data, and the clip is not cached: it is written as
+<code class="docutils literal notranslate"><span class="pre">*.partial.tif</span></code>, and later fetches delete partial clips older than
+one day.</p></li>
+</ul>
+</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>FetchError</strong> – No tile covers the area, the server has none of the needed tiles, or a
+    downloaded tile is corrupt (it is not kept).</p></li>
+<li><p><a class="reference internal" href="#pysewer.population.PopulationConnectionError" title="pysewer.population.PopulationConnectionError"><strong>PopulationConnectionError</strong></a> – The server is unreachable (also a <code class="docutils literal notranslate"><span class="pre">ConnectionError</span></code>).</p></li>
+<li><p><strong>OfflineCacheMissError</strong> – <code class="docutils literal notranslate"><span class="pre">offline=True</span></code> and the clip and a needed tile zip are not cached.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – Invalid box or a <code class="docutils literal notranslate"><span class="pre">source</span></code> that is neither <code class="docutils literal notranslate"><span class="pre">&quot;ghsl&quot;</span></code> nor a file.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysewer.population.ghsl_land_tiles">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">ghsl_land_tiles</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/pysewer/population.html#ghsl_land_tiles"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysewer.population.ghsl_land_tiles" title="Link to this definition">#</a></dt>
+<dd><p>Return the <code class="docutils literal notranslate"><span class="pre">(row,</span> <span class="pre">col)</span></code> of the GHS-POP E2025 tiles that exist on the server.</p>
+<p>The list is the directory listing of the release, stored in
+<code class="docutils literal notranslate"><span class="pre">pysewer/data/ghsl_pop_tiles.json</span></code> (375 land tiles of 648). A tile that
+is not in the list is open sea: it has no file and holds no people.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysewer.population.ghsl_tile_name">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">ghsl_tile_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">row</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">col</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../_modules/pysewer/population.html#ghsl_tile_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysewer.population.ghsl_tile_name" title="Link to this definition">#</a></dt>
+<dd><p>File stem of the GHS-POP E2025 tile <code class="docutils literal notranslate"><span class="pre">(row,</span> <span class="pre">col)</span></code> (rows 1-18, columns 1-36).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysewer.population.ghsl_tiles_for_bounds">
+<span class="sig-prename descclassname"><span class="pre">pysewer.population.</span></span><span class="sig-name descname"><span class="pre">ghsl_tiles_for_bounds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bounds_mollweide</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/pysewer/population.html#ghsl_tiles_for_bounds"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysewer.population.ghsl_tiles_for_bounds" title="Link to this definition">#</a></dt>
+<dd><p>List the <code class="docutils literal notranslate"><span class="pre">(row,</span> <span class="pre">col)</span></code> of the tiles that cover Mollweide bounds.</p>
+<p>Tiles are 1000 km squares. Row 1 starts at northing 9 000 000 m and goes
+south; column 1 starts at easting -18 041 000 m and goes east.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>bounds_mollweide</strong> (<em>tuple of float</em>) – <code class="docutils literal notranslate"><span class="pre">(xmin,</span> <span class="pre">ymin,</span> <span class="pre">xmax,</span> <span class="pre">ymax)</span></code> in ESRI:54009 metres.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the bounds are outside the tile grid.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="export.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Export</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="config_settings.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Configuration Setting</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.NON_RESIDENTIAL_CLASSES"><code class="docutils literal notranslate"><span class="pre">NON_RESIDENTIAL_CLASSES</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.POPULATION_MODES"><code class="docutils literal notranslate"><span class="pre">POPULATION_MODES</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.POPULATION_UNITS"><code class="docutils literal notranslate"><span class="pre">POPULATION_UNITS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.RESIDENTIAL_CLASSES"><code class="docutils literal notranslate"><span class="pre">RESIDENTIAL_CLASSES</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.PopulationConnectionError"><code class="docutils literal notranslate"><span class="pre">PopulationConnectionError</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.assign_population"><code class="docutils literal notranslate"><span class="pre">assign_population()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.classify_building"><code class="docutils literal notranslate"><span class="pre">classify_building()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.classify_building_use"><code class="docutils literal notranslate"><span class="pre">classify_building_use()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.fetch_population_grid"><code class="docutils literal notranslate"><span class="pre">fetch_population_grid()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.ghsl_land_tiles"><code class="docutils literal notranslate"><span class="pre">ghsl_land_tiles()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.ghsl_tile_name"><code class="docutils literal notranslate"><span class="pre">ghsl_tile_name()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pysewer.population.ghsl_tiles_for_bounds"><code class="docutils literal notranslate"><span class="pre">ghsl_tiles_for_bounds()</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/api_reference/population.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2022 - 2026, the pysewer developers from UFZ.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

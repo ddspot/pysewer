@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Population estimate &#8212; pysewer 0.4.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-codeautolink.css?v=b2176991" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="_static/documentation_options.js?v=6c02275b"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=5ae071a5"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'population';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="API reference" href="api_reference/index.html" />
+    <link rel="prev" title="Choosing a design: stations or depth" href="design_guide.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">pysewer 0.4.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cli.html">
+    Command line
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="design_rules.html">
+    Trench depth, cover and stations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="design_guide.html">
+    Choosing a design: stations or depth
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="#" aria-current="page">
+    Population estimate
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cli.html">
+    Command line
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="design_rules.html">
+    Trench depth, cover and stations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="design_guide.html">
+    Choosing a design: stations or depth
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#" aria-current="page">
+    Population estimate
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"></div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Population estimate</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <section id="population-estimate">
+<h1>Population estimate<a class="headerlink" href="#population-estimate" title="Link to this heading">#</a></h1>
+<p>pysewer sizes the pipes from the wastewater that each building sends to the
+network. The wastewater comes from the number of people in the building.
+Buildings from OpenStreetMap or Overture Maps have no population. The module
+<a class="reference internal" href="api_reference/population.html#module-pysewer.population" title="pysewer.population"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pysewer.population</span></code></a> estimates it. This page describes the method, every
+default value, the reason for the value and how to change it.</p>
+<section id="tutorial">
+<h2>Tutorial<a class="headerlink" href="#tutorial" title="Link to this heading">#</a></h2>
+<p>A tutorial notebook runs the method on a small area in Leipzig and shows
+each step with maps: <a class="reference external" href="https://github.com/ddspot/pysewer/blob/main/notebooks/population_estimate.ipynb">population_estimate.ipynb</a>.</p>
+</section>
+<section id="when-the-estimate-is-used">
+<h2>When the estimate is used<a class="headerlink" href="#when-the-estimate-is-used" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 30.0%"/>
+<col style="width: 70.0%"/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Buildings fetched for a bounding box (<code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">run</span> <span class="pre">--bbox</span></code>,
+<code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.sources.fetch_inputs()</span></code>)</p></td>
+<td><p>The estimate runs by default with the GHS-POP grid (<code class="docutils literal notranslate"><span class="pre">population="ghsl"</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p>Your own building file (<code class="docutils literal notranslate"><span class="pre">--buildings</span></code>) with an area of interest
+(<code class="docutils literal notranslate"><span class="pre">--aoi</span> <span class="pre">W,S,E,N</span></code>, or <code class="docutils literal notranslate"><span class="pre">provenance["bbox_wgs84"]</span></code> in Python)</p></td>
+<td><p>The estimate runs by default with the GHS-POP grid, exactly as for
+fetched buildings, including the edge scaling to the area of
+interest (AOI).</p></td>
+</tr>
+<tr class="row-even"><td><p>Your own building file (<code class="docutils literal notranslate"><span class="pre">--buildings</span></code>), no area of interest</p></td>
+<td><p>No estimate by default. The engine uses its old rule (see
+<a class="reference internal" href="#population-engine"><span class="std std-ref">From people to flow</span></a>). Give <code class="docutils literal notranslate"><span class="pre">--population</span></code> to use the estimate.</p></td>
+</tr>
+<tr class="row-odd"><td><p>You set <code class="docutils literal notranslate"><span class="pre">optimization.inhabitants_dwelling_attribute_name</span></code>, or you
+override <code class="docutils literal notranslate"><span class="pre">optimization.inhabitants_dwelling</span></code> without
+<code class="docutils literal notranslate"><span class="pre">--population</span></code></p></td>
+<td><p>No estimate. Your setting wins.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The choices for <code class="docutils literal notranslate"><span class="pre">population</span></code> (CLI <code class="docutils literal notranslate"><span class="pre">--population</span></code>):</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">auto</span></code></dt><dd><p>The default behaviour of the table above, in a form that you can write
+down (<code class="docutils literal notranslate"><span class="pre">None</span></code> in Python gives the same). With fetched buildings, or with
+your own files and <code class="docutils literal notranslate"><span class="pre">--aoi</span></code>, it is <code class="docutils literal notranslate"><span class="pre">ghsl</span></code>. If the grid is not available, pysewer uses <code class="docutils literal notranslate"><span class="pre">floor_area</span></code> and
+records the reason in the notes. With your own files and no <code class="docutils literal notranslate"><span class="pre">--aoi</span></code> it is <code class="docutils literal notranslate"><span class="pre">none</span></code>. The
+CLI and <code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.pipeline.generate()</span></code> follow the same rules, so a
+background run gives the same result as a foreground call.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">ghsl</span></code></dt><dd><p>Spread the GHS-POP grid over the buildings (default for fetched data).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">floor_area</span></code></dt><dd><p>No grid. People = floor area / m² per person.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PATH</span></code></dt><dd><p>A local population raster, for example WorldPop or the German Zensus 2022
+grid. Set its unit with <code class="docutils literal notranslate"><span class="pre">units</span></code> (<code class="docutils literal notranslate"><span class="pre">--population-units</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">none</span></code></dt><dd><p>No estimate.</p>
+</dd>
+</dl>
+<p>The result is the building column <code class="docutils literal notranslate"><span class="pre">population</span></code>. pysewer passes it to the
+engine through <code class="docutils literal notranslate"><span class="pre">optimization.inhabitants_dwelling_attribute_name</span></code> for this
+run only. Your configuration does not change.</p>
+</section>
+<section id="method">
+<h2>Method<a class="headerlink" href="#method" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="api_reference/population.html#pysewer.population.assign_population" title="pysewer.population.assign_population"><code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.population.assign_population()</span></code></a> does these steps in this order.</p>
+<ol class="arabic simple">
+<li><p><strong>Repair the footprints.</strong> Invalid polygons are repaired
+(<code class="docutils literal notranslate"><span class="pre">shapely.make_valid</span></code>). Only polygon parts are kept, and multi-part
+footprints are split into parts. The engine keeps only valid polygons, so
+a repaired footprint makes sure that its people reach the network.</p></li>
+<li><p><strong>Remove duplicates.</strong> Exactly equal footprints (for example an OSM way and
+a relation) are kept once. The footprint with the most specific
+<code class="docutils literal notranslate"><span class="pre">building</span></code> class is kept.</p></li>
+<li><p><strong>Classify the use.</strong> Each footprint is residential or not (see
+<a class="reference internal" href="#population-classes"><span class="std std-ref">Residential and non-residential buildings</span></a>). Footprints smaller than <code class="docutils literal notranslate"><span class="pre">min_area_m2</span></code> get no
+people.</p></li>
+<li><p><strong>Count the floors.</strong> See <a class="reference internal" href="#population-floors"><span class="std std-ref">Floors</span></a>. Floor area =
+footprint area × floors.</p></li>
+<li><p><strong>Scale the grid to the area of interest (AOI).</strong> A grid cell that crosses
+the edge of the AOI keeps only the share of its people that matches the
+share of its area inside the AOI. Without this step, the few buildings
+inside the AOI get all the people of the cell.</p></li>
+<li><p><strong>Spread each cell over its buildings.</strong> The people of a cell go to the
+residential buildings that overlap it, in proportion to
+(footprint area inside the cell × floors). Each cell keeps its count.</p></li>
+<li><p><strong>Apply the density cap.</strong> A building gets at most
+floor area / <code class="docutils literal notranslate"><span class="pre">max_density_m2_per_person</span></code> people. The excess goes to step 8.</p></li>
+<li><p><strong>Place the remaining people.</strong> People of cells without a residential
+building, and the excess of step 7, go to the nearest residential buildings
+within <code class="docutils literal notranslate"><span class="pre">redistribute_radius_m</span></code> of the cell centre. The nearest 25 m ring
+is filled first. In a ring, people are shared by floor area, up to the
+density cap of each building. People that cannot be placed stay
+<em>unassigned</em> and are reported.</p></li>
+<li><p><strong>Use floor area where the grid gives no people.</strong> A residential building
+that gets no grid people at all uses floor area / m² per person (method
+<code class="docutils literal notranslate"><span class="pre">floor_area</span></code>). “No grid people at all” means: no cell with people
+overlaps the building, and it received nothing in step 8. See
+<a class="reference internal" href="#population-calibration"><span class="std std-ref">Floor-area fallback and calibration</span></a>.</p></li>
+<li><p><strong>Merge equal centroids.</strong> The engine identifies a building by its
+centroid. Buildings with the same centroid are merged and their people are
+added, so that no person is lost.</p></li>
+</ol>
+<p>After these steps one equation is true, and the tests check it:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nb">sum</span><span class="p">(</span><span class="n">population</span><span class="p">)</span> <span class="o">-</span> <span class="n">floor_area_population</span> <span class="o">+</span> <span class="n">unassigned_population</span>
+    <span class="o">==</span> <span class="n">total_grid_population</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">total_grid_population</span></code> is the sum of the scaled cells (step 5). The
+floor-area people are outside the grid, so the equation subtracts them.</p>
+</section>
+<section id="default-values">
+<h2>Default values<a class="headerlink" href="#default-values" title="Link to this heading">#</a></h2>
+<p>The table gives each default, the reason for it and how to change it.
+Python names are arguments of <a class="reference internal" href="api_reference/population.html#pysewer.population.assign_population" title="pysewer.population.assign_population"><code class="xref py py-func docutils literal notranslate"><span class="pre">assign_population()</span></code></a>.
+In <code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.pipeline.generate()</span></code> give them in <code class="docutils literal notranslate"><span class="pre">population_options</span></code>.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 22.0%"/>
+<col style="width: 12.0%"/>
+<col style="width: 40.0%"/>
+<col style="width: 26.0%"/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Setting</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Reason</p></th>
+<th class="head"><p>Change it with</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Population grid</p></td>
+<td><p>GHS-POP E2025, R2023A, 100 m</p></td>
+<td><p>Open (CC BY 4.0), global, 100 m cells, census-based. It is good for
+totals. For single blocks it can be wrong by about 40 % (Leipzig,
+compared with the city’s own register). Use a national grid where you
+have one.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--population</span> <span class="pre">PATH</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Unit of a local raster</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">count</span></code> (people per cell)</p></td>
+<td><p>GHS-POP and most census grids give counts. A density raster
+(people/km²) read as counts gives about 100× too many people.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">units</span></code>, <code class="docutils literal notranslate"><span class="pre">--population-units</span></code> (<code class="docutils literal notranslate"><span class="pre">count</span></code>, <code class="docutils literal notranslate"><span class="pre">per_km2</span></code>, <code class="docutils literal notranslate"><span class="pre">per_ha</span></code>,
+<code class="docutils literal notranslate"><span class="pre">per_m2</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>Area of interest (AOI)</p></td>
+<td><p>The bounding box of the fetch; none for your own files</p></td>
+<td><p>Grid cells at the edge must not give all their people to the few
+buildings inside the AOI. Measured case: Leipzig, 0.39 km², 2,257
+people before scaling and 1,386 after.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">aoi</span></code> (a WGS84 bounding box or a polygon in the building CRS)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Minimum footprint</p></td>
+<td><p>25 m²</p></td>
+<td><p>Sheds, garages and kiosks are often not mapped with a use. In informal
+or rural areas, dwellings can be smaller: use a lower value there.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">min_area_m2</span></code>, <code class="docutils literal notranslate"><span class="pre">--population-min-area</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Floor height</p></td>
+<td><p>3.0 m</p></td>
+<td><p>A typical storey height. Floors = floor(height / 3.0 m), at least 1.
+The roof does not count as a floor: a 4.6 m house is 1 floor.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">floor_height</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Floors when unknown</p></td>
+<td><p>1</p></td>
+<td><p>Many buildings have no levels and no height. One floor is the safe
+lower value.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">default_floors</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Floor area per person (fallback)</p></td>
+<td><p>35 m² (or calibrated)</p></td>
+<td><p>Gross floor area (walls and stairs included) per person. Used only
+where the grid has no people. When possible, the value is measured in
+the same run (see <a class="reference internal" href="#population-calibration"><span class="std std-ref">Floor-area fallback and calibration</span></a>).</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">m2_per_person</span></code>, <code class="docutils literal notranslate"><span class="pre">--population-m2-per-person</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Calibration of the fallback</p></td>
+<td><p>On</p></td>
+<td><p>Uses the local density of the grid-covered buildings instead of one
+global value.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">calibrate</span></code>, <code class="docutils literal notranslate"><span class="pre">--population-no-calibration</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Calibration: minimum buildings</p></td>
+<td><p>20</p></td>
+<td><p>Fewer buildings give an unreliable value. The value must be at least 1.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">calibration_min_buildings</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Calibration: allowed range</p></td>
+<td><p>density cap (10 m²) to 200 m² per person</p></td>
+<td><p>Values outside the range come from bad data. The lower end is the
+density cap (at least 10 m²), so a fallback building cannot exceed the
+cap.</p></td>
+<td><p>fixed</p></td>
+</tr>
+<tr class="row-even"><td><p>Density cap</p></td>
+<td><p>10 m² floor area per person</p></td>
+<td><p>Where mapping is incomplete, a whole cell can land on one small house
+(for example 400 people on 80 m²). The cap only stops such errors.
+Normal housing is far below it. Dense informal settlements may need a
+lower value.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">max_density_m2_per_person</span></code>, <code class="docutils literal notranslate"><span class="pre">--population-max-density</span></code>
+(0 switches it off)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Search radius for remaining people</p></td>
+<td><p>200 m (rings of 25 m)</p></td>
+<td><p>About two grid cells. People are placed near the cell they belong to.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">redistribute_radius_m</span></code>, <code class="docutils literal notranslate"><span class="pre">--population-radius</span></code> (0 switches it off)</p></td>
+</tr>
+<tr class="row-even"><td><p>Floor-area buildings receive remaining people</p></td>
+<td><p>No</p></td>
+<td><p>They already have their own estimate. Adding grid people would count
+people twice, and the <em>unassigned</em> value would no longer show where
+the grid and the map do not agree.</p></td>
+<td><p>fixed</p></td>
+</tr>
+<tr class="row-odd"><td><p>Method</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>Grid where the grid has people, floor area elsewhere.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">method</span></code> (<code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">grid</span></code>, <code class="docutils literal notranslate"><span class="pre">floor_area</span></code>). Not allowed in
+<code class="docutils literal notranslate"><span class="pre">population_options</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Grid margin around the bounding box</p></td>
+<td><p>300 m</p></td>
+<td><p>Buildings near the edge need the cells next to them.</p></td>
+<td><p>fixed</p></td>
+</tr>
+<tr class="row-odd"><td><p>Download retries</p></td>
+<td><p>2 retries, first wait 2 s (doubled per retry); timeout 60 s per
+network read</p></td>
+<td><p>Short network failures do not stop the run. The timeout applies to each
+network read, not to the whole download of a tile.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">retries</span></code>, <code class="docutils literal notranslate"><span class="pre">retry_wait</span></code> of
+<a class="reference internal" href="api_reference/population.html#pysewer.population.fetch_population_grid" title="pysewer.population.fetch_population_grid"><code class="xref py py-func docutils literal notranslate"><span class="pre">fetch_population_grid()</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="residential-and-non-residential-buildings">
+<span id="population-classes"></span><h2>Residential and non-residential buildings<a class="headerlink" href="#residential-and-non-residential-buildings" title="Link to this heading">#</a></h2>
+<p>A building gets people only if it is residential. The use is found in this
+order. The first rule that decides wins.</p>
+<ol class="arabic simple">
+<li><p><strong>The</strong> <code class="docutils literal notranslate"><span class="pre">building</span></code> <strong>class</strong> (OSM tag or Overture class; reason
+<code class="docutils literal notranslate"><span class="pre">class</span></code>). A class in <a class="reference internal" href="api_reference/population.html#pysewer.population.RESIDENTIAL_CLASSES" title="pysewer.population.RESIDENTIAL_CLASSES"><code class="xref py py-data docutils literal notranslate"><span class="pre">RESIDENTIAL_CLASSES</span></code></a>
+(<code class="docutils literal notranslate"><span class="pre">residential</span></code>, <code class="docutils literal notranslate"><span class="pre">house</span></code>, <code class="docutils literal notranslate"><span class="pre">apartments</span></code>, <code class="docutils literal notranslate"><span class="pre">detached</span></code>,
+<code class="docutils literal notranslate"><span class="pre">semidetached_house</span></code>, <code class="docutils literal notranslate"><span class="pre">terrace</span></code>, <code class="docutils literal notranslate"><span class="pre">bungalow</span></code>, <code class="docutils literal notranslate"><span class="pre">dormitory</span></code>, <code class="docutils literal notranslate"><span class="pre">hut</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cabin</span></code>, <code class="docutils literal notranslate"><span class="pre">farm</span></code>, <code class="docutils literal notranslate"><span class="pre">ger</span></code>, <code class="docutils literal notranslate"><span class="pre">static_caravan</span></code>, <code class="docutils literal notranslate"><span class="pre">houseboat</span></code>) is
+residential, also when the building has a subtype or the tags of step 3. A
+class in <a class="reference internal" href="api_reference/population.html#pysewer.population.NON_RESIDENTIAL_CLASSES" title="pysewer.population.NON_RESIDENTIAL_CLASSES"><code class="xref py py-data docutils literal notranslate"><span class="pre">NON_RESIDENTIAL_CLASSES</span></code></a> (for example
+<code class="docutils literal notranslate"><span class="pre">garage</span></code>, <code class="docutils literal notranslate"><span class="pre">shed</span></code>, <code class="docutils literal notranslate"><span class="pre">warehouse</span></code>, <code class="docutils literal notranslate"><span class="pre">school</span></code>, <code class="docutils literal notranslate"><span class="pre">church</span></code>,
+<code class="docutils literal notranslate"><span class="pre">greenhouse</span></code>, <code class="docutils literal notranslate"><span class="pre">water_tower</span></code>) is not residential, whatever the subtype
+or the tags say. The reason: some Overture garages carry the subtype
+<code class="docutils literal notranslate"><span class="pre">residential</span></code>.</p></li>
+<li><p><strong>Overture</strong> <code class="docutils literal notranslate"><span class="pre">subtype</span></code> (reason <code class="docutils literal notranslate"><span class="pre">subtype</span></code>), only when the class is
+generic or unknown (<code class="docutils literal notranslate"><span class="pre">yes</span></code>, empty, or a value in neither table). A value in
+<code class="xref py py-data docutils literal notranslate"><span class="pre">OVERTURE_RESIDENTIAL_SUBTYPES</span></code> (<code class="docutils literal notranslate"><span class="pre">residential</span></code>)
+is residential. A value in
+<code class="xref py py-data docutils literal notranslate"><span class="pre">OVERTURE_NON_RESIDENTIAL_SUBTYPES</span></code>
+(<code class="docutils literal notranslate"><span class="pre">commercial</span></code>, <code class="docutils literal notranslate"><span class="pre">industrial</span></code>, <code class="docutils literal notranslate"><span class="pre">civic</span></code>, <code class="docutils literal notranslate"><span class="pre">education</span></code>, <code class="docutils literal notranslate"><span class="pre">medical</span></code>,
+<code class="docutils literal notranslate"><span class="pre">religious</span></code>, <code class="docutils literal notranslate"><span class="pre">agricultural</span></code>, <code class="docutils literal notranslate"><span class="pre">transportation</span></code>, <code class="docutils literal notranslate"><span class="pre">service</span></code>,
+<code class="docutils literal notranslate"><span class="pre">military</span></code>, <code class="docutils literal notranslate"><span class="pre">entertainment</span></code>, <code class="docutils literal notranslate"><span class="pre">outbuilding</span></code>) is not. Other values are
+skipped.</p></li>
+<li><p><strong>OSM tags</strong>, only for a generic or unknown class (reason <code class="docutils literal notranslate"><span class="pre">tag</span></code>). A
+<code class="docutils literal notranslate"><span class="pre">shop</span></code> or <code class="docutils literal notranslate"><span class="pre">office</span></code> tag, an <code class="docutils literal notranslate"><span class="pre">amenity</span></code> tag that is not in
+<code class="xref py py-data docutils literal notranslate"><span class="pre">RESIDENTIAL_AMENITIES</span></code> (<code class="docutils literal notranslate"><span class="pre">social_facility</span></code>), or
+<code class="docutils literal notranslate"><span class="pre">tourism</span></code> in <code class="xref py py-data docutils literal notranslate"><span class="pre">NON_RESIDENTIAL_TOURISM</span></code>
+(<code class="docutils literal notranslate"><span class="pre">hotel</span></code>, <code class="docutils literal notranslate"><span class="pre">hostel</span></code>, <code class="docutils literal notranslate"><span class="pre">guest_house</span></code>) makes the building
+non-residential.</p></li>
+<li><p><strong>Any other building</strong> is residential (reason <code class="docutils literal notranslate"><span class="pre">default</span></code>).</p></li>
+</ol>
+<p><code class="docutils literal notranslate"><span class="pre">hut</span></code> is residential because OSM defines it as a small, simple dwelling.
+The lookup ignores upper and lower case. A value with several parts (for
+example <code class="docutils literal notranslate"><span class="pre">house;garage</span></code>) is residential if one part is residential. The
+provenance key <code class="docutils literal notranslate"><span class="pre">n_by_use_reason</span></code> counts the buildings per reason.</p>
+<p>Non-residential buildings get no people. They still get a house connection.
+Their own wastewater (schools, hospitals, offices) is not yet part of the
+design flow.</p>
+</section>
+<section id="floors">
+<span id="population-floors"></span><h2>Floors<a class="headerlink" href="#floors" title="Link to this heading">#</a></h2>
+<p>The floors come from the first value that is present:</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">levels</span></code>, <code class="docutils literal notranslate"><span class="pre">num_floors</span></code> (Overture) or <code class="docutils literal notranslate"><span class="pre">building:levels</span></code> (OSM);</p></li>
+<li><p>floor(<code class="docutils literal notranslate"><span class="pre">height</span></code> / <code class="docutils literal notranslate"><span class="pre">floor_height</span></code>), at least 1 (<code class="docutils literal notranslate"><span class="pre">height</span></code> or
+<code class="docutils literal notranslate"><span class="pre">building:height</span></code>);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">default_floors</span></code>.</p></li>
+</ol>
+</section>
+<section id="floor-area-fallback-and-calibration">
+<span id="population-calibration"></span><h2>Floor-area fallback and calibration<a class="headerlink" href="#floor-area-fallback-and-calibration" title="Link to this heading">#</a></h2>
+<p>A residential building that gets no grid people at all (no cell with people
+overlaps it, and it received nothing in step 8) uses
+floor area / m² per person. This happens in new areas that the grid does not
+show yet, in a missing grid tile, or when there is no grid at all.</p>
+<p>With a grid and <code class="docutils literal notranslate"><span class="pre">method="auto"</span></code>, pysewer measures the floor area per person
+of the buildings that overlap a cell with people in the same run: the sum of
+their floor area divided by the sum of their grid people (before step 8). If
+at least <code class="docutils literal notranslate"><span class="pre">calibration_min_buildings</span></code> (20) such buildings exist and the value
+is between the density cap and 200 m² per person, the fallback uses that
+value. Else it uses <code class="docutils literal notranslate"><span class="pre">m2_per_person</span></code> (35 m²). The provenance key
+<code class="docutils literal notranslate"><span class="pre">calibration</span></code> records the value, whether it was used and why;
+<code class="docutils literal notranslate"><span class="pre">m2_per_person_used</span></code> gives the value that was applied.</p>
+<p>The fallback is an estimate, also with calibration:</p>
+<ul class="simple">
+<li><p>The calibrated value is the <strong>average</strong> of the run. An area with a lower or
+higher density than the average gets the wrong number of people. In a test
+in Leipzig (0.39 km², grid set to 0 in the east), the full grid gave 179
+people to the fallback buildings. The calibrated fallback gave 363 people,
+and the fixed 35 m² gave 967 people. Calibration made the error smaller, but
+the error was still a factor of 2.</p></li>
+<li><p>The calibrated value also tends to be a little high: the edge scaling and
+the density cap remove people but not floor area, and a building that
+overlaps an empty cell counts all its floor area. The range of 10 to 200 m²
+limits the effect.</p></li>
+</ul>
+<p>Check the fallback buildings (<code class="docutils literal notranslate"><span class="pre">population_method</span> <span class="pre">==</span> <span class="pre">"floor_area"</span></code>) when
+they carry a large part of the people. The tutorial notebook shows this test.</p>
+</section>
+<section id="data-download">
+<h2>Data download<a class="headerlink" href="#data-download" title="Link to this heading">#</a></h2>
+<p>GHS-POP is published as zip files of 1000 km × 1000 km tiles (about 40 MB
+each). A zip file is one compressed stream, so a partial read does not save
+data. pysewer therefore:</p>
+<ol class="arabic simple">
+<li><p>downloads each needed tile once into <code class="docutils literal notranslate"><span class="pre">&lt;cache&gt;/ghsl/</span></code> and checks it;</p></li>
+<li><p>cuts the bounding box (plus 300 m) out of the local tile and caches this
+small clip.</p></li>
+</ol>
+<p>A later bounding box in the same tile needs no download, and works offline.
+The same bounding box again uses the clip. Delete <code class="docutils literal notranslate"><span class="pre">&lt;cache&gt;/ghsl</span></code> to free
+the space.</p>
+<p>A list of the tiles that exist ships with pysewer
+(<code class="docutils literal notranslate"><span class="pre">pysewer/data/ghsl_pop_tiles.json</span></code>, 375 tiles). A tile that is not on the
+list is sea: it gives 0 people and needs no download, and the clip is
+complete and cached. A listed tile that the server does not find (404) is a
+server or release problem: pysewer logs a warning and marks its area as no
+data. Buildings there use the floor-area fallback, and the clip is not
+cached (it is written as <code class="docutils literal notranslate"><span class="pre">*.partial.tif</span></code>). Only when all needed tiles are
+missing, pysewer raises an error (<code class="docutils literal notranslate"><span class="pre">FetchError</span></code>). The provenance key
+<code class="docutils literal notranslate"><span class="pre">tile_cache</span></code> records the tiles found in the cache, the tiles downloaded and
+the number of bytes. The download of a tile has a timeout of 60 s per network
+read, not per download. A network failure is retried and then raises
+<code class="docutils literal notranslate"><span class="pre">PopulationConnectionError</span></code>.</p>
+<p>How the list is kept up to date: the script
+<code class="docutils literal notranslate"><span class="pre">scripts/update_ghsl_land_index.py</span></code> reads the directory listing of the
+release on the JRC server and writes the JSON file (release, source URL,
+retrieval date, number of tiles and the columns of each row). Run it when JRC
+publishes a new release. <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">scripts/update_ghsl_land_index.py</span> <span class="pre">--check</span></code>
+compares the shipped file with the server and exits with 1 if they differ.</p>
+</section>
+<section id="provenance">
+<h2>Provenance<a class="headerlink" href="#provenance" title="Link to this heading">#</a></h2>
+<p>The bundle metadata records the estimate under
+<code class="docutils literal notranslate"><span class="pre">provenance["extra"]["population"]</span></code>:</p>
+<ul class="simple">
+<li><p>the mode, the grid source, release, licence and attribution;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">total_grid_population</span></code> (scaled to the AOI) and
+<code class="docutils literal notranslate"><span class="pre">grid_population_unscaled</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">assigned_population</span></code>, <code class="docutils literal notranslate"><span class="pre">unassigned_population</span></code> and
+<code class="docutils literal notranslate"><span class="pre">floor_area_population</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">n_capped</span></code>, <code class="docutils literal notranslate"><span class="pre">capped_population</span></code>, <code class="docutils literal notranslate"><span class="pre">n_received</span></code> and
+<code class="docutils literal notranslate"><span class="pre">redistributed_population</span></code>;</p></li>
+<li><p>the number of buildings per method (<code class="docutils literal notranslate"><span class="pre">n_by_method</span></code>), and the numbers of
+repaired, duplicate and merged footprints;</p></li>
+<li><p>the values of the settings in the table above.</p></li>
+</ul>
+<p>The building column <code class="docutils literal notranslate"><span class="pre">population_method</span></code> gives the method of each building:
+<code class="docutils literal notranslate"><span class="pre">grid</span></code>, <code class="docutils literal notranslate"><span class="pre">floor_area</span></code>, <code class="docutils literal notranslate"><span class="pre">grid_zero</span></code>, <code class="docutils literal notranslate"><span class="pre">grid_uncovered</span></code>,
+<code class="docutils literal notranslate"><span class="pre">non_residential</span></code> or <code class="docutils literal notranslate"><span class="pre">too_small</span></code>. The column <code class="docutils literal notranslate"><span class="pre">population_redistributed</span></code>
+gives the people that the building received in step 8.</p>
+</section>
+<section id="from-people-to-flow">
+<span id="population-engine"></span><h2>From people to flow<a class="headerlink" href="#from-people-to-flow" title="Link to this heading">#</a></h2>
+<p>The engine turns people into flow with the <code class="docutils literal notranslate"><span class="pre">optimization</span></code> settings (see
+<a class="reference internal" href="api_reference/config_settings.html"><span class="doc">Configuration Setting</span></a>):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 35.0%"/>
+<col style="width: 15.0%"/>
+<col style="width: 50.0%"/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Setting</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daily_wastewater_person</span></code></p></td>
+<td><p>0.15 m³</p></td>
+<td><p>Wastewater per person and day (150 L).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">peak_factor</span></code></p></td>
+<td><p>4.0</p></td>
+<td><p>Peak flow / mean flow, with <code class="docutils literal notranslate"><span class="pre">peak_factor_method:</span> <span class="pre">constant</span></code>.
+<code class="docutils literal notranslate"><span class="pre">harmon</span></code> and <code class="docutils literal notranslate"><span class="pre">babbitt</span></code> make the factor smaller for more people,
+up to <code class="docutils literal notranslate"><span class="pre">peak_factor_max</span></code> (6).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">infiltration_fraction</span></code></p></td>
+<td><p>0.0</p></td>
+<td><p>Infiltration as a fraction of the daily flow. It is added to the peak,
+not multiplied.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">inhabitants_dwelling</span></code></p></td>
+<td><p>2</p></td>
+<td><p>People per building when there is no population column (the old rule;
+used for your own files without <code class="docutils literal notranslate"><span class="pre">--population</span></code>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Peak flow at a node = (peak factor × people × daily wastewater + infiltration)
+/ 86 400 s, summed over all buildings upstream.</p>
+</section>
+<section id="limits">
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>GHS-POP is a model. Check the totals against local data where you can.</p></li>
+<li><p>Non-residential wastewater is not included.</p></li>
+<li><p>The population is for one year (2025). There is no growth to a design year.</p></li>
+<li><p>A building with several parts gets one engine node per part. A population
+column that you give yourself is copied to each part.</p></li>
+</ul>
+</section>
+<section id="data-licence">
+<h2>Data licence<a class="headerlink" href="#data-licence" title="Link to this heading">#</a></h2>
+<p>GHS-POP R2023A: Schiavina, M., Freire, S., Carioli, A., MacManus, K. (2023),
+European Commission, Joint Research Centre (JRC), CC BY 4.0. Name this source
+when you publish results that use it.</p>
+</section>
+</section>
+
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="design_guide.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Choosing a design: stations or depth</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="api_reference/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">API reference</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tutorial">Tutorial</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-the-estimate-is-used">When the estimate is used</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#default-values">Default values</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#residential-and-non-residential-buildings">Residential and non-residential buildings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#floors">Floors</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#floor-area-fallback-and-calibration">Floor-area fallback and calibration</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-download">Data download</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#provenance">Provenance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-people-to-flow">From people to flow</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limits">Limits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-licence">Data licence</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="_sources/population.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2022 - 2026, the pysewer developers from UFZ.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
