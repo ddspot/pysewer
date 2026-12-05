@@ -305,6 +305,7 @@ def generate(
     population_options: Mapping | None = None,
     cache_dir: str | os.PathLike | None = None,
     offline: bool = False,
+    tradeoff: bool = False,
 ) -> NetworkBundle:
     """
     Design a sewer network from DEM, roads and buildings.
@@ -358,6 +359,11 @@ def generate(
         of the inputs, else the folder of :mod:`pysewer.sources`.
     offline : bool, default False
         Read the population grid from the cache only.
+    tradeoff : bool, default False
+        Also design the routed network for a range of station costs
+        (:func:`pysewer.tradeoff.design_tradeoff`, nine designs). The result
+        goes to ``provenance["extra"]["tradeoff"]`` of the bundle, and the
+        HTML report shows it.
 
     Returns
     -------
@@ -457,6 +463,13 @@ def generate(
         with _heartbeat(progress, 0.55, 0.9):
             G = route_and_design(cg, sinks)
         _report(progress, "route_design", 0.9, "Network designed")
+        tradeoff_dict = None
+        if tradeoff:
+            from .tradeoff import design_tradeoff
+
+            _report(progress, "route_design", 0.9, "Designing the trade-off curve")
+            tradeoff_dict = design_tradeoff(G, sinks).to_dict()
+            _report(progress, "route_design", 0.91, "Trade-off curve ready")
 
         _report(progress, "bundle", 0.92, "Building the network bundle")
         prov = dict(inputs.provenance or {})
@@ -470,6 +483,8 @@ def generate(
             prov["population"] = pop_prov
         if notes:
             prov["crs_notes"] = notes
+        if tradeoff_dict is not None:
+            prov["tradeoff"] = tradeoff_dict
         prov["run"] = {  # lands in provenance["extra"]["run"] of the bundle
             "sink": "lowest" if isinstance(sink, str) else [x, y],
             "sink_crs": None if sink_crs is None else str(sink_crs),

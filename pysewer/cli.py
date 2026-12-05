@@ -245,6 +245,22 @@ def _summary_lines(name: str, metrics: Mapping) -> list[str]:
     ]
 
 
+def _tradeoff_lines(tradeoff: Mapping) -> list[str]:
+    """The trade-off curve as text lines (see pysewer.tradeoff)."""
+    lines = [
+        "  trade-off (stations against gravity length deeper than 3 m):",
+    ]
+    for p in tradeoff.get("points", []):
+        if not p.get("pareto") and p.get("point") != "greedy":
+            continue
+        mark = "  <- knee" if p.get("knee") else ""
+        lines.append(
+            f"    {p['point']:<18} {_fmt(p.get('n_stations')):>5} stations, "
+            f"{_fmt(p.get('gravity_length_deeper_3m_m'), 'm', 0)} deeper than 3 m{mark}"
+        )
+    return lines
+
+
 def _resolve_out_format(path: Path, fmt: str | None) -> str:
     if fmt:
         return fmt
@@ -515,6 +531,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         population_options=_population_options(args),
         cache_dir=args.cache_dir,
         offline=args.offline,
+        tradeoff=args.tradeoff,
     )
     metrics = network_metrics(bundle)
 
@@ -531,6 +548,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
         print(_dumps(metrics))
     else:
         print("\n".join(_summary_lines(name, metrics)))
+        tradeoff = bundle.metadata.get("provenance", {}).get("extra", {}).get("tradeoff")
+        if tradeoff:
+            print("\n".join(_tradeoff_lines(tradeoff)))
         for path in written:
             print(f"  wrote {path}")
     return EXIT_OK
@@ -937,6 +957,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="bundle format (default: gpkg for a .gpkg path, else parquet)",
     )
     g.add_argument("--report", metavar="HTML", help="also write an HTML report")
+    g.add_argument(
+        "--tradeoff",
+        action="store_true",
+        help="also design the network for a range of station costs and record "
+        "the trade-off between stations and trench depth (nine more designs; "
+        "the report shows the curve)",
+    )
     g.add_argument(
         "--progress",
         choices=("text", "jsonl", "none"),
