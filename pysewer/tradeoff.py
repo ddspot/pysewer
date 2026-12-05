@@ -271,3 +271,75 @@ def design_tradeoff(
     if k is not None:
         table.loc[front.index[k], "knee"] = True
     return Tradeoff(table=table[COLUMNS], excavation_weight=weight, designs=designs)
+
+
+def lifetime_cost(build: float, annual: float = 0.0, years: int = 30, rate: float = 0.03) -> float:
+    """
+    The present value of a cost over the design life.
+
+    ``build + annual * A``, with the annuity factor
+    ``A = (1 - (1 + rate) ** -years) / rate`` (``A = years`` for a rate of 0).
+    """
+    if years < 0 or rate < 0:
+        raise ValueError("years and rate must be >= 0")
+    factor = years if rate == 0 else (1.0 - (1.0 + rate) ** -years) / rate
+    return build + annual * factor
+
+
+def weights_from_prices(
+    station_cost: float,
+    pipe_price_shallow: float,
+    pipe_price_deep: float,
+    *,
+    shallow_depth: float = 1.0,
+    deep_depth: float = 5.0,
+) -> dict:
+    """
+    Convert local prices into ``station_cost`` and ``excavation_weight``.
+
+    The cost model of :mod:`pysewer.depth_design` counts one metre of gravity
+    pipe at depth ``d`` as ``1 + excavation_weight * d**2`` metres of pipe at
+    the surface. This function fits that model to two prices of one metre of
+    sewer (laid, with the trench), and expresses the station cost in the same
+    unit.
+
+    Parameters
+    ----------
+    station_cost : float
+        The cost of one station, in money. Include the operation, for example
+        with :func:`lifetime_cost`.
+    pipe_price_shallow, pipe_price_deep : float
+        The price of one metre of sewer at ``shallow_depth`` and at
+        ``deep_depth``, in the same money.
+    shallow_depth, deep_depth : float, optional
+        The depths of the two prices [m]. Default 1 m and 5 m.
+
+    Returns
+    -------
+    dict
+        ``{"station_cost": ..., "excavation_weight": ...}``, ready for the
+        ``optimization`` section of the configuration.
+
+    Raises
+    ------
+    ValueError
+        If the prices do not rise with depth, or rise faster than the model
+        allows (``deep/shallow price >= (deep_depth/shallow_depth)**2``).
+    """
+    if min(station_cost, pipe_price_shallow, pipe_price_deep) <= 0:
+        raise ValueError("costs and prices must be > 0")
+    if not 0 <= shallow_depth < deep_depth:
+        raise ValueError("shallow_depth must be >= 0 and < deep_depth")
+    ratio = pipe_price_deep / pipe_price_shallow
+    if ratio <= 1.0:
+        raise ValueError("the deep pipe must cost more than the shallow pipe")
+    denominator = deep_depth**2 - ratio * shallow_depth**2
+    if denominator <= 0:
+        raise ValueError(
+            "the price rises faster with depth than 1 + w * d**2 allows: "
+            "use a smaller shallow_depth"
+        )
+    # (1 + w d1²) / (1 + w d0²) = ratio  ->  w = (ratio - 1) / (d1² - ratio d0²)
+    weight = (ratio - 1.0) / denominator
+    unit = pipe_price_shallow / (1.0 + weight * shallow_depth**2)  # 1 m at the surface
+    return {"station_cost": station_cost / unit, "excavation_weight": weight}
