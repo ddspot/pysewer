@@ -125,12 +125,15 @@ optimization:
   # "Trench depth, cover and stations".
   #   "greedy": a lifting station only where a gravity pipe would be deeper
   #     than tmax. Depth has no cost up to tmax.
+  #   "gravity_first": the fewest public stations that the rules (cover,
+  #     slope, tmax) allow; among those, the least excavation. It ignores
+  #     station_cost.
   #   "depth_aware": weigh the excavation against station_cost over the whole
   #     routed network (dynamic programming) and place the lifting stations
   #     where they give the lowest total cost.
   design_method: "greedy"
   # excavation_weight: the extra cost of depth for design_method
-  # "depth_aware". One metre of gravity pipe at depth d costs
+  # "depth_aware" (and the tie-break of "gravity_first"). One metre of gravity pipe at depth d costs
   # 1 + excavation_weight * d**2 metres of shallow pipe, in the unit of
   # station_cost. With 0.1: 1.9 at 3 m, 3.5 at 5 m, 4.6 at 6 m. It is a
   # relative weight, not a price. 0 places stations only where needed.

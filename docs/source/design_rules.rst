@@ -67,7 +67,8 @@ The settings
        `Depth-aware placement of lifting stations`_.
    * - ``excavation_weight``, ``station_cost``
      - 0.1, 200 m
-     - The cost model of ``"depth_aware"``.
+     - The cost model of ``"depth_aware"``. ``"gravity_first"`` uses only
+       ``excavation_weight``.
    * - ``pressurized_diameter``
      - 0.3 m
      - The diameter of the pressure mains. The cover rule uses it for the
@@ -250,9 +251,20 @@ dynamic programming, from the head nodes to the sink:
    depth, or put a lifting station at its start.
 3. At the sink, take the cheapest result and trace the choices back.
 
-The design step then lays the network with the planned lifting stations. It
-uses the final diameters, so it can still add a station where a pipe would be
-deeper than ``tmax``. The plan is in ``G.graph["depth_aware"]``.
+The plan uses estimated diameters. The design step selects the final
+diameters from the laid slopes, and on some pipes they differ (on Arima, 150
+of 1,325 pipes). Thus :func:`pysewer.depth_design.design_with_plan` lays the
+network more than once and keeps the best design:
+
+1. Lay the network with the plan.
+2. Plan again with the final diameters of step 1. Lay the network with the
+   new plan.
+3. With ``"gravity_first"``: lay the greedy network too.
+
+Each design still gets a station wherever a pipe would be deeper than
+``tmax``. The design step takes about three times as long as with
+``"greedy"``. The plan and the selected design (``candidate``) are in
+``G.graph["depth_aware"]``.
 
 :func:`pysewer.depth_design.design_cost` gives the total cost of any
 designed network with the same model. Use it to compare a greedy and a
@@ -261,8 +273,31 @@ depth-aware design.
 **Settings.**
 
 - ``excavation_weight`` 0 places only the stations that ``tmax`` needs.
-- A large ``station_cost`` gives the greedy result.
-- ``route_and_design`` works with both methods.
+- A large ``station_cost`` moves the result towards ``"gravity_first"``.
+- ``route_and_design`` works with all methods.
+
+Gravity first
+-------------
+
+A gravity-prioritised network has these two properties, in this order:
+
+1. It has the fewest public stations (pumping and lifting) that the rules
+   allow: the cover rule, the minimum slope and ``tmax``.
+2. Among the networks with that number of stations, it has the least
+   excavation (the cost model above).
+
+``design_method: "gravity_first"`` gives this network for the routed tree.
+It is the depth-aware plan with a station cost larger than the excavation of
+the whole network (:func:`pysewer.depth_design.gravity_first_station_cost`).
+Thus one station less is always better than any saving in excavation.
+``station_cost`` has no effect.
+
+The difference to ``"greedy"``: greedy places a lifting station at the last
+pipe before ``tmax``. It does not search for the place where the station
+saves the most depth, and it does not prove that its count is the smallest.
+``"gravity_first"`` does both for the diameters of the plan, and it keeps
+the greedy design when that is better. Thus it never has more stations than
+``"greedy"``, and with the same number it never has more excavation.
 
 Changes to earlier versions
 ---------------------------

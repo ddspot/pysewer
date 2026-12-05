@@ -16,6 +16,7 @@ from pysewer.config.settings import validate_config_values
 from pysewer.depth_design import (
     design_cost,
     excavation_cost,
+    gravity_first_station_cost,
     plan_lifting_stations,
     walk_depths,
 )
@@ -146,6 +147,35 @@ def test_plan_record_on_the_graph():
     assert plan["cost"] == pytest.approx(design_cost(designed), rel=0.02)
 
 
+def test_gravity_first_ignores_cheap_stations():
+    G, sink = _chain()
+    _use(design_method="gravity_first", station_cost=1.0)
+    designed = _design(G, sink)
+    assert get_sewer_info(designed)["Lifting Stations"] == 0
+    plan = designed.graph["depth_aware"]
+    assert plan["method"] == "gravity_first"
+    assert plan["station_cost"] == 1.0  # the configured value, for the record
+    assert plan["cost"] == pytest.approx(plan["excavation"])
+
+
+def test_gravity_first_places_only_needed_stations():
+    G, sink = _chain(n_pipes=10)  # 2000 m: tmax forces a station
+    _use(design_method="greedy")
+    greedy = _design(G, sink)
+    _use(design_method="gravity_first")
+    first = _design(G, sink)
+    n = get_sewer_info(first)["Lifting Stations"]
+    assert n >= 1 and n == get_sewer_info(greedy)["Lifting Stations"]
+    # same count, so the least excavation: never more than greedy
+    assert design_cost(first) <= design_cost(greedy) + 1e-6
+
+
+def test_gravity_first_station_cost_exceeds_any_excavation():
+    G, _ = _chain()
+    m = gravity_first_station_cost(G, 0.1, 6.0)
+    assert m > 1000 * (1 + 0.1 * 36)
+
+
 # ---------------------------------------------------------------- real network
 @pytest.fixture(scope="module")
 def routed():
@@ -178,6 +208,22 @@ def test_depth_aware_never_costs_more_than_greedy(routed, station_cost):
             assert min(depths) >= d["diameter"] + opt.min_cover - 1e-6
 
 
+def test_gravity_first_uses_no_more_stations_than_greedy(routed):
+    tree, sinks = routed
+
+    def stations(g):
+        info = get_sewer_info(g)
+        return info["Lifting Stations"] + info["Pumping Stations"]
+
+    _use(design_method="greedy")
+    greedy = pysewer.calculate_hydraulic_parameters(tree.copy(), sinks=sinks)
+    _use(design_method="gravity_first")
+    first = pysewer.calculate_hydraulic_parameters(tree.copy(), sinks=sinks)
+    assert stations(first) <= stations(greedy)
+    if stations(first) == stations(greedy):
+        assert design_cost(first) <= design_cost(greedy) * 1.001
+
+
 # ------------------------------------------------------------- configuration
 @pytest.mark.parametrize(
     ("key", "value", "match"),
@@ -187,6 +233,11 @@ def test_config_validation(key, value, match):
     with pytest.raises(ValueError, match=match):
         _use(**{key: value})
         validate_config_values(get_config())
+
+
+def test_gravity_first_is_a_valid_method():
+    _use(design_method="gravity_first")
+    validate_config_values(get_config())
 
 
 def test_default_is_greedy():
