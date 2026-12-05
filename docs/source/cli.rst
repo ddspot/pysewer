@@ -98,6 +98,10 @@ Output
     sets the format. Without it, a path ending in ``.gpkg`` is a GeoPackage
     file and any other path is a GeoParquet directory. GeoJSON and Parquet
     bundles are directories. ``--report report.html`` writes the HTML report.
+    ``--tradeoff`` also designs the routed network for a range of station
+    costs (nine more designs). The bundle records the result, the summary
+    lists the trade-off curve, and the report shows it. See
+    :doc:`design_rules`.
     ``--name`` sets the network name (default: the stem of ``--out``).
     The summary goes to stdout. ``--json`` prints ``network_metrics`` as JSON
     instead.

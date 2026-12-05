@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Self-contained HTML report (report/1) and NetworkBundle.to_geojson_dict."""
 
+import dataclasses
 import json
 import re
 import shutil
@@ -84,7 +85,7 @@ def test_build_report_contract(bundle, tmp_path):
     assert data["title"] == bundle.name
     assert len(data["variants"]) == 1
     v = data["variants"][0]
-    assert set(v) == {"name", "geojson", "metrics", "findings", "summary", "crs_area"}
+    assert set(v) == {"name", "geojson", "metrics", "findings", "summary", "crs_area", "tradeoff"}
     assert v["name"] == bundle.name
 
     start = _longest_path_start(bundle)
@@ -130,6 +131,18 @@ def test_report_data_is_what_is_embedded(syn, tmp_path):
                 v["geojson"][k].pop("name", None)
     assert a == b
     assert d["schema"] == "report/1"
+
+
+def test_tradeoff_only_when_the_bundle_has_it(syn, tmp_path):
+    assert report_data(syn)["variants"][0]["tradeoff"] is None
+    tradeoff = {"schema": "tradeoff/1", "excavation_weight": 0.1, "knee": None,
+                "points": [{"point": "greedy", "n_stations": 1}]}  # fmt: skip
+    meta = json.loads(json.dumps(syn.metadata))
+    meta["provenance"]["extra"]["tradeoff"] = tradeoff
+    with_t = dataclasses.replace(syn, metadata=meta)
+    out = build_report(with_t, tmp_path / "t.html")
+    assert embedded(out)[2]["variants"][0]["tradeoff"] == tradeoff
+    assert 'id="tradeoff-section"' in out.read_text()
 
 
 def test_mapping_two_variants_in_order(syn, tmp_path):

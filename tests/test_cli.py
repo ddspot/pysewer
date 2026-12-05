@@ -246,6 +246,23 @@ def test_run_name_option_json_and_report(tmp_path, capsys):
     assert _embedded(html)["title"] == "custom"
 
 
+def test_run_tradeoff_in_bundle_report_and_summary(tmp_path, capsys):
+    out = tmp_path / "t.gpkg"
+    html = tmp_path / "t.html"
+    rc = _run_cli(
+        "run", *FILES, "--sink", SINK, "--out", out, "--report", html,
+        "--tradeoff", "--progress", "none",
+    )  # fmt: skip
+    cap = capsys.readouterr()
+    assert rc == 0
+    assert "trade-off (stations against gravity length deeper than 3 m):" in cap.out
+    assert "gravity first" in cap.out
+    tradeoff = NetworkBundle.read(out).metadata["provenance"]["extra"]["tradeoff"]
+    assert tradeoff["schema"] == "tradeoff/1"
+    assert [p["point"] for p in tradeoff["points"]][:2] == ["greedy", "gravity first"]
+    assert _embedded(html)["variants"][0]["tradeoff"] == tradeoff
+
+
 def test_run_default_name_without_out(capsys):
     assert _run_cli("run", *FILES, "--sink", SINK, "--progress", "none") == 0
     assert "network network" in capsys.readouterr().out

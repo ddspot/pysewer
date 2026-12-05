@@ -299,6 +299,100 @@ saves the most depth, and it does not prove that its count is the smallest.
 the greedy design when that is better. Thus it never has more stations than
 ``"greedy"``, and with the same number it never has more excavation.
 
+The trade-off curve
+-------------------
+
+One design method with one ``station_cost`` gives one network. The trade-off
+curve shows the alternatives for the same routed network: how much trench
+depth each additional station saves.
+
+:func:`pysewer.tradeoff.design_tradeoff` designs the network once for each
+point:
+
+1. ``greedy``: the reference.
+2. ``gravity first``: the fewest stations.
+3. ``depth_aware`` with the station costs 2000, 1000, 500, 300, 200, 100 and
+   50 m: from few to many stations.
+
+For each point, the table gives the stations, the excavation cost (without
+the stations), the gravity length deeper than 3 m and 5 m, the maximum depth
+and the public drops of 2 m or more.
+
+- **The curve** connects the points that no other point beats on both the
+  number of stations and the excavation. Greedy is a reference and is not on
+  the curve.
+- **The knee** is the point after which one more station saves little
+  excavation. pysewer scales both axes to 0..1 between the two ends of the
+  curve, and takes the point farthest below the straight line between them.
+
+Use it from the command line or from Python:
+
+.. code-block:: bash
+
+    pysewer run --dem dem.tif --roads roads.shp --buildings buildings.shp \
+        --out net.gpkg --report net.html --tradeoff
+
+.. code-block:: python
+
+    from pysewer.tradeoff import design_tradeoff
+
+    result = design_tradeoff(G, sinks)  # G: routed, after estimate_peakflow
+    print(result.curve)
+    print(result.knee)
+
+Example: Arima (47 km of gravity sewer, RSPH routing, default settings).
+
+.. list-table::
+   :header-rows: 1
+
+   * - Point
+     - Stations
+     - Deeper than 3 m
+     - Deeper than 5 m
+     - Public drops ≥ 2 m
+   * - greedy (reference)
+     - 42
+     - 12.4 km
+     - 1.6 km
+     - 33
+   * - gravity first
+     - 42
+     - 11.4 km
+     - 1.1 km
+     - 23
+   * - station cost 500
+     - 51
+     - 7.7 km
+     - 0.7 km
+     - 19
+   * - station cost 300
+     - 59
+     - 5.8 km
+     - 0.3 km
+     - 11
+   * - station cost 200 (knee)
+     - 69
+     - 4.3 km
+     - 0.2 km
+     - 8
+   * - station cost 50
+     - 109
+     - 2.2 km
+     - 0.1 km
+     - 1
+
+The first 27 stations after gravity first remove 7.1 km of trench deeper than
+3 m. The next 40 stations remove 2.1 km more.
+
+Notes:
+
+- The routing stays the same for all points. The curve uses the routed
+  network of the run (``route_and_design`` with the settings of the run).
+- The excavation cost depends on ``excavation_weight``. The gravity length
+  deeper than 3 m and 5 m does not.
+- Each point is one design. With the defaults, the curve takes about nine
+  times as long as one design step.
+
 Changes to earlier versions
 ---------------------------
 

@@ -1424,6 +1424,7 @@
     }
     if (currentTrace && currentTrace.segments.length) renderProfile(currentTrace);
     if (MULTI) renderBars();
+    renderTradeoff();
   }
 
 
@@ -1762,6 +1763,7 @@
     syncCompareToVariant();
     updateDiff();
     renderCompare();
+    renderTradeoff();
     const start = keep && buildIndex(v).nodeById.has(keep) ? keep : longestStart(v);
     if (start) {
       showProfile(start);
@@ -1804,6 +1806,105 @@
     writeHash();
   }
 
+  // ------------------------------------------------------------ trade-off
+  const TRADEOFF_COLUMNS = [
+    ["point", "Point", null],
+    ["n_stations", "Stations", 0],
+    ["n_lifting_stations", "Lifting", 0],
+    ["n_pumping_stations", "Pumping", 0],
+    ["excavation_m", "Excavation cost (m of pipe)", 0],
+    ["gravity_length_deeper_3m_m", "Deeper than 3 m (m)", 0],
+    ["gravity_length_deeper_5m_m", "Deeper than 5 m (m)", 0],
+    ["max_depth_along_m", "Max depth (m)", 2],
+    ["n_drops_public_2m", "Public drops \u2265 2 m", 0],
+  ];
+
+  function renderTradeoff() {
+    const section = $("tradeoff-section");
+    const t = current.tradeoff;
+    if (!t || !t.points || !t.points.length) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+    const pts = t.points;
+    const knee = pts.find((p) => p.knee) || null;
+    const first = pts.find((p) => p.point === "gravity first") || null;
+    const sub = [
+      "Each point is one design of the same routed network.",
+      first ? `Gravity first has the fewest stations (${first.n_stations}).` : "",
+      "Cheaper stations give more stations and shallower pipes.",
+      knee ? `The knee (${knee.point}, ${knee.n_stations} stations) is the point after which one more station saves little excavation.` : "",
+      `Excavation cost per metre of pipe: 1 + ${t.excavation_weight} \u00d7 depth\u00b2.`,
+    ];
+    $("tradeoff-sub").textContent = sub.filter(Boolean).join(" ");
+
+    const table = $("tradeoff-table");
+    table.textContent = "";
+    const head = el("tr");
+    for (const [, label] of TRADEOFF_COLUMNS) head.append(el("th", { scope: "col", text: label }));
+    head.append(el("th", { scope: "col", text: "On the curve" }));
+    table.append(el("thead", null, head));
+    const body = el("tbody");
+    for (const p of pts) {
+      const tr = el("tr");
+      for (const [key, , digits] of TRADEOFF_COLUMNS) {
+        if (digits === null) tr.append(el("th", { scope: "row", text: p[key] + (p.knee ? " (knee)" : "") }));
+        else tr.append(el("td", { class: "num", text: fmt(p[key], digits) }));
+      }
+      tr.append(el("td", { text: p.pareto ? "yes" : "no" }));
+      body.append(tr);
+    }
+    table.append(body);
+
+    const gd = $("tradeoff-plot");
+    if (typeof Plotly === "undefined") {
+      gd.textContent = "The plot library could not be loaded. The table below holds the same numbers.";
+      return;
+    }
+    const fg = cssVar("--fg");
+    const grid = cssVar("--plot-grid");
+    const accent = cssVar("--accent");
+    const muted = cssVar("--muted");
+    const hi = cssVar("--highlight");
+    const hover = "<b>%{customdata[0]}</b><br>%{x} stations<br>excavation cost %{y:,.0f} m of pipe" +
+      "<br>deeper than 3 m: %{customdata[1]:,.0f} m<br>deeper than 5 m: %{customdata[2]:,.0f} m" +
+      "<br>public drops \u2265 2 m: %{customdata[3]}<extra></extra>";
+    const trace = (list, extra) => Object.assign({
+      type: "scatter",
+      x: list.map((p) => p.n_stations),
+      y: list.map((p) => p.excavation_m),
+      customdata: list.map((p) => [p.point, p.gravity_length_deeper_3m_m, p.gravity_length_deeper_5m_m, p.n_drops_public_2m]),
+      hovertemplate: hover,
+    }, extra);
+    const curve = pts.filter((p) => p.pareto).sort((a, b) => a.n_stations - b.n_stations);
+    const greedy = pts.filter((p) => p.point === "greedy");
+    const others = pts.filter((p) => !p.pareto && p.point !== "greedy");
+    const traces = [
+      trace(curve, { name: "Trade-off curve", mode: "lines+markers+text", text: curve.map((p) => p.point),
+        // the last label sits left of its point, so it stays inside the plot
+        textposition: curve.map((p, i) => (i === curve.length - 1 && i > 0 ? "top left" : "top right")),
+        textfont: { color: fg, size: 10 },
+        line: { color: accent, width: 2 }, marker: { color: accent, size: 8 } }),
+      trace(others, { name: "Other designs", mode: "markers", marker: { color: muted, size: 7, symbol: "circle-open" } }),
+      trace(greedy, { name: "Greedy (reference)", mode: "markers", marker: { color: muted, size: 10, symbol: "diamond" } }),
+    ];
+    if (knee) {
+      traces.push(trace([knee], { name: "Knee", mode: "markers",
+        marker: { color: "rgba(0,0,0,0)", size: 18, line: { color: hi, width: 3 } } }));
+    }
+    gd.setAttribute("aria-label", "Trade-off between stations and excavation cost: " +
+      curve.map((p) => `${p.point}, ${p.n_stations} stations, ${fmt(p.excavation_m, 0)} m of pipe`).join("; ") + ".");
+    Plotly.react(gd, traces, {
+      margin: { l: 64, r: 16, t: 10, b: 48 },
+      paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+      font: { color: fg, size: 11 },
+      xaxis: { title: { text: "Public stations (lifting and pumping)" }, gridcolor: grid, zeroline: false, automargin: true },
+      yaxis: { title: { text: "Excavation cost (m of shallow pipe)" }, gridcolor: grid, zeroline: false, automargin: true, tickformat: ",.0f" },
+      legend: { orientation: "h", y: -0.25 },
+    }, { responsive: true, displaylogo: false, displayModeBar: false });
+  }
+
   // ------------------------------------------------------------ start
   window.pysewerReport = {
     traceProfile: (variant, nodeId) => traceProfile(DATA, variant, nodeId),
@@ -1831,6 +1932,7 @@
     initFindings();
     initPicker();
     initVariants();
+    renderTradeoff();
     initMap();
     const start0 = longestStart(current);
     if (start0) {

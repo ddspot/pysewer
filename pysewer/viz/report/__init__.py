@@ -120,6 +120,8 @@ def _variant(name: str, bundle: NetworkBundle, findings_config: Any) -> dict:
         "metrics": network_metrics(bundle),
         "findings": json.loads(findings.to_json(orient="records")),
         "summary": summary,
+        # pysewer.tradeoff.Tradeoff.to_dict(), if the run recorded it
+        "tradeoff": (bundle.metadata.get("provenance") or {}).get("extra", {}).get("tradeoff"),
     }
 
 
@@ -135,7 +137,7 @@ def report_data(
 
     Keys: ``schema``, ``title``, ``variants`` (list, one dict per variant with
     ``name``, ``geojson``, ``crs_area``, ``metrics``, ``findings``,
-    ``summary``),
+    ``summary``, ``tradeoff``),
     ``default_profile`` (``Profile.to_dict()`` for the first variant, or None
     if it has no pipes) and ``comparison``
     (:meth:`pysewer.compare.Comparison.to_dict`, base = first variant; None
