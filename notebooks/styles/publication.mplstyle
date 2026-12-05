@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2025 Helmholtz Centre for Environmental Research (UFZ)
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# House style of the Urban Water toolset figures (urban-water-lab).
+# Copy of pysewer-storm/styles/publication.mplstyle. Keep the two files the same.
+# Use: plt.style.use("styles/publication.mplstyle") from the notebooks folder.
+
+# Font
+font.family        : sans-serif
+font.sans-serif    : Arial
+
+# Axes
+axes.titlesize     : 16
+axes.labelsize     : 15
+axes.linewidth     : 1
+
+# Ticks
+xtick.labelsize    : 13
+ytick.labelsize    : 13
+xtick.direction    : out
+ytick.direction    : out
+
+# Legend
+legend.title_fontsize   :  14
+legend.fontsize         : 13
+legend.frameon          : False
+
+# Lines
+lines.linewidth    : 1.5
+lines.markersize   : 6
+
+# Figure
+figure.figsize     : 6.4, 4.0
+figure.dpi         : 100
+
+# Savefig
+savefig.dpi        : 450
+savefig.bbox       : tight

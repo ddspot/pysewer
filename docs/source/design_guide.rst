@@ -11,10 +11,13 @@ curve of :doc:`design_rules` (section "The trade-off curve").
 pysewer does not make this choice for you. The right choice depends on local
 costs, on the ground, and on the capacity of the operator to run stations.
 
+The tutorial notebook `design_tradeoff.ipynb <https://github.com/ddspot/pysewer/blob/main/notebooks/design_tradeoff.ipynb>`_ runs every step of
+this page on the example case. The figures on this page come from it.
+
 The short answer
 ----------------
 
-1. Start with **gravity first**. It has the fewest stations that the rules
+1. Start with **gravity first** (the default). It has the fewest stations that the rules
    allow, and less depth than the greedy design.
 2. Run the trade-off curve. Look at how much depth the next stations save.
 3. Move towards the **knee** only when deep trenches are a real problem and
@@ -56,7 +59,7 @@ trench is paid once. Thus the operation cost decides most choices.
 Step 1. Start with gravity first
 --------------------------------
 
-Set ``design_method: "gravity_first"``. The design step then places the
+Gravity first is the default ``design_method``. The design step places the
 fewest public stations that the cover rule, the minimum slope and ``tmax``
 allow. Among the designs with that number of stations, it takes the one with
 the least excavation.
@@ -67,7 +70,7 @@ as greedy, and 12 % less gravity length deeper than 3 m.
 .. code-block:: bash
 
     pysewer run --dem dem.tif --roads roads.shp --buildings buildings.shp \
-        --set optimization.design_method=gravity_first --report net.html
+        --report net.html
 
 Step 2. Run the trade-off curve
 -------------------------------
@@ -78,7 +81,6 @@ depth".
 .. code-block:: bash
 
     pysewer run --dem dem.tif --roads roads.shp --buildings buildings.shp \
-        --set optimization.design_method=gravity_first \
         --report net.html --tradeoff
 
 Read the curve from left to right:
@@ -88,6 +90,23 @@ Read the curve from left to right:
 - **The knee** is where the curve bends. After it, each station removes
   little deep trench.
 - **The flat part** is where stations buy almost nothing.
+
+.. figure:: figures/tradeoff_curve.png
+   :width: 100%
+   :alt: Trade-off curve: excavation cost and gravity length deeper than 3 m and 5 m against the number of stations, with the knee marked.
+
+   The trade-off curve. Left: excavation cost. Right: gravity length deeper
+   than 3 m and 5 m. Example case (``notebooks/example_data``), made by the tutorial notebook.
+
+A second view shows the same bend: divide the deep trench that disappears
+between two points of the curve by the stations that are added.
+
+.. figure:: figures/tradeoff_gain_per_station.png
+   :width: 70%
+   :alt: Bar chart of the gravity length deeper than 3 m removed per added station, for each step of the curve.
+
+   Deep trench removed for each added station. Before the knee, a station
+   removes 80 to 170 m of pipe deeper than 3 m; after it, 45 m. Example case (``notebooks/example_data``), made by the tutorial notebook.
 
 Look at the table too. The excavation cost depends on
 ``excavation_weight``, but the gravity length deeper than 3 m and 5 m does
@@ -121,6 +140,23 @@ Step 3. Choose a region of the curve
 ``tmax`` is a hard limit, and the curve is a choice. If the local rules
 forbid trenches deeper than 4 m, set ``tmax: 4``, and then run the curve
 again.
+
+The maps and the depth along the longest flow path compare gravity first
+with the knee of the example case:
+
+.. figure:: figures/tradeoff_maps.png
+   :width: 100%
+   :alt: Two maps of the example network coloured by pipe depth, with stations, for gravity first and for the knee.
+
+   Pipe depth and stations: gravity first (left) and the knee (right).
+   Example case (``notebooks/example_data``), made by the tutorial notebook.
+
+.. figure:: figures/tradeoff_depth_along_path.png
+   :width: 100%
+   :alt: Depth of the pipe invert along the longest flow path, for gravity first (shaded) and the knee (line).
+
+   Depth of the invert along the longest flow path. At the knee, lifting
+   stations bring the deep sections back near the surface. Example case (``notebooks/example_data``), made by the tutorial notebook.
 
 To use a point of the curve, set the method and the station cost of that
 point:
@@ -178,11 +214,26 @@ On the flat cases (Chaguanas, Couva), the knee removes about two thirds of
 the deep trench, but it doubles the stations. On Wasweta II, most stations
 are already needed by ``tmax``, and the knee adds only 18 stations.
 
-**The knee is a guide, not an optimum.** On Arima, a denser sweep of station
-costs and three values of ``excavation_weight`` (0.05, 0.1 and 0.2) all
-give a knee at 66 to 76 stations. The station cost at the knee changes with
-the weight (120 to 245). Thus read the knee as a number of stations and a
-depth, not as a station cost.
+**The knee is a guide, not an optimum.** Run the curve with a dense sweep
+of station costs and three values of ``excavation_weight`` (0.05, 0.1 and
+0.2):
+
+- The curves lie almost on top of each other. The weight changes which
+  points the sweep finds, not the shape of the curve.
+- On Arima, the bend is sharp: the knee is at 66 to 76 stations. The station
+  cost at the knee changes with the weight (120 to 245).
+- On the example case, the bend is gradual: the knee is at 60, 63 and 87
+  stations.
+
+Thus read the knee as a region of the curve, a number of stations and a
+depth, not as one station cost.
+
+.. figure:: figures/tradeoff_knee_weights.png
+   :width: 70%
+   :alt: Three trade-off curves for excavation_weight 0.05, 0.1 and 0.2, nearly on top of each other, with their knees marked.
+
+   The trade-off curve for three values of ``excavation_weight``. The
+   circles are the knees. Example case (``notebooks/example_data``), made by the tutorial notebook.
 
 Step 4. Use local prices
 ------------------------
