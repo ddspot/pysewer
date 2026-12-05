@@ -305,6 +305,7 @@ The trade-off curve
 One design method with one ``station_cost`` gives one network. The trade-off
 curve shows the alternatives for the same routed network: how much trench
 depth each additional station saves.
+To choose a point of the curve, see :doc:`design_guide`.
 
 :func:`pysewer.tradeoff.design_tradeoff` designs the network once for each
 point:
