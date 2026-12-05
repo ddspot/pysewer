@@ -10,6 +10,13 @@ Buildings from OpenStreetMap or Overture Maps have no population. The module
 :mod:`pysewer.population` estimates it. This page describes the method, every
 default value, the reason for the value and how to change it.
 
+Tutorial
+--------
+
+A tutorial notebook runs the method on a small area in Leipzig and shows
+each step with maps: `population_estimate.ipynb
+<https://github.com/ddspot/pysewer/blob/main/notebooks/population_estimate.ipynb>`_.
+
 When the estimate is used
 -------------------------
 
@@ -284,13 +291,25 @@ of the buildings that overlap a cell with people in the same run: the sum of
 their floor area divided by the sum of their grid people (before step 8). If
 at least ``calibration_min_buildings`` (20) such buildings exist and the value
 is between the density cap and 200 m² per person, the fallback uses that
-value. Else it uses ``m2_per_person`` (35 m²). The calibrated value tends to
-be a little high: the edge scaling and the density cap remove people but not
-floor area, and a building that overlaps an empty cell counts all its floor
-area. The fallback therefore tends to give a little too few people. The range
-of 10 to 200 m² limits the effect. The provenance key
+value. Else it uses ``m2_per_person`` (35 m²). The provenance key
 ``calibration`` records the value, whether it was used and why;
 ``m2_per_person_used`` gives the value that was applied.
+
+The fallback is an estimate, also with calibration:
+
+- The calibrated value is the **average** of the run. An area with a lower or
+  higher density than the average gets the wrong number of people. In a test
+  in Leipzig (0.39 km², grid set to 0 in the east), the full grid gave 179
+  people to the fallback buildings. The calibrated fallback gave 363 people,
+  and the fixed 35 m² gave 967 people. Calibration made the error smaller, but
+  the error was still a factor of 2.
+- The calibrated value also tends to be a little high: the edge scaling and
+  the density cap remove people but not floor area, and a building that
+  overlaps an empty cell counts all its floor area. The range of 10 to 200 m²
+  limits the effect.
+
+Check the fallback buildings (``population_method == "floor_area"``) when
+they carry a large part of the people. The tutorial notebook shows this test.
 
 Data download
 -------------
