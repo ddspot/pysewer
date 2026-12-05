@@ -33,6 +33,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The docs page "Trench depth, cover and stations" explains the cost
     model and the method.
 
+- Docs page "Choosing a design: stations or depth": a decision guide for
+  the design method and the point of the trade-off curve, with the results
+  of the benchmark cases.
+  - `pysewer.tradeoff.weights_from_prices` converts local prices (a station,
+    one metre of sewer at two depths) into `station_cost` and
+    `excavation_weight`. `pysewer.tradeoff.lifetime_cost` adds the operation
+    over the design life.
+
 - The trade-off between stations and trench depth:
   `pysewer.tradeoff.design_tradeoff` designs a routed network for greedy,
   gravity first and a range of station costs. It returns the table of

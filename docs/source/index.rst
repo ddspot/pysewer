@@ -18,6 +18,7 @@ Welcome to pysewer's documentation!
    install
    cli
    design_rules
+   design_guide
    population
    api_reference/index
    examples/index

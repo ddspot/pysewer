@@ -10,7 +10,13 @@ import pytest
 
 import pysewer
 from pysewer.config.manager import get_config, reset_config
-from pysewer.tradeoff import COLUMNS, design_tradeoff, find_knee
+from pysewer.tradeoff import (
+    COLUMNS,
+    design_tradeoff,
+    find_knee,
+    lifetime_cost,
+    weights_from_prices,
+)
 
 TEST_DATA = Path("tests") / "test_data"
 SINK = (691350, 2553250)
@@ -121,3 +127,41 @@ def test_to_dict_is_json(tradeoff):
     assert d["schema"] == "tradeoff/1"
     assert len(d["points"]) == len(tradeoff.table)
     json.dumps(d, allow_nan=False)
+
+
+# ------------------------------------------------------------ prices to weights
+def test_lifetime_cost():
+    assert lifetime_cost(100.0) == 100.0
+    assert lifetime_cost(100.0, 10.0, years=20, rate=0.0) == pytest.approx(300.0)
+    # 30 years at 3 %: annuity factor 19.60
+    assert lifetime_cost(0.0, 1.0, years=30, rate=0.03) == pytest.approx(19.6004, abs=1e-4)
+
+
+def test_weights_reproduce_the_prices():
+    w = weights_from_prices(218_000.0, 400.0, 1400.0)
+    weight, unit = w["excavation_weight"], None
+    # the model gives the price ratio of the two depths
+    assert (1 + weight * 25) / (1 + weight * 1) == pytest.approx(1400 / 400)
+    unit = 400 / (1 + weight)  # price of 1 m at the surface
+    assert w["station_cost"] == pytest.approx(218_000 / unit)
+
+
+def test_weights_with_a_surface_price():
+    # price at depth 0 is the unit itself: station_cost = station / price
+    w = weights_from_prices(1000.0, 10.0, 35.0, shallow_depth=0.0, deep_depth=5.0)
+    assert w["excavation_weight"] == pytest.approx(0.1)
+    assert w["station_cost"] == pytest.approx(100.0)
+
+
+@pytest.mark.parametrize(
+    ("args", "kwargs"),
+    [
+        ((1000.0, 10.0, 10.0), {}),  # no rise with depth
+        ((1000.0, 10.0, 300.0), {}),  # rises faster than the model allows
+        ((0.0, 10.0, 20.0), {}),
+        ((1000.0, 10.0, 20.0), {"shallow_depth": 5.0, "deep_depth": 5.0}),
+    ],
+)
+def test_weights_reject_bad_prices(args, kwargs):
+    with pytest.raises(ValueError):
+        weights_from_prices(*args, **kwargs)
