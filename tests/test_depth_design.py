@@ -240,6 +240,6 @@ def test_gravity_first_is_a_valid_method():
     validate_config_values(get_config())
 
 
-def test_default_is_greedy():
-    assert get_config().optimization.design_method == "greedy"
+def test_default_is_gravity_first():
+    assert get_config().optimization.design_method == "gravity_first"
     assert get_config().optimization.excavation_weight == 0.1

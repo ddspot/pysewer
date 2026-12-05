@@ -118,7 +118,7 @@ def test_config_is_restored(routed):
     tree, sinks = routed
     design_tradeoff(tree, sinks, station_costs=(5.0,))
     opt = get_config().optimization
-    assert opt.design_method == "greedy"
+    assert opt.design_method == "gravity_first"
     assert opt.station_cost == 200.0
 
 

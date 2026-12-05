@@ -62,7 +62,7 @@ The settings
        design step uses the larger of this value and the minimum depth of
        the cover rule.
    * - ``design_method``
-     - ``"greedy"``
+     - ``"gravity_first"``
      - Where the design step places lifting stations. See
        `Depth-aware placement of lifting stations`_.
    * - ``excavation_weight``, ``station_cost``
@@ -169,9 +169,12 @@ Two rules of the design step make the network deeper downstream:
 2. **On flat or rising ground, the pipe only gets deeper.** The invert falls
    at the minimum slope. A lifting station comes only at ``tmax``.
 
-With the default ``design_method`` ``"greedy"``, the design step does not
-compare the cost of a deeper trench with the cost of a station. Up to
-``tmax``, depth has no cost. See `Depth-aware placement of lifting stations`_.
+With ``design_method: "greedy"``, the design step does not compare the cost
+of a deeper trench with the cost of a station. Up to ``tmax``, depth has no
+cost. The default ``"gravity_first"`` places the same number of stations
+where they save the most depth (see `Gravity first`_).
+``"depth_aware"`` weighs depth against stations (see `Depth-aware placement
+of lifting stations`_).
 
 Use these tools to measure the result:
 
