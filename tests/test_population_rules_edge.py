@@ -866,7 +866,7 @@ def test_roads_cache_name_rounds_the_box_to_five_decimals():
 
 
 # --------------------------------------------------------------------------
-# CLI rejection matrix, against docs/source/cli.rst (Population block)
+# CLI rejection matrix, against docs/source/user_guide/cli.rst (Population block)
 # --------------------------------------------------------------------------
 
 FLAGS = {
@@ -883,7 +883,7 @@ PATH_ARG = "zensus.tif"
 
 def _documented_ok(flag, population, bbox):
     """
-    The rules of docs/source/cli.rst, "Population" block.
+    The rules of docs/source/user_guide/cli.rst, "Population" block.
 
     * units: needs a raster path.
     * max-density, radius, no-calibration: need a grid (ghsl or a path); the
@@ -942,7 +942,7 @@ def test_cli_rejection_matrix_matches_the_docs(flag, population, bbox, capsys):
 
 
 def test_cli_matrix_covers_all_documented_flags():
-    text = (REPO / "docs" / "source" / "cli.rst").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "source" / "user_guide" / "cli.rst").read_text(encoding="utf-8")
     for flag in FLAGS:
         if flag != "--population":
             assert f"``{flag}" in text
