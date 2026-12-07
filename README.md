@@ -57,6 +57,21 @@ pip install "pysewer[all]"     # core + plot + fetch
 The [installation page](https://ddspot.github.io/pysewer/install.html)
 explains which flavour you need and how to run pysewer on an HPC system.
 
+**Python versions.** pysewer needs Python 3.10 or newer.
+
+| Python | pip | conda + uv | Notes |
+|---|---|---|---|
+| 3.10 | core, plot | core, plot | no `fetch` extra (overturemaps needs ≥ 3.11) |
+| 3.11 | yes | yes | `environment.yml`; tested in CI |
+| 3.12 | yes | yes | tested in CI (wheels only) |
+| 3.13 | yes | yes | tested by hand (wheels only) |
+| 3.14 | **no** | yes | no fiona wheels yet; conda not tested |
+| 3.15 | **no** | yes | no fiona wheels yet; conda tested by hand |
+
+pip on 3.14 and 3.15 needs fiona wheels, which do not exist yet. Use the
+conda environment there. Moving from fiona to pyogrio will fix this
+([issue 5](https://codebase.helmholtz.cloud/wasp/pysewer/-/work_items/5)).
+
 The geospatial dependencies (GDAL via rasterio/fiona/pyogrio, GEOS via
 shapely) come as binary wheels. For a fully pinned, reproducible environment,
 or if wheels are unavailable on your platform, use the conda + uv setup below.

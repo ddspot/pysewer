@@ -392,6 +392,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documentation: the installation page and the README have a table of the
+  Python versions (3.10 to 3.15), with what works through pip and through
+  conda. pip on 3.14 and 3.15 fails because fiona has no wheels yet
+  (issue 5). The classifiers now list Python 3.13.
+
 - Documentation: new tab "User guide" with the pages Command line,
   Population estimate, Trench depth, cover and stations, and Choosing a
   design. The old URLs of these pages redirect to the new ones. The
