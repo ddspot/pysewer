@@ -48,9 +48,14 @@ An example of how to use pysewer for generating a sewer network layout can be fo
 ### Quick install from PyPI
 
 ```shell
-pip install pysewer            # core
-pip install "pysewer[plot]"    # with plotting (matplotlib)
+pip install pysewer            # core: design, export, HTML report, CLI
+pip install "pysewer[plot]"    # + static figures (matplotlib)
+pip install "pysewer[fetch]"   # + download of OSM / Overture roads and buildings
+pip install "pysewer[all]"     # core + plot + fetch
 ```
+
+The [installation page](https://ddspot.github.io/pysewer/install.html)
+explains which flavour you need and how to run pysewer on an HPC system.
 
 The geospatial dependencies (GDAL via rasterio/fiona/pyogrio, GEOS via
 shapely) come as binary wheels. For a fully pinned, reproducible environment,
@@ -87,9 +92,9 @@ For reproducible builds, `conda-lock.yml` pins the exact conda layer
 uv pip install --python "$(conda info --base)/envs/pysewer/bin/python" -e '.[dev]'
 ```
 
-Alternatively, `make env-local` (see `mk/env.mk`) performs both steps, and on
-HPC/SLURM systems use `source bin/bootstrap_env.sh pysewer` which creates the
-env under `/work/$USER/conda_envs` and runs the uv step.
+Alternatively, `make env-local` (see `mk/env.mk`) performs both steps. For
+HPC systems (Slurm and others), see the
+[installation page](https://ddspot.github.io/pysewer/install.html#on-an-hpc-system).
 
 #### Light install (without plotting)
 

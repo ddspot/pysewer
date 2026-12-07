@@ -126,6 +126,12 @@ html_theme = "pydata_sphinx_theme"
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ["_static"]
 
+# Old URLs of the pages that moved to user_guide/ (redirect stubs).
+html_extra_path = ["_redirects"]
+
+# Pages without a section: no empty left sidebar.
+html_sidebars = {"index": [], "install": [], "about/index": []}
+
 html_theme_options = {
     "external_links": [
         {

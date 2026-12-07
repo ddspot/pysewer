@@ -374,7 +374,7 @@ From people to flow
 -------------------
 
 The engine turns people into flow with the ``optimization`` settings (see
-:doc:`api_reference/config_settings`):
+:doc:`../api_reference/config_settings`):
 
 .. list-table::
    :header-rows: 1

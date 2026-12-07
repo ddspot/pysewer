@@ -392,6 +392,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documentation: new tab "User guide" with the pages Command line,
+  Population estimate, Trench depth, cover and stations, and Choosing a
+  design. The old URLs of these pages redirect to the new ones. The
+  installation page now explains the flavours (core, plot, fetch, all, dev,
+  docs) and gives a general example for HPC systems (Slurm job array,
+  offline data).
+- New extra `all` (`pip install "pysewer[all]"`): core, plot and fetch.
+
 - The default `optimization.design_method` is now `"gravity_first"`
   (before: `"greedy"`). It places the same number of public stations as
   greedy on the benchmark cases, with 12 % less gravity length deeper than

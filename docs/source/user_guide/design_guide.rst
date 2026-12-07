@@ -91,7 +91,7 @@ Read the curve from left to right:
   little deep trench.
 - **The flat part** is where stations buy almost nothing.
 
-.. figure:: figures/tradeoff_curve.png
+.. figure:: ../figures/tradeoff_curve.png
    :width: 100%
    :alt: Trade-off curve: excavation cost and gravity length deeper than 3 m and 5 m against the number of stations, with the knee marked.
 
@@ -101,7 +101,7 @@ Read the curve from left to right:
 A second view shows the same bend: divide the deep trench that disappears
 between two points of the curve by the stations that are added.
 
-.. figure:: figures/tradeoff_gain_per_station.png
+.. figure:: ../figures/tradeoff_gain_per_station.png
    :width: 70%
    :alt: Bar chart of the gravity length deeper than 3 m removed per added station, for each step of the curve.
 
@@ -144,14 +144,14 @@ again.
 The maps and the depth along the longest flow path compare gravity first
 with the knee of the example case:
 
-.. figure:: figures/tradeoff_maps.png
+.. figure:: ../figures/tradeoff_maps.png
    :width: 100%
    :alt: Two maps of the example network coloured by pipe depth, with stations, for gravity first and for the knee.
 
    Pipe depth and stations: gravity first (left) and the knee (right).
    Example case (``notebooks/example_data``), made by the tutorial notebook.
 
-.. figure:: figures/tradeoff_depth_along_path.png
+.. figure:: ../figures/tradeoff_depth_along_path.png
    :width: 100%
    :alt: Depth of the pipe invert along the longest flow path, for gravity first (shaded) and the knee (line).
 
@@ -228,7 +228,7 @@ of station costs and three values of ``excavation_weight`` (0.05, 0.1 and
 Thus read the knee as a region of the curve, a number of stations and a
 depth, not as one station cost.
 
-.. figure:: figures/tradeoff_knee_weights.png
+.. figure:: ../figures/tradeoff_knee_weights.png
    :width: 70%
    :alt: Three trade-off curves for excavation_weight 0.05, 0.1 and 0.2, nearly on top of each other, with their knees marked.
 
