@@ -539,6 +539,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- DEM: `DEM.get_elevation` gave the same "No Elevation Data" error for a
+  point outside the DEM and for a nodata cell. It now checks the DEM
+  extent first. For a point outside the extent, the message gives the DEM
+  bounds and tells you to use a larger DEM or to clip the roads. For a
+  nodata cell, the message tells you to fill the gap or to clip the roads.
+  The error type is still `ValueError`.
 - Population: the options `--population-m2-per-person`,
   `--population-min-area`, `--population-max-density` and
   `--population-radius` did not check for NaN and infinity. They now

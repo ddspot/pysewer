@@ -168,11 +168,27 @@ class DEM:
         if self.no_dem:
             return 0
 
+        # rasterio's sample() does not raise for a point outside the raster:
+        # it returns the nodata value. Check the extent first, so that the
+        # message can tell "outside the DEM" apart from "nodata cell".
+        left, bottom, right, top = self.raster.bounds
+        if not (left <= point.x <= right and bottom <= point.y <= top):
+            raise ValueError(
+                f"No Elevation Data for Coordinates {point.x} {point.y}: "
+                f"the point is outside the DEM extent (left={left}, "
+                f"bottom={bottom}, right={right}, top={top}). Use a DEM "
+                f"that covers the roads with a buffer, or clip the roads "
+                f"to the DEM extent."
+            )
+
         elevation = next(iter(self.raster.sample([(point.x, point.y)])))[0]
         elevation = round(float(elevation), 2)
         if elevation == self.raster.nodata:
             raise ValueError(
-                f"No Elevation Data for Coordinates {point.x} {point.y} "
+                f"No Elevation Data for Coordinates {point.x} {point.y}: "
+                f"the DEM cell at this point is nodata. Fill the gap in the "
+                f"DEM, or clip the roads away from it (cells at the DEM "
+                f"edge are often nodata after reprojection)."
             )
         return elevation
 
