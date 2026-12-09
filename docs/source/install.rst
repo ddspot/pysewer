@@ -5,7 +5,8 @@
 Installation
 ============
 
-pysewer needs Python 3.10 or newer. You can install it in three ways:
+pysewer needs Python 3.10 or newer (see `Python versions`_). You can
+install it in three ways:
 
 - **With pip**, from PyPI. This is the fastest way to use pysewer.
 - **With conda and uv**, from the repository. Use it to develop pysewer, or
@@ -72,6 +73,61 @@ Which flavour do I need?
    If you call a plotting function without matplotlib, pysewer raises an
    ``ImportError`` that names the ``plot`` extra. The fetch functions do
    the same for the ``fetch`` extra.
+
+Python versions
+---------------
+
+Some dependencies do not yet support every Python version. Use this table
+to choose the version and the way to install.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 22 44
+
+   * - Python
+     - pip
+     - conda and uv
+     - Notes
+   * - 3.10
+     - core and plot only
+     - core and plot only
+     - The ``fetch`` extra does not install: overturemaps 2 needs Python
+       3.11 or newer. Tested by hand, not in CI.
+   * - 3.11
+     - yes
+     - yes
+     - The version of ``environment.yml``. Tested in CI.
+   * - 3.12
+     - yes
+     - yes
+     - Tested in CI (PyPI wheels only).
+   * - 3.13
+     - yes
+     - yes
+     - Tested by hand (PyPI wheels only).
+   * - 3.14
+     - **no**
+     - yes
+     - pip fails: fiona has no wheels for 3.14 yet. With conda, the
+       environment solves; not tested.
+   * - 3.15
+     - **no**
+     - yes
+     - pip fails: fiona has no wheels for 3.15 yet. Tested by hand with
+       conda.
+
+For Python 3.14 or 3.15, create the conda environment with the newer
+Python, then install pysewer with uv:
+
+.. code-block:: bash
+
+    sed 's/python=3.11/python=3.15/' environment.yml > environment-py315.yml
+    mamba env create -f environment-py315.yml -n pysewer315
+    mamba activate pysewer315
+    uv pip install -e .
+
+pysewer will replace fiona with pyogrio, so that pip works on all
+versions (`issue 5 <https://codebase.helmholtz.cloud/wasp/pysewer/-/work_items/5>`_).
 
 Install with pip
 ----------------
