@@ -34,8 +34,24 @@ def test_get_elevation_type(dem_data):
 
 def test_get_elevation_out_of_bounds(dem_data):
     dem, _, _, _ = dem_data
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="outside the DEM extent"):
         dem.get_elevation(Point(0, 0))
+
+
+def test_get_elevation_on_dem_edge(dem_data):
+    # A point exactly on the raster bounds is inside the extent.
+    dem, _, _, _ = dem_data
+    left, bottom, _, top = dem.raster.bounds
+    try:
+        dem.get_elevation(Point(left, (bottom + top) / 2))
+    except ValueError as err:
+        assert "outside the DEM extent" not in str(err)
+
+
+def test_get_profile_out_of_bounds_names_extent(dem_data):
+    dem, _, _, profileOOB = dem_data
+    with pytest.raises(ValueError, match="outside the DEM extent"):
+        dem.get_profile(profileOOB)
 
 
 def test_get_profile_sample_spacing(dem_data):
