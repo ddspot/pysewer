@@ -539,6 +539,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- DEM: the steep-gradient warning (`preprocessing.max_plausible_gradient`)
+  came on valid coarse DEMs. pysewer reads the nearest cell, so a profile
+  steps by the whole cell-to-cell difference where it crosses into the next
+  cell. When that step fell between two samples only a few metres apart,
+  the gradient looked very steep. The guard now measures the gradient over
+  at least one DEM cell. A cliff from untagged nodata still gives the
+  warning. The design does not change.
 - DEM: `DEM.get_elevation` gave the same "No Elevation Data" error for a
   point outside the DEM and for a nodata cell. It now checks the DEM
   extent first. For a point outside the extent, the message gives the DEM

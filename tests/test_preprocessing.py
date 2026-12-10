@@ -106,6 +106,58 @@ def test_get_profile_warns_on_implausible_gradient(tmp_path):
         dem.get_profile(LineString([(5, 55), (75, 55)]))
 
 
+def _write_dem(path, data, cell):
+    import rasterio
+    from rasterio.transform import from_origin
+
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        height=data.shape[0],
+        width=data.shape[1],
+        count=1,
+        dtype="float32",
+        crs="EPSG:32633",
+        transform=from_origin(0, data.shape[0] * cell, cell, cell),
+    ) as dst:
+        dst.write(data, 1)
+    return path
+
+
+def test_get_profile_cell_step_is_not_a_cliff(tmp_path):
+    """A valid 30 m DEM with a 9 m step between two cells must stay silent.
+
+    The profile samples every 10 m and ends 7 m after the last sample. The
+    cell edge (x = 150) falls between those two samples, so the old guard
+    saw 9 m over 7 m (129 %). Over one cell the gradient is 30 %.
+    """
+    import warnings
+
+    import numpy as np
+
+    data = np.full((5, 10), 100.0, dtype="float32")
+    data[:, 5:] = 109.0
+    dem = pysewer.DEM(_write_dem(tmp_path / "dem_step.tif", data, 30.0))
+    line = LineString([(5, 75), (152, 75)])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        profile = dem.get_profile(line)
+    assert profile[-2][1] == 100.0 and profile[-1][1] == 109.0
+    assert profile[-1][0] - profile[-2][0] == pytest.approx(7.0)
+
+
+def test_get_profile_untagged_nodata_still_warns_on_coarse_dem(tmp_path):
+    """On a 30 m DEM, an untagged 0 border in high terrain still warns."""
+    import numpy as np
+
+    data = np.full((5, 10), 1400.0, dtype="float32")
+    data[:, -1] = 0.0  # nodata border, missing from the nodata tag
+    dem = pysewer.DEM(_write_dem(tmp_path / "dem_border.tif", data, 30.0))
+    with pytest.warns(UserWarning, match="gradient"):
+        dem.get_profile(LineString([(5, 75), (285, 75)]))
+
+
 def test_get_crs_dem():
     dem = pysewer.DEM(Path("tests") / "test_data" / "dem.tif")
     assert dem.get_crs.to_authority() == ("EPSG", "32640")
