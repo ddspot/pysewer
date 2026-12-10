@@ -234,8 +234,9 @@ and its fix.
        reprojected DEM.
    * - ``DEM profile implies a N% gradient ...``
        (a warning, ``preprocessing.max_plausible_gradient``)
-     - Two samples next to each other differ more than the limit (default
-       1.0, so 100 %). See `The steep-gradient warning`_.
+     - The gradient between two samples next to each other, measured over
+       at least one DEM cell, is more than the limit (default 1.0, so
+       100 %). See `The steep-gradient warning`_.
      - Check the location in the message. Act on it only if the DEM is
        wrong there.
    * - ``No Copernicus DEM tile (GLO-30 or GLO-90) covers ...``
@@ -273,29 +274,35 @@ often nodata after a reprojection.
 The steep-gradient warning
 --------------------------
 
-The warning has two common causes.
+pysewer compares each sample of a profile with the one before it. It
+divides the change in elevation by the distance between the two samples,
+or by the DEM cell size if that is larger. If the result is more than
+``preprocessing.max_plausible_gradient`` (default 1.0, so 100 %), it
+gives the warning once for that profile.
 
-**Untagged nodata.** The DEM has cells without data that are not tagged as
-nodata, for example a border of 0 in high terrain. The profile then drops
-by hundreds of metres in a few metres. These values corrupt the slopes,
-the velocities and the station places without any error. Fix the tag, for
-example ``gdal_edit.py -a_nodata 0 dem.tif`` (only if 0 is never a real
-elevation in the area), and run again.
+**Why at least one cell.** pysewer takes the value of the nearest cell, so
+a profile steps where it crosses from one cell to the next. On a coarse
+DSM, two cells next to each other can differ by several metres (roofs,
+trees, embankments). The last sample of a profile is often only a few
+metres from the one before it. Over that short distance, a valid cell step
+would look like a cliff. Over one cell it is a plausible gradient, so a
+valid coarse DEM does not give the warning.
 
-**Steps between coarse cells.** pysewer takes the value of the nearest
-cell, so a profile steps where it crosses from one cell to the next. On a
-coarse DSM, two cells next to each other can differ by several metres
-(roofs, trees, embankments). The samples are ``dx`` metres apart, but the
-last sample of a profile is often only a few metres from the one before
-it. If a cell step falls between those two samples, the gradient looks
-very steep, although the DEM is valid. The 30 m Copernicus DEM in towns
-often gives a few of these warnings.
+**The usual cause: untagged nodata.** The DEM has cells without data that
+are not tagged as nodata, for example a border of 0 in high terrain. The
+profile then drops by hundreds of metres within one cell. These values
+corrupt the slopes, the velocities and the station places without any
+error. The message shows the two elevations: a drop to 0 or to a large
+negative value means untagged nodata. Fix the tag, for example
+``gdal_edit.py -a_nodata 0 dem.tif`` (only if 0 is never a real elevation
+in the area), and run again.
 
-To tell them apart, look at the elevations in the message. A drop to 0 or
-to a large negative value means untagged nodata. A step of a few metres
-between plausible elevations means a cell step. For the cell steps, a
-finer DTM is the best fix. ``preprocessing.max_plausible_gradient``
-changes only the limit of the warning, not the design.
+**Other causes.** Real terrain steeper than 100 % over one cell is rare. It
+can occur at a quarry, a retaining wall or a cliff, or on a fine DSM at the
+edge of a tall building. Check the location in the message. If the DEM is
+correct there, you can ignore the warning or raise the limit.
+``preprocessing.max_plausible_gradient`` changes only the limit of the
+warning, not the design.
 
 Where to get a DEM
 ==================
