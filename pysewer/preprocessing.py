@@ -226,13 +226,22 @@ class DEM:
         # nodata cells that are missing from its nodata tag (e.g. an
         # untagged 0.0 border in high terrain), which would otherwise pass
         # silently and corrupt slopes, velocities and pump placement.
+        #
+        # get_elevation reads the nearest cell, so the profile steps where it
+        # crosses into the next cell. Two samples a few metres apart (the last
+        # sample is often close to the one before) can lie on two cells, and
+        # their elevations then differ by the whole cell-to-cell step. Measure
+        # the gradient over at least one cell, so that the step of a valid
+        # coarse DEM does not look like a cliff.
         max_gradient = config.preprocessing.max_plausible_gradient
+        cell = 0.0 if self.no_dem else max(abs(r) for r in self.raster.res)
         for (x0, z0), (x1, z1) in itertools.pairwise(profile):
-            if x1 > x0 and abs(z1 - z0) / (x1 - x0) > max_gradient:
+            run = max(x1 - x0, cell)
+            if x1 > x0 and abs(z1 - z0) / run > max_gradient:
                 pt = line.interpolate(x1)
                 warnings.warn(
-                    f"DEM profile implies a {abs(z1 - z0) / (x1 - x0):.0%} "
-                    f"gradient ({z0:.1f} m -> {z1:.1f} m over {x1 - x0:.1f} m) "
+                    f"DEM profile implies a {abs(z1 - z0) / run:.0%} "
+                    f"gradient ({z0:.1f} m -> {z1:.1f} m over {run:.1f} m) "
                     f"near ({pt.x:.1f}, {pt.y:.1f}). This usually means the "
                     "DEM has nodata cells not declared in its nodata tag; "
                     "check the raster's nodata value "
