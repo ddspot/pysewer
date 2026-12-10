@@ -13,6 +13,17 @@ You can view the example Jupyter notebook by clicking the link below:
 
 `View example_notebook.ipynb on GitHub <https://github.com/ddspot/pysewer/blob/main/notebooks/example_sewer_network.ipynb>`_
 
+Fetch the input data
+--------------------
+
+The tutorial notebook for the fetch downloads roads, buildings and a DEM
+for a bounding box. It shows the source, grid and margin of the fetched
+DEM, the provenance and attribution, the offline cache, Overture Maps and
+a local DEM, and designs a network from the result. It goes with the page
+:doc:`../user_guide/dem`:
+
+`View fetch_data.ipynb on GitHub <https://github.com/ddspot/pysewer/blob/main/notebooks/fetch_data.ipynb>`_
+
 Population estimate notebook
 ----------------------------
 
