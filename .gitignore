@@ -225,3 +225,6 @@ cache/
 # package data of pysewer (the "data/" rule above is for scratch folders)
 !pysewer/data/
 !pysewer/data/*.json
+
+# cache of the fetch tutorial
+notebooks/fetch_cache/

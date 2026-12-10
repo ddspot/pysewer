@@ -39,6 +39,7 @@ Inputs
     in under a minute. The
     Copernicus GLO-30 DEM is a surface model: buildings and trees raise the
     ground. Use a local bare-earth DEM with ``--dem-source PATH`` when you can.
+    :doc:`dem` explains how pysewer prepares the DEM.
 
 Area of interest of your own files
     ``--aoi W,S,E,N`` (WGS84 degrees) tells pysewer which area your files

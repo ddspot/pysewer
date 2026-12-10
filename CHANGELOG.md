@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tutorial notebook `notebooks/fetch_data.ipynb`: fetch roads, buildings
+  and a DEM for a bounding box. It shows the source, grid and margin of the
+  fetched DEM, the provenance and attribution, the offline cache, Overture
+  Maps and a local DEM, and designs a network from the result.
+- Docs page "DEM: sources, fetching and checks". It gives the requirements
+  for a DEM, the Copernicus DEM that the fetch downloads and how pysewer
+  prepares it (margin, 30 m grid, bilinear resampling, GLO-90 fill), how to
+  use your own DEM, each DEM error and warning with its fix, and where to
+  get a DEM. The API reference now has a page for `pysewer.sources`.
+
 - Depth-aware placement of lifting stations: `optimization.design_method:
   "depth_aware"`. The default `"greedy"` places a lifting station only
   where a gravity pipe would be deeper than `tmax`. `"depth_aware"` weighs

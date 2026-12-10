@@ -9,11 +9,13 @@ These pages explain how to use pysewer and how it makes its design
 decisions. Read them in this order when you start:
 
 1. :doc:`cli`: design a network from the command line, without Python code.
-2. :doc:`population`: how pysewer estimates the people in each building,
+2. :doc:`dem`: which DEM pysewer fetches, how to use your own, and what the
+   DEM errors and warnings mean.
+3. :doc:`population`: how pysewer estimates the people in each building,
    which sets the wastewater flow.
-3. :doc:`design_rules`: how pysewer sets the trench depth, the cover and the
+4. :doc:`design_rules`: how pysewer sets the trench depth, the cover and the
    stations.
-4. :doc:`design_guide`: how to choose between more stations and deeper
+5. :doc:`design_guide`: how to choose between more stations and deeper
    trenches.
 
 The tutorial notebooks on the :doc:`../examples/index` page show the same
@@ -28,6 +30,13 @@ steps in Python.
 
       ``pysewer run``, ``fetch``, ``report``, ``compare`` and the other
       subcommands, with their options.
+
+   .. grid-item-card:: DEM: sources, fetching and checks
+      :link: dem
+      :link-type: doc
+
+      The Copernicus DEM that ``fetch`` downloads, your own DEM, the DEM
+      errors and their fixes, and where to get a DEM.
 
    .. grid-item-card:: Population estimate
       :link: population
@@ -54,6 +63,7 @@ steps in Python.
    :hidden:
 
    cli
+   dem
    population
    design_rules
    design_guide

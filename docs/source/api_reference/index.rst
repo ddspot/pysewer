@@ -7,6 +7,7 @@ API reference
    :caption: Content:
 
    preprocessing
+   sources
    routing_solver
    optimization
    metrics
