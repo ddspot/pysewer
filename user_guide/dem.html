@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>DEM: sources, fetching and checks &#8212; pysewer 0.4.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-codeautolink.css?v=b2176991" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../_static/documentation_options.js?v=6c02275b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=5ae071a5"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'user_guide/dem';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Population estimate" href="population.html" />
+    <link rel="prev" title="Command line" href="cli.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">pysewer 0.4.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">DEM: sources, fetching and checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="population.html">Population estimate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design_rules.html">Trench depth, cover and stations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design_guide.html">Choosing a design: stations or depth</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">DEM: sources, fetching and checks</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <section id="dem-sources-fetching-and-checks">
+<h1>DEM: sources, fetching and checks<a class="headerlink" href="#dem-sources-fetching-and-checks" title="Link to this heading">#</a></h1>
+<p>pysewer reads the ground elevation from a digital elevation model (DEM).
+The elevation sets the slope of each pipe, the trench depth and the place
+of each station. So the DEM has a large effect on the design. This page
+explains:</p>
+<ul class="simple">
+<li><p>what pysewer needs from a DEM,</p></li>
+<li><p>which DEM <code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">fetch</span></code> downloads and how it prepares it,</p></li>
+<li><p>how to use your own DEM,</p></li>
+<li><p>what each DEM error and warning means and how to fix it,</p></li>
+<li><p>where to get a DEM.</p></li>
+</ul>
+<p>The tutorial notebook <code class="docutils literal notranslate"><span class="pre">notebooks/fetch_data.ipynb</span></code> (see
+<a class="reference internal" href="../examples/index.html"><span class="doc">Examples</span></a>) shows the fetch step by step.</p>
+<section id="what-pysewer-needs-from-a-dem">
+<h2>What pysewer needs from a DEM<a class="headerlink" href="#what-pysewer-needs-from-a-dem" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>A raster file that GDAL can read</strong>, for example a GeoTIFF.</p></li>
+<li><p><strong>A projected CRS in metres</strong>, for example a UTM zone or a national grid.
+pysewer refuses a DEM in degrees (EPSG:4326). The roads and the buildings
+are reprojected to the CRS of the DEM.</p></li>
+<li><p><strong>Coverage of all roads and buildings, with a buffer.</strong> pysewer samples
+the elevation along every road and every building connection. Each
+sample point must be inside the DEM. Roads from OpenStreetMap often reach
+past the area that you are interested in. Use a buffer of a few hundred
+metres, or clip the roads to the DEM (see below).</p></li>
+<li><p><strong>A correct nodata tag.</strong> Cells without data must have the value that
+the file declares as nodata. An untagged fill value (for example 0 or
+−32768 at the edges) looks like real ground to pysewer.</p></li>
+<li><p><strong>Ground, not surface, where you can.</strong> A digital <em>terrain</em> model (DTM,
+bare earth) gives the elevation of the ground. A digital <em>surface</em> model
+(DSM) gives the top of what is on the ground: roofs, tree crowns,
+bridges. In towns, a DSM can be several metres too high in some cells.</p></li>
+</ul>
+<p><strong>Resolution.</strong> pysewer samples each profile every
+<code class="docutils literal notranslate"><span class="pre">preprocessing.dx</span></code> metres (default 10 m) and uses the value of the
+nearest DEM cell. Pipes between houses are often 20–50 m long. A 1–5 m
+DTM gives useful slopes for such pipes. A 30 m DEM gives one or two cells
+per pipe, so the slopes of short pipes are rough. It is still useful for a
+first layout and for a large area.</p>
+</section>
+<section id="the-dem-that-pysewer-fetch-downloads">
+<h2>The DEM that <code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">fetch</span></code> downloads<a class="headerlink" href="#the-dem-that-pysewer-fetch-downloads" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">fetch</span></code>, <code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">run</span> <span class="pre">--bbox</span></code> and
+<a class="reference internal" href="../api_reference/sources.html#pysewer.sources.fetch_inputs" title="pysewer.sources.fetch_inputs"><code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.sources.fetch_inputs()</span></code></a> download a DEM with the roads and the
+buildings. You do not have to supply one. The default source is the
+<strong>Copernicus DEM GLO-30</strong>.</p>
+<section id="the-source-data">
+<h3>The source data<a class="headerlink" href="#the-source-data" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 30.0%"/>
+<col style="width: 70.0%"/>
+</colgroup>
+<tbody>
+<tr class="row-odd"><td><p>Product</p></td>
+<td><p>Copernicus DEM GLO-30 (public release), from the TanDEM-X mission
+(radar data from 2011 to 2015).</p></td>
+</tr>
+<tr class="row-even"><td><p>Type</p></td>
+<td><p>Digital <strong>surface</strong> model (DSM). Buildings, trees and bridges raise
+the elevation.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Grid</p></td>
+<td><p>1 arc-second in latitude (about 30 m). In longitude the spacing
+grows towards the poles: 1 arc-second up to 50°, 1.5 arc-seconds
+from 50° to 60°, 2 arc-seconds from 60° to 70°, and more above.</p></td>
+</tr>
+<tr class="row-even"><td><p>Heights</p></td>
+<td><p>Metres above the EGM2008 geoid.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Accuracy</p></td>
+<td><p>The producer states an absolute vertical accuracy better than 4 m
+(90 % of the points). Locally, in towns and forests, the errors can
+be larger because the DSM shows roofs and trees.</p></td>
+</tr>
+<tr class="row-even"><td><p>Distribution</p></td>
+<td><p>Cloud Optimized GeoTIFF tiles of 1° × 1° on AWS open data
+(<code class="docutils literal notranslate"><span class="pre">copernicus-dem-30m</span></code>). No account is needed.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Gaps</p></td>
+<td><p>GLO-30 has no public tiles for some areas, for example Armenia and
+Azerbaijan. There, pysewer uses the <strong>GLO-90</strong> tile (3 arc-seconds,
+about 90 m) of the same 1° cell.</p></td>
+</tr>
+<tr class="row-even"><td><p>Licence</p></td>
+<td><p>Free use, with attribution. pysewer records the attribution string
+(see <a class="reference internal" href="#provenance-and-attribution">Provenance and attribution</a>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="what-pysewer-does-to-it">
+<h3>What pysewer does to it<a class="headerlink" href="#what-pysewer-does-to-it" title="Link to this heading">#</a></h3>
+<p>The DEM in the cache is <strong>not</strong> the original tile. pysewer prepares it in
+these steps:</p>
+<ol class="arabic simple">
+<li><p><strong>Area.</strong> It takes the bounding box plus a <strong>margin of 200 m</strong> on each
+side. It reads twice that margin (400 m) from the tiles, so that the
+reprojected grid has no empty cells at its edges.</p></li>
+<li><p><strong>Tiles.</strong> It downloads the window of each GLO-30 tile that touches this
+area. For a 1° cell without a GLO-30 tile, it takes the GLO-90 tile and
+logs a warning. If no tile exists at all (for example open water), it
+stops with <code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">Copernicus</span> <span class="pre">DEM</span> <span class="pre">tile</span> <span class="pre">(GLO-30</span> <span class="pre">or</span> <span class="pre">GLO-90)</span> <span class="pre">covers</span> <span class="pre">...</span></code>.</p></li>
+<li><p><strong>Mosaic.</strong> It merges the tiles in their own CRS (EPSG:4326). If GLO-30
+and GLO-90 tiles are mixed, it merges them on the finest grid with
+bilinear resampling.</p></li>
+<li><p><strong>Reprojection.</strong> It reprojects the mosaic to the working CRS on a
+<strong>30 m grid</strong>, with <strong>bilinear resampling</strong>. The working CRS is the UTM
+zone of the box, unless you give <code class="docutils literal notranslate"><span class="pre">crs</span></code> (<code class="docutils literal notranslate"><span class="pre">--crs</span></code>). The grid corners
+are multiples of 30 m in that CRS.</p></li>
+<li><p><strong>File.</strong> It writes a float32 GeoTIFF with nodata −9999 to the cache
+folder (<code class="docutils literal notranslate"><span class="pre">dem_copernicus_&lt;key&gt;.tif</span></code>), with a JSON file beside it that
+records the GLO-90 tiles used, if any.</p></li>
+</ol>
+<p>So the fetched DEM is <strong>resampled twice</strong>: once when the tiles are merged
+(only if GLO-30 and GLO-90 are mixed) and once when it is reprojected. The
+grid is 30 m, but the detail is never finer than the source: 30 m for
+GLO-30 cells, and 90 m for GLO-90 cells. Bilinear resampling also smooths
+sharp edges a little, for example at embankments.</p>
+<p>OpenStreetMap buildings that cross the edge of the box stay whole, and
+some roads reach a little past it. The 200 m margin of the DEM covers
+them. Overture roads are cut exactly at the box. So a fetched data set does not normally give
+the error “outside the DEM extent”.</p>
+<figure class="align-default" id="id1">
+<a class="reference internal image-reference" href="../_images/fetch_dem.png"><img alt="A fetched 30 m DEM with roads, buildings and the bounding box." src="../_images/fetch_dem.png" style="width: 75%;"/>
+</a>
+<figcaption>
+<p><span class="caption-text">A DEM fetched for a 0.7 km × 0.55 km box in Leipzig. The red line is
+the bounding box; the DEM reaches about 200 m past it. Single bright
+or dark cells among smooth terrain are typical of a DSM in a town:
+they show the tops of buildings and trees, not the ground.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+</section>
+<section id="provenance-and-attribution">
+<h3>Provenance and attribution<a class="headerlink" href="#provenance-and-attribution" title="Link to this heading">#</a></h3>
+<p>The provenance of the fetch (<code class="docutils literal notranslate"><span class="pre">inputs.provenance</span></code>, and the metadata of the
+network bundle) records for the DEM: the source, the URL template, the
+attribution, the CRS, the bounding box, the fetch time, whether the cache
+was used, and the GLO-90 tiles used. When GLO-90 tiles were used, the
+source reads <code class="docutils literal notranslate"><span class="pre">Copernicus</span> <span class="pre">GLO-30</span> <span class="pre">(GLO-90</span> <span class="pre">where</span> <span class="pre">GLO-30</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">tile)</span></code> and a
+<code class="docutils literal notranslate"><span class="pre">resolution_note</span></code> names the cells.</p>
+<p>Because pysewer resamples the DEM, the result is a <em>derived</em> product. Its
+attribution is <a class="reference internal" href="../api_reference/sources.html#pysewer.sources.COPERNICUS_DERIVED_ATTRIBUTION" title="pysewer.sources.COPERNICUS_DERIVED_ATTRIBUTION"><code class="xref py py-data docutils literal notranslate"><span class="pre">pysewer.sources.COPERNICUS_DERIVED_ATTRIBUTION</span></code></a>:
+“produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus
+Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
+Union and ESA; all rights reserved”. Put it on maps and in reports that
+use the fetched DEM.</p>
+</section>
+<section id="cache-and-offline-use">
+<h3>Cache and offline use<a class="headerlink" href="#cache-and-offline-use" title="Link to this heading">#</a></h3>
+<p>The cache key is the rounded bounding box, the CRS and the DEM source. A
+second fetch of the same box reads the cache. With <code class="docutils literal notranslate"><span class="pre">--offline</span></code>
+(<code class="docutils literal notranslate"><span class="pre">offline=True</span></code>) pysewer never uses the network and stops with
+<code class="docutils literal notranslate"><span class="pre">OfflineCacheMissError</span></code> (exit code 5) if the DEM is not in the cache.
+<a class="reference internal" href="../api_reference/sources.html#pysewer.sources.fetch_dem" title="pysewer.sources.fetch_dem"><code class="xref py py-func docutils literal notranslate"><span class="pre">pysewer.sources.fetch_dem()</span></code></a> fetches only the DEM, with the same cache
+files and without the area limit of <code class="docutils literal notranslate"><span class="pre">fetch_inputs</span></code>.</p>
+</section>
+</section>
+<section id="use-your-own-dem">
+<h2>Use your own DEM<a class="headerlink" href="#use-your-own-dem" title="Link to this heading">#</a></h2>
+<p>There are two ways.</p>
+<p><strong>As the DEM of the run</strong> (<code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">run</span> <span class="pre">--dem</span> <span class="pre">dem.tif</span> <span class="pre">...</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Inputs(dem="dem.tif",</span> <span class="pre">...)</span></code>, <code class="docutils literal notranslate"><span class="pre">ModelDomain("dem.tif",</span> <span class="pre">...)</span></code>). pysewer
+uses the file as it is. The file must meet the requirements above. You are
+responsible for its CRS and its coverage.</p>
+<p><strong>As the DEM source of a fetch</strong> (<code class="docutils literal notranslate"><span class="pre">--dem-source</span> <span class="pre">dem.tif</span></code>,
+<code class="docutils literal notranslate"><span class="pre">fetch_inputs(bbox,</span> <span class="pre">dem_source="dem.tif")</span></code>). pysewer fetches the roads and
+the buildings and takes the DEM from your file:</p>
+<ul class="simple">
+<li><p>It reads only the bounding box plus twice the margin (400 m) from the
+file. A large national DEM is fine.</p></li>
+<li><p>It <strong>keeps the cell size</strong> of your DEM.</p></li>
+<li><p>If the file is in another CRS than the working CRS, it reprojects that
+window with bilinear resampling and writes it to the cache.</p></li>
+<li><p>If the file is already in the working CRS and at most 4 times the size
+of the window, it uses the file directly, without a copy.</p></li>
+<li><p>Without <code class="docutils literal notranslate"><span class="pre">crs</span></code>, a projected DEM keeps its own CRS. A DEM in degrees is
+reprojected to the UTM zone of the box.</p></li>
+<li><p>It stops with <code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">DEM</span> <span class="pre">...</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">overlap</span> <span class="pre">the</span> <span class="pre">bounding</span> <span class="pre">box</span></code> if the
+file does not cover the box at all.</p></li>
+</ul>
+<section id="what-pysewer-does-when-it-loads-a-dem">
+<h3>What pysewer does when it loads a DEM<a class="headerlink" href="#what-pysewer-does-when-it-loads-a-dem" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>If the DEM has a nodata tag, pysewer reads the DEM into memory and
+replaces the nodata cells with 0. The file does not change. The value 0
+then means “no data”. So a cell whose real elevation is
+exactly 0.00 m also counts as nodata. This can matter on coasts and
+below sea level.</p></li>
+<li><p>It samples each road and connection every <code class="docutils literal notranslate"><span class="pre">preprocessing.dx</span></code> metres,
+plus the end point, and takes the value of the nearest cell. It rounds
+the elevation to 0.01 m.</p></li>
+</ul>
+</section>
+</section>
+<section id="errors-and-warnings">
+<h2>Errors and warnings<a class="headerlink" href="#errors-and-warnings" title="Link to this heading">#</a></h2>
+<p>pysewer checks the DEM in several places. The table lists each message
+and its fix.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 32.0%"/>
+<col style="width: 30.0%"/>
+<col style="width: 38.0%"/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Message</p></th>
+<th class="head"><p>Cause</p></th>
+<th class="head"><p>Fix</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">DEM</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">CRS</span></code></p></td>
+<td><p>The file has no coordinate reference system.</p></td>
+<td><p>Set the CRS that the data is in, for example
+<code class="docutils literal notranslate"><span class="pre">gdal_edit.py</span> <span class="pre">-a_srs</span> <span class="pre">EPSG:25833</span> <span class="pre">dem.tif</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">DEM</span> <span class="pre">CRS</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">projected</span> <span class="pre">(metres)</span></code></p></td>
+<td><p>The DEM is in degrees (for example EPSG:4326).</p></td>
+<td><p>Reproject it, for example
+<code class="docutils literal notranslate"><span class="pre">gdalwarp</span> <span class="pre">-t_srs</span> <span class="pre">EPSG:32633</span> <span class="pre">-r</span> <span class="pre">bilinear</span> <span class="pre">in.tif</span> <span class="pre">out.tif</span></code>, or use
+it as <code class="docutils literal notranslate"><span class="pre">--dem-source</span></code>, which reprojects it for you.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">Elevation</span> <span class="pre">Data</span> <span class="pre">for</span> <span class="pre">Coordinates</span> <span class="pre">X</span> <span class="pre">Y:</span> <span class="pre">the</span> <span class="pre">point</span> <span class="pre">is</span> <span class="pre">outside</span> <span class="pre">the</span>
+<span class="pre">DEM</span> <span class="pre">extent</span></code></p></td>
+<td><p>A road or a connection reaches past the DEM. The message gives the
+DEM bounds.</p></td>
+<td><p>Use a DEM that covers the roads with a buffer, or clip the roads to
+the DEM (see below). With <code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">fetch</span></code> this does not normally
+happen.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">Elevation</span> <span class="pre">Data</span> <span class="pre">for</span> <span class="pre">Coordinates</span> <span class="pre">X</span> <span class="pre">Y:</span> <span class="pre">the</span> <span class="pre">DEM</span> <span class="pre">cell</span> <span class="pre">at</span> <span class="pre">this</span> <span class="pre">point</span>
+<span class="pre">is</span> <span class="pre">nodata</span></code></p></td>
+<td><p>The point is inside the DEM, on a nodata cell: a gap in the data,
+a lake, or an empty edge after a reprojection.</p></td>
+<td><p>Fill the gap (for example <code class="docutils literal notranslate"><span class="pre">gdal_fillnodata.py</span></code>), or clip the
+roads away from it. Clip a cell or two inside the edge of a
+reprojected DEM.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DEM</span> <span class="pre">profile</span> <span class="pre">implies</span> <span class="pre">a</span> <span class="pre">N%</span> <span class="pre">gradient</span> <span class="pre">...</span></code>
+(a warning, <code class="docutils literal notranslate"><span class="pre">preprocessing.max_plausible_gradient</span></code>)</p></td>
+<td><p>The gradient between two samples next to each other, measured over
+at least one DEM cell, is more than the limit (default 1.0, so
+100 %). See <a class="reference internal" href="#the-steep-gradient-warning">The steep-gradient warning</a>.</p></td>
+<td><p>Check the location in the message. Act on it only if the DEM is
+wrong there.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">Copernicus</span> <span class="pre">DEM</span> <span class="pre">tile</span> <span class="pre">(GLO-30</span> <span class="pre">or</span> <span class="pre">GLO-90)</span> <span class="pre">covers</span> <span class="pre">...</span></code></p></td>
+<td><p>The fetch found no tile for the box, for example over open water.</p></td>
+<td><p>Use a local DEM with <code class="docutils literal notranslate"><span class="pre">--dem-source</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DemConnectionError</span></code></p></td>
+<td><p>The Copernicus server cannot be reached.</p></td>
+<td><p>Check the internet connection, or use the cache with <code class="docutils literal notranslate"><span class="pre">--offline</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OfflineCacheMissError</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--offline</span></code> and the DEM of this box and CRS is not in the cache.</p></td>
+<td><p>Fetch once with a network, with the same box, CRS and cache folder.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="clip-the-roads-to-the-dem">
+<h3>Clip the roads to the DEM<a class="headerlink" href="#clip-the-roads-to-the-dem" title="Link to this heading">#</a></h3>
+<p>If you cannot get a larger DEM, clip the roads (and the buildings) to the
+DEM, a little inside its edge:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">geopandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gpd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">rasterio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">shapely.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">box</span>
+
+<span class="k">with</span> <span class="n">rasterio</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"dem.tif"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">inner</span> <span class="o">=</span> <span class="n">box</span><span class="p">(</span><span class="o">*</span><span class="n">src</span><span class="o">.</span><span class="n">bounds</span><span class="p">)</span><span class="o">.</span><span class="n">buffer</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span> <span class="o">*</span> <a class="sphinx-codeautolink-a" href="https://docs.python.org/3/builtins/functions.html#max"><span class="nb">max</span></a><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">res</span><span class="p">))</span>  <span class="c1"># two cells inside</span>
+    <span class="n">crs</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">crs</span>
+
+<span class="n">roads</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="s2">"roads.gpkg"</span><span class="p">)</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="n">crs</span><span class="p">)</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">inner</span><span class="p">)</span>
+<span class="n">buildings</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="s2">"buildings.gpkg"</span><span class="p">)</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="n">crs</span><span class="p">)</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">inner</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The two-cell buffer keeps the roads away from the edge cells, which are
+often nodata after a reprojection.</p>
+</section>
+<section id="the-steep-gradient-warning">
+<h3>The steep-gradient warning<a class="headerlink" href="#the-steep-gradient-warning" title="Link to this heading">#</a></h3>
+<p>pysewer compares each sample of a profile with the one before it. It
+divides the change in elevation by the distance between the two samples,
+or by the DEM cell size if that is larger. If the result is more than
+<code class="docutils literal notranslate"><span class="pre">preprocessing.max_plausible_gradient</span></code> (default 1.0, so 100 %), it
+gives the warning once for that profile.</p>
+<p><strong>Why at least one cell.</strong> pysewer takes the value of the nearest cell, so
+a profile steps where it crosses from one cell to the next. On a coarse
+DSM, two cells next to each other can differ by several metres (roofs,
+trees, embankments). The last sample of a profile is often only a few
+metres from the one before it. Over that short distance, a valid cell step
+would look like a cliff. Over one cell it is a plausible gradient, so a
+valid coarse DEM does not give the warning.</p>
+<p><strong>The usual cause: untagged nodata.</strong> The DEM has cells without data that
+are not tagged as nodata, for example a border of 0 in high terrain. The
+profile then drops by hundreds of metres within one cell. These values
+corrupt the slopes, the velocities and the station places without any
+error. The message shows the two elevations: a drop to 0 or to a large
+negative value means untagged nodata. Fix the tag, for example
+<code class="docutils literal notranslate"><span class="pre">gdal_edit.py</span> <span class="pre">-a_nodata</span> <span class="pre">0</span> <span class="pre">dem.tif</span></code> (only if 0 is never a real elevation
+in the area), and run again.</p>
+<p><strong>Other causes.</strong> Real terrain steeper than 100 % over one cell is rare. It
+can occur at a quarry, a retaining wall or a cliff, or on a fine DSM at the
+edge of a tall building. Check the location in the message. If the DEM is
+correct there, you can ignore the warning or raise the limit.
+<code class="docutils literal notranslate"><span class="pre">preprocessing.max_plausible_gradient</span></code> changes only the limit of the
+warning, not the design.</p>
+</section>
+</section>
+<section id="where-to-get-a-dem">
+<h2>Where to get a DEM<a class="headerlink" href="#where-to-get-a-dem" title="Link to this heading">#</a></h2>
+<p>Use the best DEM that exists for your area, in this order:</p>
+<ol class="arabic simple">
+<li><p>a national or regional <strong>LiDAR DTM</strong> (bare earth, 0.5–5 m),</p></li>
+<li><p>a global <strong>bare-earth</strong> model (30 m),</p></li>
+<li><p>a global <strong>surface</strong> model (30 m), for example the Copernicus DEM that
+<code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">fetch</span></code> downloads.</p></li>
+</ol>
+<section id="national-and-regional-lidar-dtms">
+<h3>National and regional LiDAR DTMs<a class="headerlink" href="#national-and-regional-lidar-dtms" title="Link to this heading">#</a></h3>
+<p>Many countries publish a LiDAR DTM as open data. Some examples:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 25.0%"/>
+<col style="width: 35.0%"/>
+<col style="width: 40.0%"/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Area</p></th>
+<th class="head"><p>Product</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Germany</p></td>
+<td><p>DGM1 of the federal states</p></td>
+<td><p>1 m. Open data in most states, from the state geoportal.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Netherlands</p></td>
+<td><p>AHN (Actueel Hoogtebestand Nederland)</p></td>
+<td><p>0.5 m, open data.</p></td>
+</tr>
+<tr class="row-even"><td><p>England</p></td>
+<td><p>Environment Agency LiDAR Composite DTM</p></td>
+<td><p>1 m (and 2 m), Open Government Licence.</p></td>
+</tr>
+<tr class="row-odd"><td><p>France</p></td>
+<td><p>IGN RGE ALTI, LiDAR HD</p></td>
+<td><p>1 m and finer, open data.</p></td>
+</tr>
+<tr class="row-even"><td><p>Switzerland</p></td>
+<td><p>swisstopo swissALTI3D</p></td>
+<td><p>0.5 m and 2 m, open data.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Denmark</p></td>
+<td><p>Danmarks Højdemodel (DHM)</p></td>
+<td><p>0.4 m, open data.</p></td>
+</tr>
+<tr class="row-even"><td><p>USA</p></td>
+<td><p>USGS 3D Elevation Program (3DEP)</p></td>
+<td><p>1 m where LiDAR exists, otherwise 1/3 arc-second (about 10 m);
+public domain.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Many other countries, states and cities have similar products. Search the
+national mapping agency or the open-data portal for “DTM”, “DGM”,
+“bare-earth” or “LiDAR”. Check the licence, the CRS and the height system
+of each product. Use a DTM, not a DSM, when both exist.</p>
+</section>
+<section id="global-dems">
+<h3>Global DEMs<a class="headerlink" href="#global-dems" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 22.0%"/>
+<col style="width: 18.0%"/>
+<col style="width: 60.0%"/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>DEM</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Copernicus GLO-30</p></td>
+<td><p>surface</p></td>
+<td><p>30 m, data from 2011–2015. Built into pysewer
+(<code class="docutils literal notranslate"><span class="pre">dem_source="copernicus"</span></code>). GLO-90 (90 m) fills its gaps.</p></td>
+</tr>
+<tr class="row-odd"><td><p>FABDEM</p></td>
+<td><p>bare earth</p></td>
+<td><p>30 m. The Copernicus DEM with buildings and forests removed by
+machine learning. Often the best global choice in towns. <strong>Licence
+CC BY-NC-SA 4.0: non-commercial use only.</strong> Download it and use it
+with <code class="docutils literal notranslate"><span class="pre">--dem-source</span> <span class="pre">PATH</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>NASADEM</p></td>
+<td><p>surface</p></td>
+<td><p>30 m, an improved SRTM from radar data of February 2000. Public
+domain. Older than Copernicus.</p></td>
+</tr>
+<tr class="row-odd"><td><p>ALOS World 3D (AW3D30)</p></td>
+<td><p>surface</p></td>
+<td><p>30 m, from JAXA, from optical images. Free, with registration.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><a class="reference external" href="https://opentopography.org">OpenTopography</a> serves most of these global
+DEMs, and some national LiDAR data, for a bounding box. It needs a free
+API key.</p>
+<p>A global 30 m DEM is a good start for a first layout or for an area
+without a LiDAR DTM. For a design that you will build, use a DTM with 1–5 m
+cells and check the result in the field.</p>
+</section>
+</section>
+</section>
+
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="cli.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Command line</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="population.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Population estimate</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-pysewer-needs-from-a-dem">What pysewer needs from a DEM</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-dem-that-pysewer-fetch-downloads">The DEM that <code class="docutils literal notranslate"><span class="pre">pysewer</span> <span class="pre">fetch</span></code> downloads</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-source-data">The source data</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-pysewer-does-to-it">What pysewer does to it</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#provenance-and-attribution">Provenance and attribution</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#cache-and-offline-use">Cache and offline use</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#use-your-own-dem">Use your own DEM</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-pysewer-does-when-it-loads-a-dem">What pysewer does when it loads a DEM</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#errors-and-warnings">Errors and warnings</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#clip-the-roads-to-the-dem">Clip the roads to the DEM</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-steep-gradient-warning">The steep-gradient warning</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-to-get-a-dem">Where to get a DEM</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#national-and-regional-lidar-dtms">National and regional LiDAR DTMs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#global-dems">Global DEMs</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/user_guide/dem.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2022 - 2026, the pysewer developers from UFZ.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

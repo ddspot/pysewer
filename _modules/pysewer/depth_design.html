@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pysewer.depth_design &#8212; pysewer 0.4.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-codeautolink.css?v=b2176991" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=6c02275b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=5ae071a5"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pysewer/depth_design';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">pysewer 0.4.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">pysewer.depth_design</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <h1>Source code for pysewer.depth_design</h1><div class="highlight"><pre>
+<span></span><span class="c1"># SPDX-FileCopyrightText: 2025 Helmholtz Centre for Environmental Research (UFZ)</span>
+<span class="c1"># SPDX-License-Identifier: GPL-3.0-only</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Depth-aware placement of lifting stations.</span>
+
+<span class="sd">The greedy design step places a lifting station only where a gravity pipe</span>
+<span class="sd">would be deeper than ``tmax``. Up to ``tmax``, depth has no cost, so pipes</span>
+<span class="sd">get deeper and deeper. This module weighs the excavation against the cost of</span>
+<span class="sd">a station over the whole routed network and returns the lifting stations</span>
+<span class="sd">that give the lowest total cost.</span>
+
+<span class="sd">The cost model</span>
+<span class="sd">--------------</span>
+<span class="sd">All costs are in metres of shallow gravity pipe, the unit of</span>
+<span class="sd">``optimization.station_cost``:</span>
+
+<span class="sd">* one metre of gravity pipe at depth ``d`` costs</span>
+<span class="sd">  ``1 + excavation_weight * d**2``;</span>
+<span class="sd">* a pumping or lifting station costs ``station_cost``;</span>
+<span class="sd">* one metre of pressure main costs as one metre of gravity pipe at its depth.</span>
+
+<span class="sd">Gravity first (``gravity_first=True``) uses a station cost larger than any</span>
+<span class="sd">excavation. The plan then has the fewest public stations, and the least</span>
+<span class="sd">excavation among those.</span>
+
+<span class="sd">The method</span>
+<span class="sd">----------</span>
+<span class="sd">After routing, the network is a tree. The pipes are laid as in</span>
+<span class="sd">:func:`pysewer.optimization.calculate_hydraulic_parameters`: a pipe starts at</span>
+<span class="sd">the depth of its deepest inflow (or at its minimum depth after a station),</span>
+<span class="sd">and falls at its minimum slope, never shallower than its minimum depth. Thus</span>
+<span class="sd">the only free decision is where to put a lifting station. A dynamic program</span>
+<span class="sd">from the head nodes to the sink makes this decision exactly, for depths on a</span>
+<span class="sd">grid of ``step`` metres:</span>
+
+<span class="sd">* ``C[v][j]``: the lowest cost of everything upstream of node ``v`` when</span>
+<span class="sd">  every pipe into ``v`` arrives at most ``grid[j]`` deep. ``D[v][j]``: the</span>
+<span class="sd">  exact arrival depth of that state.</span>
+<span class="sd">* For a pipe ``u -&gt; v``: lay it by gravity from each state of ``u``, or put a</span>
+<span class="sd">  lifting station at ``u`` (start at the minimum depth, at the cost of a</span>
+<span class="sd">  station plus the cheapest state of ``u``). Record the cost for each</span>
+<span class="sd">  arrival depth at ``v``.</span>
+<span class="sd">* At the sink, take the cheapest state and trace the decisions back.</span>
+
+<span class="sd">Each state keeps the exact depth at which its pipes arrive; the grid only</span>
+<span class="sd">groups the states. (Rounding the depths up to the grid would add up along a</span>
+<span class="sd">chain of pipes and give too many stations.)</span>
+
+<span class="sd">:func:`design_with_plan` lays the network with these stations</span>
+<span class="sd">(``calculate_hydraulic_parameters(..., lifting_stations=...)``). The final</span>
+<span class="sd">diameters can differ from the estimates of the plan, so it plans again with</span>
+<span class="sd">the final diameters and keeps the best design.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.config.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.helper</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_node_keys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.optimization</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">_edge_estimate</span><span class="p">,</span>
+    <span class="n">_min_slope_of</span><span class="p">,</span>
+    <span class="n">calculate_hydraulic_parameters</span><span class="p">,</span>
+    <span class="n">min_invert_depth</span><span class="p">,</span>
+    <span class="n">reverse_bfs</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">GRID_STEP</span> <span class="o">=</span> <span class="mf">0.05</span>
+<span class="n">_LIFT</span> <span class="o">=</span> <span class="o">-</span><span class="mi">2</span>
+<span class="n">_PUMP</span> <span class="o">=</span> <span class="o">-</span><span class="mi">3</span>
+
+
+<div class="viewcode-block" id="excavation_cost">
+<a class="viewcode-back" href="../../api_reference/depth_design.html#pysewer.depth_design.excavation_cost">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">excavation_cost</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">d0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">d1</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Cost of a pipe whose depth goes linearly from ``d0`` to ``d1``.</span>
+
+<span class="sd">    The integral of ``1 + weight * d**2`` over the length, in metres of</span>
+<span class="sd">    shallow pipe.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">length</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">weight</span> <span class="o">*</span> <span class="p">(</span><span class="n">d0</span> <span class="o">*</span> <span class="n">d0</span> <span class="o">+</span> <span class="n">d0</span> <span class="o">*</span> <span class="n">d1</span> <span class="o">+</span> <span class="n">d1</span> <span class="o">*</span> <span class="n">d1</span><span class="p">)</span> <span class="o">/</span> <span class="mf">3.0</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="walk_depths">
+<a class="viewcode-back" href="../../api_reference/depth_design.html#pysewer.depth_design.walk_depths">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">walk_depths</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">min_slope</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">tmin</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">tmax</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Lay one pipe from several start depths at once.</span>
+
+<span class="sd">    The same rule as :func:`pysewer.optimization.needs_pump`: the invert falls</span>
+<span class="sd">    at ``min_slope``; where the ground falls faster, it follows the ground at</span>
+<span class="sd">    ``tmin``; the pipe is not feasible where it would be deeper than ``tmax``.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    profile : list of (x, z)</span>
+<span class="sd">        The ground profile.</span>
+<span class="sd">    starts : array of float</span>
+<span class="sd">        Start depths [m].</span>
+<span class="sd">    min_slope : float</span>
+<span class="sd">        Negative (drop per length).</span>
+<span class="sd">    tmin, tmax : float</span>
+<span class="sd">        Minimum and maximum depth [m].</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple of arrays</span>
+<span class="sd">        ``(end_depth, feasible, depth_squared_integral)``, one value per start.</span>
+<span class="sd">        ``depth_squared_integral`` is the integral of ``d**2`` over the length.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">profile</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">profile</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">starts</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">invert</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">starts</span>
+    <span class="n">depth</span> <span class="o">=</span> <span class="n">starts</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">feasible</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">starts</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">sq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">starts</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">dx</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="n">nxt</span> <span class="o">=</span> <span class="n">invert</span> <span class="o">+</span> <span class="n">dx</span> <span class="o">*</span> <span class="n">min_slope</span>
+        <span class="n">feasible</span> <span class="o">&amp;=</span> <span class="o">~</span><span class="p">(</span><span class="n">nxt</span> <span class="o">&lt;</span> <span class="n">y</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">tmax</span><span class="p">)</span>
+        <span class="n">invert</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">nxt</span><span class="p">,</span> <span class="n">y</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">tmin</span><span class="p">)</span>
+        <span class="n">d_new</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">invert</span>
+        <span class="n">sq</span> <span class="o">+=</span> <span class="n">dx</span> <span class="o">*</span> <span class="p">(</span><span class="n">depth</span> <span class="o">*</span> <span class="n">depth</span> <span class="o">+</span> <span class="n">depth</span> <span class="o">*</span> <span class="n">d_new</span> <span class="o">+</span> <span class="n">d_new</span> <span class="o">*</span> <span class="n">d_new</span><span class="p">)</span> <span class="o">/</span> <span class="mf">3.0</span>
+        <span class="n">depth</span> <span class="o">=</span> <span class="n">d_new</span>
+    <span class="k">return</span> <span class="n">depth</span><span class="p">,</span> <span class="n">feasible</span><span class="p">,</span> <span class="n">sq</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scatter_min</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">idx</span><span class="p">,</span> <span class="n">cost</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">depth</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Lowest cost per index, with its tag and depth (later = cheaper wins).&quot;&quot;&quot;</span>
+    <span class="n">best</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+    <span class="n">arg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">dep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">cost</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">&quot;stable&quot;</span><span class="p">)</span>
+    <span class="n">best</span><span class="p">[</span><span class="n">idx</span><span class="p">[</span><span class="n">order</span><span class="p">]]</span> <span class="o">=</span> <span class="n">cost</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+    <span class="n">arg</span><span class="p">[</span><span class="n">idx</span><span class="p">[</span><span class="n">order</span><span class="p">]]</span> <span class="o">=</span> <span class="n">tag</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+    <span class="n">dep</span><span class="p">[</span><span class="n">idx</span><span class="p">[</span><span class="n">order</span><span class="p">]]</span> <span class="o">=</span> <span class="n">depth</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">best</span><span class="p">,</span> <span class="n">arg</span><span class="p">,</span> <span class="n">dep</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_cummin</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="n">arg</span><span class="p">,</span> <span class="n">dep</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Cumulative minimum over the arrival bound, keeping tags and depths.&quot;&quot;&quot;</span>
+    <span class="n">run</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="o">.</span><span class="n">accumulate</span><span class="p">(</span><span class="n">best</span><span class="p">)</span>
+    <span class="n">take</span> <span class="o">=</span> <span class="n">best</span> <span class="o">&lt;=</span> <span class="n">run</span>
+    <span class="n">src</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="o">.</span><span class="n">accumulate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">take</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">best</span><span class="p">)),</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">run</span><span class="p">,</span> <span class="n">arg</span><span class="p">[</span><span class="n">src</span><span class="p">],</span> <span class="n">dep</span><span class="p">[</span><span class="n">src</span><span class="p">]</span>
+
+
+<div class="viewcode-block" id="plan_lifting_stations">
+<a class="viewcode-back" href="../../api_reference/depth_design.html#pysewer.depth_design.plan_lifting_stations">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">plan_lifting_stations</span><span class="p">(</span>
+    <span class="n">G</span><span class="p">,</span>
+    <span class="n">sinks</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">station_cost</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">excavation_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">GRID_STEP</span><span class="p">,</span>
+    <span class="n">diameters</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pressurized_diameter</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">include_private_sewer</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">combined_sewer_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">gravity_first</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">edge_diameters</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Plan the lifting stations of a routed network for the lowest total cost.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    G : networkx.DiGraph</span>
+<span class="sd">        The routed network after :func:`pysewer.estimate_peakflow` (edges</span>
+<span class="sd">        with ``profile``, nodes with ``peak_flow``). It is not changed.</span>
+<span class="sd">    sinks : list</span>
+<span class="sd">        The sink nodes.</span>
+<span class="sd">    station_cost : float, optional</span>
+<span class="sd">        Cost of one station [m of pipe]. Default ``optimization.station_cost``.</span>
+<span class="sd">    excavation_weight : float, optional</span>
+<span class="sd">        Default ``optimization.excavation_weight``.</span>
+<span class="sd">    step : float, optional</span>
+<span class="sd">        The depth grid [m]. Default 0.05 m.</span>
+<span class="sd">    diameters, roughness, pressurized_diameter, include_private_sewer,</span>
+<span class="sd">    combined_sewer_factor</span>
+<span class="sd">        As in :func:`pysewer.calculate_hydraulic_parameters`.</span>
+<span class="sd">    gravity_first : bool, optional</span>
+<span class="sd">        Plan for the fewest public stations first, and for the least</span>
+<span class="sd">        excavation second. ``station_cost`` is then ignored: each station</span>
+<span class="sd">        costs more than the excavation of the whole network</span>
+<span class="sd">        (:func:`gravity_first_station_cost`).</span>
+<span class="sd">    edge_diameters : dict, optional</span>
+<span class="sd">        ``{(u, v): diameter}``, for example the diameters of an earlier</span>
+<span class="sd">        design. The plan uses them instead of its estimates, where given.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        ``lifting_stations`` (list of nodes), ``cost`` (the planned total cost</span>
+<span class="sd">        [m of pipe], as :func:`design_cost` counts it with ``station_cost``),</span>
+<span class="sd">        ``excavation`` (the cost without the stations), ``n_pumping_stations``</span>
+<span class="sd">        (the public pumps the plan needs; pumps at buildings are private),</span>
+<span class="sd">        ``method`` (``&quot;depth_aware&quot;`` or ``&quot;gravity_first&quot;``),</span>
+<span class="sd">        ``station_cost``, ``excavation_weight`` and ``step``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">get_config</span><span class="p">()</span>
+    <span class="n">opt</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">optimization</span>
+    <span class="n">station_cost</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">station_cost</span> <span class="k">if</span> <span class="n">station_cost</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">station_cost</span>
+    <span class="n">weight</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">excavation_weight</span> <span class="k">if</span> <span class="n">excavation_weight</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">excavation_weight</span>
+    <span class="n">diameters</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">diameters</span> <span class="k">if</span> <span class="n">diameters</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">diameters</span>
+    <span class="n">roughness</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">roughness</span> <span class="k">if</span> <span class="n">roughness</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">roughness</span>
+    <span class="n">pressurized_diameter</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">opt</span><span class="o">.</span><span class="n">pressurized_diameter</span> <span class="k">if</span> <span class="n">pressurized_diameter</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">pressurized_diameter</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">include_private_sewer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">include_private_sewer</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">preprocessing</span><span class="o">.</span><span class="n">add_private_sewer</span>
+    <span class="n">tmax</span><span class="p">,</span> <span class="n">start_depth</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">tmax</span><span class="p">,</span> <span class="n">opt</span><span class="o">.</span><span class="n">min_trench_depth</span>
+    <span class="n">plan_station_cost</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">gravity_first_station_cost</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">weight</span><span class="p">,</span> <span class="n">tmax</span><span class="p">)</span> <span class="k">if</span> <span class="n">gravity_first</span> <span class="k">else</span> <span class="n">station_cost</span>
+    <span class="p">)</span>
+    <span class="n">t_pressure</span> <span class="o">=</span> <span class="n">min_invert_depth</span><span class="p">(</span><span class="n">pressurized_diameter</span><span class="p">)</span>
+
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">tmax</span> <span class="o">+</span> <span class="n">step</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">,</span> <span class="n">step</span><span class="p">)</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span>
+    <span class="n">zero</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="n">buildings</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">get_node_keys</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s2">&quot;node_type&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">&quot;building&quot;</span><span class="p">))</span>
+    <span class="n">lifts</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">n_pumps</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">sink</span> <span class="ow">in</span> <span class="n">sinks</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">sink</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">G</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">cost_in</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># node -&gt; cost array over the arrival bound</span>
+        <span class="n">depth_in</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># node -&gt; exact arrival depth of each state</span>
+        <span class="n">diam_in</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># node -&gt; largest estimated inflow diameter</span>
+        <span class="n">choice</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># edge -&gt; (tags per bound, best state of upstream)</span>
+        <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">reverse_bfs</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sink</span><span class="p">,</span> <span class="n">include_private_sewer</span><span class="o">=</span><span class="n">include_private_sewer</span><span class="p">):</span>
+            <span class="n">cu</span> <span class="o">=</span> <span class="n">cost_in</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">zero</span><span class="p">)</span>
+            <span class="n">du</span> <span class="o">=</span> <span class="n">depth_in</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">zero</span><span class="p">)</span>
+            <span class="n">profile</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">edges</span><span class="p">[</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">][</span><span class="s2">&quot;profile&quot;</span><span class="p">]</span>
+            <span class="n">peak_flow</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">u</span><span class="p">][</span><span class="s2">&quot;peak_flow&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">combined_sewer_factor</span>
+            <span class="k">if</span> <span class="n">edge_diameters</span> <span class="ow">and</span> <span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="ow">in</span> <span class="n">edge_diameters</span><span class="p">:</span>
+                <span class="n">diam</span> <span class="o">=</span> <span class="n">edge_diameters</span><span class="p">[(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)]</span>
+                <span class="n">slope</span> <span class="o">=</span> <span class="n">_min_slope_of</span><span class="p">(</span><span class="n">diam</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">diam</span><span class="p">,</span> <span class="n">slope</span> <span class="o">=</span> <span class="n">_edge_estimate</span><span class="p">(</span>
+                    <span class="n">profile</span><span class="p">,</span> <span class="n">peak_flow</span><span class="p">,</span> <span class="n">diam_in</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">diameters</span><span class="p">,</span> <span class="n">roughness</span>
+                <span class="p">)</span>
+            <span class="n">diam_in</span><span class="p">[</span><span class="n">v</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">diam_in</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">diam</span><span class="p">)</span>
+            <span class="n">t_g</span> <span class="o">=</span> <span class="n">min_invert_depth</span><span class="p">(</span><span class="n">diam</span><span class="p">)</span>
+            <span class="n">head</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">start_depth</span><span class="p">,</span> <span class="n">t_g</span><span class="p">)</span>
+            <span class="n">length</span> <span class="o">=</span> <span class="n">profile</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">profile</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">k_best</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">cu</span><span class="p">))</span>
+            <span class="n">base</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cu</span><span class="p">[</span><span class="n">k_best</span><span class="p">])</span>
+
+            <span class="n">end_h</span><span class="p">,</span> <span class="n">feas_h</span><span class="p">,</span> <span class="n">sq_h</span> <span class="o">=</span> <span class="n">walk_depths</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="p">[</span><span class="n">head</span><span class="p">],</span> <span class="n">slope</span><span class="p">,</span> <span class="n">t_g</span><span class="p">,</span> <span class="n">tmax</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">feas_h</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+                <span class="c1"># gravity is impossible even from the minimum depth: a pump.</span>
+                <span class="c1"># A pump at a building is a private pump: not a station cost.</span>
+                <span class="n">pump_cost</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">buildings</span> <span class="k">else</span> <span class="n">plan_station_cost</span>
+                <span class="n">cost_p</span> <span class="o">=</span> <span class="n">base</span> <span class="o">+</span> <span class="n">pump_cost</span> <span class="o">+</span> <span class="n">length</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">weight</span> <span class="o">*</span> <span class="n">t_pressure</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+                <span class="n">best</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">cost_p</span><span class="p">)</span>
+                <span class="n">arg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">_PUMP</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+                <span class="n">dep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>  <span class="c1"># the next pipe starts at its head depth</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># start from the exact depth of each state, not from the grid</span>
+                <span class="c1"># value: rounding up would add up along the pipes</span>
+                <span class="n">starts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">du</span><span class="p">,</span> <span class="n">t_g</span><span class="p">)</span>
+                <span class="n">end</span><span class="p">,</span> <span class="n">feas</span><span class="p">,</span> <span class="n">sq</span> <span class="o">=</span> <span class="n">walk_depths</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">slope</span><span class="p">,</span> <span class="n">t_g</span><span class="p">,</span> <span class="n">tmax</span><span class="p">)</span>
+                <span class="n">cost_g</span> <span class="o">=</span> <span class="n">cu</span> <span class="o">+</span> <span class="n">length</span> <span class="o">+</span> <span class="n">weight</span> <span class="o">*</span> <span class="n">sq</span>
+                <span class="n">ok</span> <span class="o">=</span> <span class="n">feas</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">cost_g</span><span class="p">)</span>
+                <span class="n">idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">end</span> <span class="o">/</span> <span class="n">step</span> <span class="o">-</span> <span class="mf">1e-9</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">),</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+                <span class="n">tags</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+                <span class="n">best</span><span class="p">,</span> <span class="n">arg</span><span class="p">,</span> <span class="n">dep</span> <span class="o">=</span> <span class="n">_scatter_min</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">idx</span><span class="p">[</span><span class="n">ok</span><span class="p">],</span> <span class="n">cost_g</span><span class="p">[</span><span class="n">ok</span><span class="p">],</span> <span class="n">tags</span><span class="p">[</span><span class="n">ok</span><span class="p">],</span> <span class="n">end</span><span class="p">[</span><span class="n">ok</span><span class="p">])</span>
+                <span class="k">if</span> <span class="n">u</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">buildings</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">base</span><span class="p">):</span>
+                    <span class="n">j</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">end_h</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">step</span> <span class="o">-</span> <span class="mf">1e-9</span><span class="p">),</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+                    <span class="n">cost_l</span> <span class="o">=</span> <span class="n">base</span> <span class="o">+</span> <span class="n">plan_station_cost</span> <span class="o">+</span> <span class="n">length</span> <span class="o">+</span> <span class="n">weight</span> <span class="o">*</span> <span class="n">sq_h</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="n">cost_l</span> <span class="o">&lt;</span> <span class="n">best</span><span class="p">[</span><span class="n">j</span><span class="p">]:</span>
+                        <span class="n">best</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">arg</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">dep</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">cost_l</span><span class="p">,</span> <span class="n">_LIFT</span><span class="p">,</span> <span class="n">end_h</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">best</span><span class="p">,</span> <span class="n">arg</span><span class="p">,</span> <span class="n">dep</span> <span class="o">=</span> <span class="n">_cummin</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="n">arg</span><span class="p">,</span> <span class="n">dep</span><span class="p">)</span>
+            <span class="n">choice</span><span class="p">[(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="n">k_best</span><span class="p">)</span>
+            <span class="n">cost_in</span><span class="p">[</span><span class="n">v</span><span class="p">]</span> <span class="o">=</span> <span class="n">cost_in</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">zero</span><span class="p">)</span> <span class="o">+</span> <span class="n">best</span>
+            <span class="n">depth_in</span><span class="p">[</span><span class="n">v</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">depth_in</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">zero</span><span class="p">),</span> <span class="n">dep</span><span class="p">)</span>
+
+        <span class="n">cs</span> <span class="o">=</span> <span class="n">cost_in</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sink</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">j</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">cs</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">cs</span><span class="p">[</span><span class="n">j</span><span class="p">]):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Depth-aware plan: no feasible design for sink </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">sink</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">total</span> <span class="o">+=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cs</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+        <span class="n">stack</span> <span class="o">=</span> <span class="p">[(</span><span class="n">sink</span><span class="p">,</span> <span class="n">j</span><span class="p">)]</span>
+        <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+            <span class="n">node</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">predecessors</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">choice</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="n">arg</span><span class="p">,</span> <span class="n">k_best</span> <span class="o">=</span> <span class="n">choice</span><span class="p">[(</span><span class="n">u</span><span class="p">,</span> <span class="n">node</span><span class="p">)]</span>
+                <span class="n">tag</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">arg</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+                <span class="k">if</span> <span class="n">tag</span> <span class="o">==</span> <span class="n">_LIFT</span><span class="p">:</span>
+                    <span class="n">lifts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
+                    <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">u</span><span class="p">,</span> <span class="n">k_best</span><span class="p">))</span>
+                <span class="k">elif</span> <span class="n">tag</span> <span class="o">==</span> <span class="n">_PUMP</span><span class="p">:</span>
+                    <span class="n">n_pumps</span> <span class="o">+=</span> <span class="n">u</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">buildings</span>
+                    <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">u</span><span class="p">,</span> <span class="n">k_best</span><span class="p">))</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">u</span><span class="p">,</span> <span class="n">tag</span><span class="p">))</span>
+    <span class="n">excavation</span> <span class="o">=</span> <span class="n">total</span> <span class="o">-</span> <span class="n">plan_station_cost</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lifts</span><span class="p">)</span> <span class="o">+</span> <span class="n">n_pumps</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;lifting_stations&quot;</span><span class="p">:</span> <span class="n">lifts</span><span class="p">,</span>
+        <span class="s2">&quot;cost&quot;</span><span class="p">:</span> <span class="n">excavation</span> <span class="o">+</span> <span class="n">station_cost</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lifts</span><span class="p">)</span> <span class="o">+</span> <span class="n">n_pumps</span><span class="p">),</span>
+        <span class="s2">&quot;excavation&quot;</span><span class="p">:</span> <span class="n">excavation</span><span class="p">,</span>
+        <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;gravity_first&quot;</span> <span class="k">if</span> <span class="n">gravity_first</span> <span class="k">else</span> <span class="s2">&quot;depth_aware&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;n_pumping_stations&quot;</span><span class="p">:</span> <span class="n">n_pumps</span><span class="p">,</span>
+        <span class="s2">&quot;station_cost&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">station_cost</span><span class="p">),</span>
+        <span class="s2">&quot;excavation_weight&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+        <span class="s2">&quot;step&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">step</span><span class="p">),</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="n_public_stations">
+<a class="viewcode-back" href="../../api_reference/depth_design.html#pysewer.depth_design.n_public_stations">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">n_public_stations</span><span class="p">(</span><span class="n">G</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Number of lifting stations and public pumping stations of a design.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span>
+        <span class="mi">1</span>
+        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">nodes</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;lifting_station&quot;</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;pumping_station&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;node_type&quot;</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">&quot;building&quot;</span><span class="p">)</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="design_with_plan">
+<a class="viewcode-back" href="../../api_reference/depth_design.html#pysewer.depth_design.design_with_plan">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">design_with_plan</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sinks</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">gravity_first</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">design_kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Design a routed network with planned lifting stations.</span>
+
+<span class="sd">    The plan uses estimated diameters. The design step uses the final</span>
+<span class="sd">    diameters, which differ on some pipes. Thus this function tries these</span>
+<span class="sd">    candidates and returns the best design:</span>
+
+<span class="sd">    1. The plan with the estimated diameters.</span>
+<span class="sd">    2. The plan again with the diameters of design 1.</span>
+<span class="sd">    3. With ``gravity_first``: the greedy design (no planned stations).</span>
+
+<span class="sd">    The best design is the one with the fewest public stations, then the</span>
+<span class="sd">    lowest :func:`design_cost` (``gravity_first``), or the lowest</span>
+<span class="sd">    :func:`design_cost` (depth-aware).</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    G : networkx.DiGraph</span>
+<span class="sd">        The routed network after :func:`pysewer.estimate_peakflow`. It is</span>
+<span class="sd">        not changed.</span>
+<span class="sd">    sinks : list</span>
+<span class="sd">        The sink nodes.</span>
+<span class="sd">    gravity_first : bool, optional</span>
+<span class="sd">        See :func:`plan_lifting_stations`.</span>
+<span class="sd">    **design_kwargs</span>
+<span class="sd">        Passed to :func:`pysewer.calculate_hydraulic_parameters` and to</span>
+<span class="sd">        :func:`plan_lifting_stations`.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    networkx.DiGraph</span>
+<span class="sd">        The design. ``graph[&quot;depth_aware&quot;]`` holds the plan, ``candidate``</span>
+<span class="sd">        (``&quot;plan&quot;``, ``&quot;refined&quot;`` or ``&quot;greedy&quot;``) and ``design_cost``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">lay</span><span class="p">(</span><span class="n">lifts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">calculate_hydraulic_parameters</span><span class="p">(</span>
+            <span class="n">G</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">sinks</span><span class="p">,</span> <span class="n">lifting_stations</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">lifts</span><span class="p">),</span> <span class="o">**</span><span class="n">design_kwargs</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">key</span><span class="p">(</span><span class="n">design</span><span class="p">):</span>
+        <span class="n">cost</span> <span class="o">=</span> <span class="n">design_cost</span><span class="p">(</span><span class="n">design</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">n_public_stations</span><span class="p">(</span><span class="n">design</span><span class="p">),</span> <span class="n">cost</span><span class="p">)</span> <span class="k">if</span> <span class="n">gravity_first</span> <span class="k">else</span> <span class="p">(</span><span class="n">cost</span><span class="p">,)</span>
+
+    <span class="n">plan</span> <span class="o">=</span> <span class="n">plan_lifting_stations</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sinks</span><span class="p">,</span> <span class="n">gravity_first</span><span class="o">=</span><span class="n">gravity_first</span><span class="p">,</span> <span class="o">**</span><span class="n">design_kwargs</span><span class="p">)</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">lay</span><span class="p">(</span><span class="n">plan</span><span class="p">[</span><span class="s2">&quot;lifting_stations&quot;</span><span class="p">])</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&quot;plan&quot;</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">first</span><span class="p">)]</span>
+    <span class="n">final</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;diameter&quot;</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">first</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;pressurized&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span> <span class="ow">and</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;diameter&quot;</span><span class="p">)</span>
+    <span class="p">}</span>
+    <span class="n">refined</span> <span class="o">=</span> <span class="n">plan_lifting_stations</span><span class="p">(</span>
+        <span class="n">G</span><span class="p">,</span> <span class="n">sinks</span><span class="p">,</span> <span class="n">gravity_first</span><span class="o">=</span><span class="n">gravity_first</span><span class="p">,</span> <span class="n">edge_diameters</span><span class="o">=</span><span class="n">final</span><span class="p">,</span> <span class="o">**</span><span class="n">design_kwargs</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">refined</span><span class="p">[</span><span class="s2">&quot;lifting_stations&quot;</span><span class="p">])</span> <span class="o">!=</span> <span class="nb">set</span><span class="p">(</span><span class="n">plan</span><span class="p">[</span><span class="s2">&quot;lifting_stations&quot;</span><span class="p">]):</span>
+        <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">&quot;refined&quot;</span><span class="p">,</span> <span class="n">refined</span><span class="p">,</span> <span class="n">lay</span><span class="p">(</span><span class="n">refined</span><span class="p">[</span><span class="s2">&quot;lifting_stations&quot;</span><span class="p">])))</span>
+    <span class="k">if</span> <span class="n">gravity_first</span><span class="p">:</span>
+        <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">&quot;greedy&quot;</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">lay</span><span class="p">([])))</span>
+    <span class="n">name</span><span class="p">,</span> <span class="n">record</span><span class="p">,</span> <span class="n">best</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">key</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="mi">2</span><span class="p">]))</span>
+    <span class="n">best</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">&quot;depth_aware&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="o">**</span><span class="n">record</span><span class="p">,</span>
+        <span class="s2">&quot;lifting_stations&quot;</span><span class="p">:</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;greedy&quot;</span> <span class="k">else</span> <span class="n">record</span><span class="p">[</span><span class="s2">&quot;lifting_stations&quot;</span><span class="p">],</span>
+        <span class="s2">&quot;candidate&quot;</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+        <span class="s2">&quot;design_cost&quot;</span><span class="p">:</span> <span class="n">design_cost</span><span class="p">(</span><span class="n">best</span><span class="p">),</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">best</span></div>
+
+
+
+<div class="viewcode-block" id="gravity_first_station_cost">
+<a class="viewcode-back" href="../../api_reference/depth_design.html#pysewer.depth_design.gravity_first_station_cost">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">gravity_first_station_cost</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">excavation_weight</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">tmax</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    A station cost that makes the plan put the station count first.</span>
+
+<span class="sd">    The value is larger than the excavation of any design of ``G``: every</span>
+<span class="sd">    pipe at ``tmax`` along its full length, plus 1. With it, one station</span>
+<span class="sd">    less always beats any saving in excavation, so the cheapest plan has</span>
+<span class="sd">    the fewest stations, and the least excavation among those.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
+        <span class="n">d</span><span class="p">[</span><span class="s2">&quot;profile&quot;</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;profile&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;profile&quot;</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">+</span> <span class="n">length</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">excavation_weight</span> <span class="o">*</span> <span class="n">tmax</span> <span class="o">*</span> <span class="n">tmax</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="design_cost">
+<a class="viewcode-back" href="../../api_reference/depth_design.html#pysewer.depth_design.design_cost">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">design_cost</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">station_cost</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">excavation_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Total cost of a designed network with the cost model of this module.</span>
+
+<span class="sd">    Gravity pipes and pressure mains cost their excavation (the depth along</span>
+<span class="sd">    ``trench_depth_profile``); each public pumping and lifting station costs</span>
+<span class="sd">    ``station_cost``. Private pumps (pumps at buildings) are not counted. Use</span>
+<span class="sd">    it to compare a greedy and a depth-aware design of the same network.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">opt</span> <span class="o">=</span> <span class="n">get_config</span><span class="p">()</span><span class="o">.</span><span class="n">optimization</span>
+    <span class="n">station_cost</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">station_cost</span> <span class="k">if</span> <span class="n">station_cost</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">station_cost</span>
+    <span class="n">weight</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">excavation_weight</span> <span class="k">if</span> <span class="n">excavation_weight</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">excavation_weight</span>
+    <span class="n">cost</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;pressurized&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">prof</span><span class="p">,</span> <span class="n">td</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;profile&quot;</span><span class="p">),</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;trench_depth_profile&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">prof</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">td</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="c1"># a pressure main has two depth points, at its ends</span>
+        <span class="n">ground</span> <span class="o">=</span> <span class="p">[</span><span class="n">prof</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">prof</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span> <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;pressurized&quot;</span><span class="p">)</span> <span class="k">else</span> <span class="n">prof</span>
+        <span class="k">for</span> <span class="p">(</span><span class="n">x0</span><span class="p">,</span> <span class="n">g0</span><span class="p">),</span> <span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">g1</span><span class="p">),</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">i0</span><span class="p">),</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">i1</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+            <span class="n">ground</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">ground</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">td</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">td</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">):</span>
+            <span class="n">cost</span> <span class="o">+=</span> <span class="n">excavation_cost</span><span class="p">(</span><span class="n">x1</span> <span class="o">-</span> <span class="n">x0</span><span class="p">,</span> <span class="n">g0</span> <span class="o">-</span> <span class="n">i0</span><span class="p">,</span> <span class="n">g1</span> <span class="o">-</span> <span class="n">i1</span><span class="p">,</span> <span class="n">weight</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">nodes</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">public_pump</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;pumping_station&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;node_type&quot;</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">&quot;building&quot;</span>
+        <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;lifting_station&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">public_pump</span><span class="p">:</span>
+            <span class="n">cost</span> <span class="o">+=</span> <span class="n">station_cost</span>
+    <span class="k">return</span> <span class="n">cost</span></div>
+
+</pre></div>
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2022 - 2026, the pysewer developers from UFZ.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

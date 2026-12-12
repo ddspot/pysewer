@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pysewer.metrics &#8212; pysewer 0.4.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-codeautolink.css?v=b2176991" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=6c02275b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=5ae071a5"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pysewer/metrics';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">pysewer 0.4.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">pysewer.metrics</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <h1>Source code for pysewer.metrics</h1><div class="highlight"><pre>
+<span></span><span class="c1"># SPDX-FileCopyrightText: 2025 Helmholtz Centre for Environmental Research (UFZ)</span>
+<span class="c1"># SPDX-License-Identifier: GPL-3.0-only</span>
+
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Metrics and quality checks for a designed sewer network.</span>
+
+<span class="sd">Both functions read a :class:`pysewer.bundle.NetworkBundle` (or a designed</span>
+<span class="sd">``networkx.DiGraph``, which is converted with</span>
+<span class="sd">:meth:`~pysewer.bundle.NetworkBundle.from_graph`). All lengths come from the</span>
+<span class="sd">``length`` column of the bundle (metres along the pipe geometry), all</span>
+<span class="sd">elevations and depths are in metres, flows in m3/s and velocities in m/s.</span>
+
+<span class="sd">Functions</span>
+<span class="sd">---------</span>
+<span class="sd">network_metrics</span>
+<span class="sd">    One JSON-able dictionary with counts, lengths, stations, diameters,</span>
+<span class="sd">    depths, hydraulics, violations and graph statistics.</span>
+<span class="sd">quality_checks</span>
+<span class="sd">    One row per finding of a per-pipe / per-node check against the</span>
+<span class="sd">    thresholds of the ``optimization`` configuration.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pysewer.bundle</span><span class="w"> </span><span class="kn">import</span> <span class="n">NetworkBundle</span>
+
+<span class="n">METRICS_SCHEMA</span> <span class="o">=</span> <span class="s2">&quot;metrics/1&quot;</span>
+
+<span class="n">QUALITY_COLUMNS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">&quot;element_type&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;element_id&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;check&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;severity&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;value&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;limit&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;unit&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;message&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">_SEVERITY_ORDER</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;error&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;warning&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;info&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">}</span>
+<span class="n">_EPS</span> <span class="o">=</span> <span class="mf">1e-9</span>
+
+<span class="c1"># Invert steps smaller than this at a manhole are rounding or minimum-grade</span>
+<span class="c1"># artefacts, not drops (test data: gap between 0.003 m and 0.22 m).</span>
+<span class="n">DROP_THRESHOLD</span> <span class="o">=</span> <span class="mf">0.05</span>
+<span class="c1"># Upper edges of the trench depth bands (m) and of the drop height bands (m).</span>
+<span class="c1"># The last band is open: &quot;5+&quot; holds everything from 5 m.</span>
+<span class="n">DEPTH_BAND_EDGES</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">)</span>
+<span class="n">DROP_HEIGHT_EDGES</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">)</span>
+
+<span class="n">DROP_COLUMNS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">&quot;node_id&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;pipe_in&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;pipe_out&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;private&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;invert_in&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;invert_out&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;height&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># A pipe that ends at one of these nodes ends in a wet well or at the outlet,</span>
+<span class="c1"># not at a manhole, so the step to the next pipe is not a drop.</span>
+<span class="n">_NO_DROP_ROLES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;pumping_station&quot;</span><span class="p">,</span> <span class="s2">&quot;lifting_station&quot;</span><span class="p">,</span> <span class="s2">&quot;sink&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_as_bundle</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NetworkBundle</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return ``obj`` as a bundle (a graph is converted, a bundle is kept).&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">NetworkBundle</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">obj</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">NetworkBundle</span><span class="o">.</span><span class="n">from_graph</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;Expected a NetworkBundle or a networkx graph, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">.&quot;</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_f</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Python float, or None when the value is missing or not finite.&quot;&quot;&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">out</span> <span class="k">if</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_split</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Split a comma-joined violation string into names.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">text</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;,&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count_violations</span><span class="p">(</span><span class="n">series</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Count pipes per violation name (most frequent first, then by name).&quot;&quot;&quot;</span>
+    <span class="n">counts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">series</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">set</span><span class="p">(</span><span class="n">_split</span><span class="p">(</span><span class="n">text</span><span class="p">)):</span>
+            <span class="n">counts</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">kv</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">kv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">kv</span><span class="p">[</span><span class="mi">0</span><span class="p">])))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_diameter_stats</span><span class="p">(</span><span class="n">pipes</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return ``({str(d): n}, {str(d): length_m})`` sorted by diameter.&quot;&quot;&quot;</span>
+    <span class="n">sub</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;diameter&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()]</span>
+    <span class="k">if</span> <span class="n">sub</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{},</span> <span class="p">{}</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">sub</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;diameter&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">sub</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;diameter&quot;</span><span class="p">)[</span><span class="s2">&quot;length&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">d</span><span class="p">)):</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">count</span><span class="o">.</span><span class="n">items</span><span class="p">())},</span>
+        <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">d</span><span class="p">)):</span> <span class="nb">float</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">length</span><span class="o">.</span><span class="n">items</span><span class="p">())},</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_longest_flow_path</span><span class="p">(</span><span class="n">pipes</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Longest pipe length from any node to its outlet, following ``to_node``.</span>
+
+<span class="sd">    A node has at most one out-edge in a designed network. If a node has</span>
+<span class="sd">    several, the longest continuation counts. Cycles are not followed twice.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">length</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+        <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;from_node&quot;</span><span class="p">],</span> <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;to_node&quot;</span><span class="p">],</span> <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;length&quot;</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">):</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">v</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">length</span><span class="p">)))</span>
+    <span class="n">memo</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">dist</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+        <span class="n">stack</span> <span class="o">=</span> <span class="p">[</span><span class="n">start</span><span class="p">]</span>
+        <span class="n">on_path</span> <span class="o">=</span> <span class="p">{</span><span class="n">start</span><span class="p">}</span>
+        <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="n">stack</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">memo</span><span class="p">:</span>
+                <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+                <span class="k">continue</span>
+            <span class="n">pending</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">v</span> <span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">memo</span> <span class="ow">and</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">on_path</span>
+            <span class="p">]</span>
+            <span class="k">if</span> <span class="n">pending</span><span class="p">:</span>
+                <span class="n">nxt</span> <span class="o">=</span> <span class="n">pending</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nxt</span><span class="p">)</span>
+                <span class="n">on_path</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">nxt</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="n">memo</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">length</span> <span class="o">+</span> <span class="n">memo</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">length</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="p">[])),</span>
+                <span class="n">default</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">on_path</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">memo</span><span class="p">[</span><span class="n">start</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="nb">max</span><span class="p">((</span><span class="n">dist</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">out</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_connected_nodes</span><span class="p">(</span><span class="n">pipes</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Node ids that have at least one pipe.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="nb">set</span><span class="p">(</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;from_node&quot;</span><span class="p">])</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;to_node&quot;</span><span class="p">])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_unconnected_buildings</span><span class="p">(</span><span class="n">b</span><span class="p">:</span> <span class="n">NetworkBundle</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Boolean mask over ``b.nodes``: building that is unrouted or has no pipe.&quot;&quot;&quot;</span>
+    <span class="n">nodes</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">nodes</span>
+    <span class="n">with_pipe</span> <span class="o">=</span> <span class="n">_connected_nodes</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">pipes</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;role&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;building&quot;</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;unrouted&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="o">~</span><span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;node_id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">with_pipe</span><span class="p">)</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_band_labels</span><span class="p">(</span><span class="n">edges</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">low</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;``(1.5, 3, 5)`` -&gt; ``[&quot;0-1.5&quot;, &quot;1.5-3&quot;, &quot;3-5&quot;, &quot;5+&quot;]``.&quot;&quot;&quot;</span>
+    <span class="n">bounds</span> <span class="o">=</span> <span class="p">[</span><span class="n">low</span><span class="p">,</span> <span class="o">*</span><span class="n">edges</span><span class="p">]</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">itertools</span><span class="o">.</span><span class="n">pairwise</span><span class="p">(</span><span class="n">bounds</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="n">labels</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">edges</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">+&quot;</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_pipe_depth_segments</span><span class="p">(</span><span class="n">b</span><span class="p">:</span> <span class="n">NetworkBundle</span><span class="p">,</span> <span class="n">pipe</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Depth along one pipe as ``(length, depth_start, depth_end)`` segments.</span>
+
+<span class="sd">    The depth is ground minus invert at the points of the ground profile (the</span>
+<span class="sd">    invert is interpolated there). The chainage is scaled to the ``length``</span>
+<span class="sd">    of the pipe, so the segments add up to that length. Without a usable</span>
+<span class="sd">    profile, the pipe is one segment between its two end depths.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">_f</span><span class="p">(</span><span class="n">pipe</span><span class="p">[</span><span class="s2">&quot;length&quot;</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">length</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">prof</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pipe</span><span class="p">[</span><span class="s2">&quot;pipe_id&quot;</span><span class="p">])</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">ground</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">prof</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;ground&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">invert</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">prof</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;invert&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">ok_g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">ground</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">ok_i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">invert</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">ground</span><span class="p">,</span> <span class="n">invert</span> <span class="o">=</span> <span class="n">ground</span><span class="p">[</span><span class="n">ok_g</span><span class="p">],</span> <span class="n">invert</span><span class="p">[</span><span class="n">ok_i</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ground</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">invert</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">ground</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">ground</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]:</span>
+        <span class="n">s</span> <span class="o">=</span> <span class="n">ground</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">invert</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">&quot;mergesort&quot;</span><span class="p">)</span>
+        <span class="n">inv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">invert</span><span class="p">[</span><span class="n">order</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">invert</span><span class="p">[</span><span class="n">order</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+        <span class="n">depth</span> <span class="o">=</span> <span class="n">ground</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">inv</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">length</span> <span class="o">/</span> <span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="p">(</span><span class="nb">float</span><span class="p">((</span><span class="n">s</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">*</span> <span class="n">scale</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">depth</span><span class="p">[</span><span class="n">i</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">depth</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]))</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="p">]</span>
+    <span class="n">d0</span><span class="p">,</span> <span class="n">d1</span> <span class="o">=</span> <span class="n">_f</span><span class="p">(</span><span class="n">pipe</span><span class="p">[</span><span class="s2">&quot;depth_up&quot;</span><span class="p">]),</span> <span class="n">_f</span><span class="p">(</span><span class="n">pipe</span><span class="p">[</span><span class="s2">&quot;depth_down&quot;</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">d0</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">d1</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">return</span> <span class="p">[(</span><span class="n">length</span><span class="p">,</span> <span class="n">d0</span><span class="p">,</span> <span class="n">d1</span><span class="p">)]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_length_in_band</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">d0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">d1</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">lo</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">hi</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Length of a segment whose depth varies linearly from d0 to d1 in [lo, hi).&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">d1</span> <span class="o">-</span> <span class="n">d0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_EPS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">length</span> <span class="k">if</span> <span class="n">lo</span> <span class="o">&lt;=</span> <span class="n">d0</span> <span class="o">&lt;</span> <span class="n">hi</span> <span class="k">else</span> <span class="mf">0.0</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">b_</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">d0</span><span class="p">,</span> <span class="n">d1</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">d0</span><span class="p">,</span> <span class="n">d1</span><span class="p">)</span>
+    <span class="n">overlap</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">b_</span><span class="p">,</span> <span class="n">hi</span><span class="p">)</span> <span class="o">-</span> <span class="nb">max</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">lo</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">length</span> <span class="o">*</span> <span class="n">overlap</span> <span class="o">/</span> <span class="p">(</span><span class="n">b_</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="depth_bands">
+<a class="viewcode-back" href="../../api_reference/metrics.html#pysewer.metrics.depth_bands">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">depth_bands</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="n">NetworkBundle</span> <span class="o">|</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Gravity pipe length in each trench depth band, from the pipe profiles.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    bundle : NetworkBundle or networkx.DiGraph</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        ``bands``: ``{label: length in m}`` for the bands of</span>
+<span class="sd">        :data:`DEPTH_BAND_EDGES` (``&quot;0-1.5&quot;``, ``&quot;1.5-3&quot;``, ``&quot;3-5&quot;``,</span>
+<span class="sd">        ``&quot;5+&quot;``). Depth below 0 (crown above ground) counts in the first</span>
+<span class="sd">        band. ``max_depth_along_m``: the largest depth at a profile point</span>
+<span class="sd">        (None without gravity pipes). It can be larger than the end depths</span>
+<span class="sd">        when the ground rises along the pipe.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The depth is linear between two profile points, so a segment can split</span>
+<span class="sd">    over two bands. The total of the bands is the gravity length of the</span>
+<span class="sd">    pipes with a usable depth.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">_as_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span>
+    <span class="n">gravity</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">pipes</span><span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;pipe_type&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;gravity&quot;</span><span class="p">]</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">_band_labels</span><span class="p">(</span><span class="n">DEPTH_BAND_EDGES</span><span class="p">)</span>
+    <span class="n">lows</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="o">*</span><span class="n">DEPTH_BAND_EDGES</span><span class="p">]</span>
+    <span class="n">highs</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">DEPTH_BAND_EDGES</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">]</span>
+    <span class="n">bands</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">deepest</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">pipe</span> <span class="ow">in</span> <span class="n">gravity</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">length</span><span class="p">,</span> <span class="n">d0</span><span class="p">,</span> <span class="n">d1</span> <span class="ow">in</span> <span class="n">_pipe_depth_segments</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">pipe</span><span class="p">):</span>
+            <span class="n">deepest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">d0</span><span class="p">,</span> <span class="n">d1</span><span class="p">)</span> <span class="k">if</span> <span class="n">deepest</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">deepest</span><span class="p">,</span> <span class="n">d0</span><span class="p">,</span> <span class="n">d1</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">lows</span><span class="p">,</span> <span class="n">highs</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+                <span class="n">bands</span><span class="p">[</span><span class="n">label</span><span class="p">]</span> <span class="o">+=</span> <span class="n">_length_in_band</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">d0</span><span class="p">,</span> <span class="n">d1</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;bands&quot;</span><span class="p">:</span> <span class="n">bands</span><span class="p">,</span> <span class="s2">&quot;max_depth_along_m&quot;</span><span class="p">:</span> <span class="n">deepest</span><span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="drop_structures">
+<a class="viewcode-back" href="../../api_reference/metrics.html#pysewer.metrics.drop_structures">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">drop_structures</span><span class="p">(</span>
+    <span class="n">bundle</span><span class="p">:</span> <span class="n">NetworkBundle</span> <span class="o">|</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DROP_THRESHOLD</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    List the drops at manholes: one row per incoming pipe that drops.</span>
+
+<span class="sd">    A drop is where a gravity pipe ends higher than the gravity pipe that</span>
+<span class="sd">    leaves the same node. The design step starts the outgoing pipe at the</span>
+<span class="sd">    depth of its deepest inflow, so each shallower inflow drops into the</span>
+<span class="sd">    manhole. Stations and sinks are not manholes and give no drops.</span>
+
+<span class="sd">    Only gravity pipes count, in and out. A pressure main that ends above the</span>
+<span class="sd">    next gravity pipe discharges into a chamber; it is not a drop here, but</span>
+<span class="sd">    the longitudinal profile marks it as a drop.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    bundle : NetworkBundle or networkx.DiGraph</span>
+<span class="sd">    threshold : float, optional</span>
+<span class="sd">        Smallest height (m) that counts as a drop. Default</span>
+<span class="sd">        :data:`DROP_THRESHOLD` (0.05 m), the same as in the profile.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        Columns :data:`DROP_COLUMNS`: ``node_id``, ``pipe_in``, ``pipe_out``,</span>
+<span class="sd">        ``private`` (the incoming pipe is a house connection),</span>
+<span class="sd">        ``invert_in`` (end of the incoming pipe), ``invert_out`` (start of the</span>
+<span class="sd">        outgoing pipe) and ``height`` (m). Sorted by height, largest first.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">_as_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span>
+    <span class="n">pipes</span><span class="p">,</span> <span class="n">nodes</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">pipes</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">nodes</span>
+    <span class="n">gravity</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;pipe_type&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;gravity&quot;</span><span class="p">]</span>
+    <span class="n">no_drop</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">nodes</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;role&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">_NO_DROP_ROLES</span><span class="p">),</span> <span class="s2">&quot;node_id&quot;</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">flag</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;pumping_station&quot;</span><span class="p">,</span> <span class="s2">&quot;lifting_station&quot;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">flag</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+            <span class="n">no_drop</span> <span class="o">|=</span> <span class="nb">set</span><span class="p">(</span><span class="n">nodes</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">nodes</span><span class="p">[</span><span class="n">flag</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">),</span> <span class="s2">&quot;node_id&quot;</span><span class="p">])</span>
+    <span class="c1"># the outgoing pipe of each node; with more than one, the highest start</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">gravity</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;invert_up&quot;</span><span class="p">])</span>
+        <span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">&quot;invert_up&quot;</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">&quot;mergesort&quot;</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span><span class="s2">&quot;from_node&quot;</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">&quot;from_node&quot;</span><span class="p">)[[</span><span class="s2">&quot;pipe_id&quot;</span><span class="p">,</span> <span class="s2">&quot;invert_up&quot;</span><span class="p">]]</span>
+    <span class="p">)</span>
+    <span class="n">inc</span> <span class="o">=</span> <span class="n">gravity</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;invert_down&quot;</span><span class="p">])</span>
+    <span class="n">inc</span> <span class="o">=</span> <span class="n">inc</span><span class="p">[</span><span class="o">~</span><span class="n">inc</span><span class="p">[</span><span class="s2">&quot;to_node&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">no_drop</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">inc</span><span class="p">[</span><span class="s2">&quot;to_node&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">index</span><span class="p">)]</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;node_id&quot;</span><span class="p">:</span> <span class="n">inc</span><span class="p">[</span><span class="s2">&quot;to_node&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">),</span>
+            <span class="s2">&quot;pipe_in&quot;</span><span class="p">:</span> <span class="n">inc</span><span class="p">[</span><span class="s2">&quot;pipe_id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">),</span>
+            <span class="s2">&quot;pipe_out&quot;</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">inc</span><span class="p">[</span><span class="s2">&quot;to_node&quot;</span><span class="p">],</span> <span class="s2">&quot;pipe_id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">),</span>
+            <span class="s2">&quot;private&quot;</span><span class="p">:</span> <span class="n">inc</span><span class="p">[</span><span class="s2">&quot;private&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+            <span class="s2">&quot;invert_in&quot;</span><span class="p">:</span> <span class="n">inc</span><span class="p">[</span><span class="s2">&quot;invert_down&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="s2">&quot;invert_out&quot;</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">inc</span><span class="p">[</span><span class="s2">&quot;to_node&quot;</span><span class="p">],</span> <span class="s2">&quot;invert_up&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+    <span class="n">rows</span><span class="p">[</span><span class="s2">&quot;height&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[</span><span class="s2">&quot;invert_in&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">rows</span><span class="p">[</span><span class="s2">&quot;invert_out&quot;</span><span class="p">]</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[</span><span class="n">rows</span><span class="p">[</span><span class="s2">&quot;height&quot;</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">threshold</span> <span class="o">-</span> <span class="n">_EPS</span><span class="p">]</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">sort_values</span><span class="p">([</span><span class="s2">&quot;height&quot;</span><span class="p">,</span> <span class="s2">&quot;node_id&quot;</span><span class="p">],</span> <span class="n">ascending</span><span class="o">=</span><span class="p">[</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">&quot;mergesort&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">rows</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="nb">list</span><span class="p">(</span><span class="n">DROP_COLUMNS</span><span class="p">)]</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_drop_summary</span><span class="p">(</span><span class="n">drops</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Counts and heights of the drops for :func:`network_metrics`.&quot;&quot;&quot;</span>
+    <span class="n">public</span> <span class="o">=</span> <span class="n">drops</span><span class="p">[</span><span class="o">~</span><span class="n">drops</span><span class="p">[</span><span class="s2">&quot;private&quot;</span><span class="p">]][</span><span class="s2">&quot;height&quot;</span><span class="p">]</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">_band_labels</span><span class="p">(</span><span class="n">DROP_HEIGHT_EDGES</span><span class="p">,</span> <span class="n">low</span><span class="o">=</span><span class="n">DROP_THRESHOLD</span><span class="p">)</span>
+    <span class="n">lows</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="o">*</span><span class="n">DROP_HEIGHT_EDGES</span><span class="p">]</span>
+    <span class="n">highs</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">DROP_HEIGHT_EDGES</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">]</span>
+    <span class="n">by_height</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">label</span><span class="p">:</span> <span class="nb">int</span><span class="p">(((</span><span class="n">public</span> <span class="o">&gt;=</span> <span class="n">lo</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">public</span> <span class="o">&lt;</span> <span class="n">hi</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+        <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">lows</span><span class="p">,</span> <span class="n">highs</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;n_drops_public&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">public</span><span class="p">),</span>
+        <span class="s2">&quot;n_drops_private&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">drops</span><span class="p">[</span><span class="s2">&quot;private&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;max_drop_public_m&quot;</span><span class="p">:</span> <span class="n">_f</span><span class="p">(</span><span class="n">public</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">public</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">&quot;total_drop_public_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">public</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;drop_count_public_by_height&quot;</span><span class="p">:</span> <span class="n">by_height</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
+<div class="viewcode-block" id="network_metrics">
+<a class="viewcode-back" href="../../api_reference/metrics.html#pysewer.metrics.network_metrics">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">network_metrics</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="n">NetworkBundle</span> <span class="o">|</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Summarise a designed network in one JSON-able dictionary.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    bundle : NetworkBundle or networkx.DiGraph</span>
+<span class="sd">        A bundle, or a designed graph (converted with</span>
+<span class="sd">        :meth:`NetworkBundle.from_graph`).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        Python scalars, dicts and lists only. Values that are undefined (for</span>
+<span class="sd">        example the mean depth of a network without gravity pipes) are None.</span>
+<span class="sd">        Units are part of the key names (``_m``, ``_m3s``, ``_ms``).</span>
+
+<span class="sd">        * ``schema``: ``&quot;metrics/1&quot;``.</span>
+<span class="sd">        * Counts: ``n_pipes``, ``n_nodes``, ``buildings_total``,</span>
+<span class="sd">          ``buildings_connected``, ``buildings_unconnected`` (a building that</span>
+<span class="sd">          is unrouted or has no pipe).</span>
+<span class="sd">        * Lengths in m, from the ``length`` column: ``total_length_m``,</span>
+<span class="sd">          ``gravity_length_m``, ``pressurized_length_m``,</span>
+<span class="sd">          ``undesigned_length_m``, ``private_length_m`` (pipes with</span>
+<span class="sd">          ``private`` set; they are also part of the other totals).</span>
+<span class="sd">        * Stations: ``n_pumping_stations`` (role ``pumping_station``, public</span>
+<span class="sd">          pumps), ``n_lifting_stations`` (role ``lifting_station``),</span>
+<span class="sd">          ``n_private_pumps`` (pumps in buildings).</span>
+<span class="sd">        * Diameters: ``diameter_count`` and ``diameter_length_m`` (key</span>
+<span class="sd">          ``str(diameter in m)``, all pipes with a diameter) and the same</span>
+<span class="sd">          for gravity pipes: ``diameter_count_gravity``,</span>
+<span class="sd">          ``diameter_length_m_gravity``.</span>
+<span class="sd">        * Depth in m (gravity pipes): ``max_depth_m``, ``mean_depth_m``</span>
+<span class="sd">          (length-weighted mean of the mean of the two end depths),</span>
+<span class="sd">          ``excavation_proxy_m3_per_m_width`` = sum of ``length`` times mean</span>
+<span class="sd">          end depth over all designed pipes (gravity and pressurized). It is</span>
+<span class="sd">          the trench volume per metre of trench width. It is a proxy: it</span>
+<span class="sd">          ignores the shape of the profile, the trench slope and the pipe</span>
+<span class="sd">          wall.</span>
+<span class="sd">        * Depth along the pipes (gravity pipes, from the profiles; see</span>
+<span class="sd">          :func:`depth_bands`): ``gravity_length_by_depth_m`` (``{band: m}``,</span>
+<span class="sd">          bands ``&quot;0-1.5&quot;``, ``&quot;1.5-3&quot;``, ``&quot;3-5&quot;``, ``&quot;5+&quot;``),</span>
+<span class="sd">          ``gravity_length_deeper_3m_m``, ``gravity_length_deeper_5m_m`` and</span>
+<span class="sd">          ``max_depth_along_m``.</span>
+<span class="sd">        * Drops at manholes (see :func:`drop_structures`): ``n_drops_public``</span>
+<span class="sd">          (the incoming pipe is a public sewer), ``n_drops_private`` (the</span>
+<span class="sd">          incoming pipe is a house connection), ``max_drop_public_m``,</span>
+<span class="sd">          ``total_drop_public_m`` and ``drop_count_public_by_height``</span>
+<span class="sd">          (``{band: count}``, bands ``&quot;0.05-0.5&quot;``, ``&quot;0.5-2&quot;``, ``&quot;2-5&quot;``,</span>
+<span class="sd">          ``&quot;5+&quot;``).</span>
+<span class="sd">        * Hydraulics (gravity pipes unless stated): ``peak_flow_max_m3s``</span>
+<span class="sd">          (all pipes), ``max_d_over_D_gravity``, ``velocity_min_ms``,</span>
+<span class="sd">          ``velocity_max_ms``.</span>
+<span class="sd">        * Violations: ``hydraulic_violations`` and ``constraint_violations``</span>
+<span class="sd">          as ``{name: number of pipes}``.</span>
+<span class="sd">        * Graph: ``n_components`` (weak components among the nodes with at</span>
+<span class="sd">          least one pipe), ``longest_flow_path_m`` (largest pipe length from</span>
+<span class="sd">          a node to its outlet), ``n_sinks``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">_as_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span>
+    <span class="n">pipes</span><span class="p">,</span> <span class="n">nodes</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">pipes</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">nodes</span>
+    <span class="n">ptype</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;pipe_type&quot;</span><span class="p">]</span>
+    <span class="n">gravity</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="n">ptype</span> <span class="o">==</span> <span class="s2">&quot;gravity&quot;</span><span class="p">]</span>
+    <span class="n">designed</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="n">ptype</span><span class="o">.</span><span class="n">isin</span><span class="p">([</span><span class="s2">&quot;gravity&quot;</span><span class="p">,</span> <span class="s2">&quot;pressurized&quot;</span><span class="p">])]</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;length&quot;</span><span class="p">]</span>
+
+    <span class="n">buildings</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;role&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;building&quot;</span>
+    <span class="n">unconnected</span> <span class="o">=</span> <span class="n">_unconnected_buildings</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+
+    <span class="n">d_all</span><span class="p">,</span> <span class="n">dl_all</span> <span class="o">=</span> <span class="n">_diameter_stats</span><span class="p">(</span><span class="n">pipes</span><span class="p">)</span>
+    <span class="n">d_grav</span><span class="p">,</span> <span class="n">dl_grav</span> <span class="o">=</span> <span class="n">_diameter_stats</span><span class="p">(</span><span class="n">gravity</span><span class="p">)</span>
+
+    <span class="c1"># depth: length-weighted mean of the two end depths</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mean_end_depth</span><span class="p">(</span><span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;depth_up&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;depth_down&quot;</span><span class="p">])</span> <span class="o">/</span> <span class="mf">2.0</span>
+
+    <span class="n">g_mean</span> <span class="o">=</span> <span class="n">mean_end_depth</span><span class="p">(</span><span class="n">gravity</span><span class="p">)</span>
+    <span class="n">g_ok</span> <span class="o">=</span> <span class="n">g_mean</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span>
+    <span class="n">g_len</span> <span class="o">=</span> <span class="n">gravity</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">g_ok</span><span class="p">,</span> <span class="s2">&quot;length&quot;</span><span class="p">]</span>
+    <span class="n">mean_depth</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="nb">float</span><span class="p">((</span><span class="n">g_mean</span><span class="p">[</span><span class="n">g_ok</span><span class="p">]</span> <span class="o">*</span> <span class="n">g_len</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">g_len</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">g_ok</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="ow">and</span> <span class="n">g_len</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span>
+        <span class="k">else</span> <span class="kc">None</span>
+    <span class="p">)</span>
+    <span class="n">max_depth</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_f</span><span class="p">(</span><span class="n">gravity</span><span class="p">[[</span><span class="s2">&quot;depth_up&quot;</span><span class="p">,</span> <span class="s2">&quot;depth_down&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">gravity</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="p">)</span>
+    <span class="n">d_mean</span> <span class="o">=</span> <span class="n">mean_end_depth</span><span class="p">(</span><span class="n">designed</span><span class="p">)</span>
+    <span class="n">d_ok</span> <span class="o">=</span> <span class="n">d_mean</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span>
+    <span class="n">excavation</span> <span class="o">=</span> <span class="nb">float</span><span class="p">((</span><span class="n">d_mean</span><span class="p">[</span><span class="n">d_ok</span><span class="p">]</span> <span class="o">*</span> <span class="n">designed</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">d_ok</span><span class="p">,</span> <span class="s2">&quot;length&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+
+    <span class="n">depth</span> <span class="o">=</span> <span class="n">depth_bands</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+    <span class="n">bands</span> <span class="o">=</span> <span class="n">depth</span><span class="p">[</span><span class="s2">&quot;bands&quot;</span><span class="p">]</span>
+    <span class="n">drops</span> <span class="o">=</span> <span class="n">_drop_summary</span><span class="p">(</span><span class="n">drop_structures</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
+
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">()</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add_edges_from</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;from_node&quot;</span><span class="p">],</span> <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;to_node&quot;</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+
+    <span class="n">vel</span> <span class="o">=</span> <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;velocity&quot;</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;schema&quot;</span><span class="p">:</span> <span class="n">METRICS_SCHEMA</span><span class="p">,</span>
+        <span class="s2">&quot;n_pipes&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">pipes</span><span class="p">),</span>
+        <span class="s2">&quot;n_nodes&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">nodes</span><span class="p">),</span>
+        <span class="s2">&quot;buildings_total&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">buildings</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;buildings_connected&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">((</span><span class="n">buildings</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">unconnected</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;buildings_unconnected&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">unconnected</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;total_length_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">length</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;gravity_length_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;length&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;pressurized_length_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">length</span><span class="p">[</span><span class="n">ptype</span> <span class="o">==</span> <span class="s2">&quot;pressurized&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;undesigned_length_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">length</span><span class="p">[</span><span class="n">ptype</span> <span class="o">==</span> <span class="s2">&quot;undesigned&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;private_length_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">length</span><span class="p">[</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;private&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;n_pumping_stations&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span>
+            <span class="p">((</span><span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;role&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;pumping_station&quot;</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;private_pump&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="p">),</span>
+        <span class="s2">&quot;n_lifting_stations&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">((</span><span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;role&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;lifting_station&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;n_private_pumps&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;private_pump&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">&quot;diameter_count&quot;</span><span class="p">:</span> <span class="n">d_all</span><span class="p">,</span>
+        <span class="s2">&quot;diameter_length_m&quot;</span><span class="p">:</span> <span class="n">dl_all</span><span class="p">,</span>
+        <span class="s2">&quot;diameter_count_gravity&quot;</span><span class="p">:</span> <span class="n">d_grav</span><span class="p">,</span>
+        <span class="s2">&quot;diameter_length_m_gravity&quot;</span><span class="p">:</span> <span class="n">dl_grav</span><span class="p">,</span>
+        <span class="s2">&quot;max_depth_m&quot;</span><span class="p">:</span> <span class="n">max_depth</span><span class="p">,</span>
+        <span class="s2">&quot;mean_depth_m&quot;</span><span class="p">:</span> <span class="n">mean_depth</span><span class="p">,</span>
+        <span class="s2">&quot;excavation_proxy_m3_per_m_width&quot;</span><span class="p">:</span> <span class="n">excavation</span><span class="p">,</span>
+        <span class="s2">&quot;gravity_length_by_depth_m&quot;</span><span class="p">:</span> <span class="n">bands</span><span class="p">,</span>
+        <span class="s2">&quot;gravity_length_deeper_3m_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">bands</span><span class="p">[</span><span class="s2">&quot;3-5&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="n">bands</span><span class="p">[</span><span class="s2">&quot;5+&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;gravity_length_deeper_5m_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">bands</span><span class="p">[</span><span class="s2">&quot;5+&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;max_depth_along_m&quot;</span><span class="p">:</span> <span class="n">depth</span><span class="p">[</span><span class="s2">&quot;max_depth_along_m&quot;</span><span class="p">],</span>
+        <span class="o">**</span><span class="n">drops</span><span class="p">,</span>
+        <span class="s2">&quot;peak_flow_max_m3s&quot;</span><span class="p">:</span> <span class="n">_f</span><span class="p">(</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;peak_flow&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pipes</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">&quot;max_d_over_D_gravity&quot;</span><span class="p">:</span> <span class="n">_f</span><span class="p">(</span><span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;d_over_D&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">gravity</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">&quot;velocity_min_ms&quot;</span><span class="p">:</span> <span class="n">_f</span><span class="p">(</span><span class="n">vel</span><span class="o">.</span><span class="n">min</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">gravity</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">&quot;velocity_max_ms&quot;</span><span class="p">:</span> <span class="n">_f</span><span class="p">(</span><span class="n">vel</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">gravity</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">&quot;hydraulic_violations&quot;</span><span class="p">:</span> <span class="n">_count_violations</span><span class="p">(</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;hydraulic_violations&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;constraint_violations&quot;</span><span class="p">:</span> <span class="n">_count_violations</span><span class="p">(</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;constraint_violations&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;n_components&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">nx</span><span class="o">.</span><span class="n">number_connected_components</span><span class="p">(</span><span class="n">graph</span><span class="p">)),</span>
+        <span class="s2">&quot;longest_flow_path_m&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">_longest_flow_path</span><span class="p">(</span><span class="n">pipes</span><span class="p">)),</span>
+        <span class="s2">&quot;n_sinks&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">((</span><span class="n">nodes</span><span class="p">[</span><span class="s2">&quot;role&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;sink&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+    <span class="p">}</span></div>
+
+
+
+<span class="n">_THRESHOLDS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">&quot;tmax&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tmin&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;min_cover&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;velocity_min&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;velocity_max&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;max_depth_ratio&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;min_pipe_length&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;small_sewer_flow_threshold&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_thresholds</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">NetworkBundle</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SimpleNamespace</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Resolve the ``optimization`` thresholds.</span>
+
+<span class="sd">    ``config`` is None (global config), ``&quot;bundle&quot;`` (``metadata[&quot;config&quot;]``),</span>
+<span class="sd">    a ``Config`` object, or a dict with an ``optimization`` section (or the</span>
+<span class="sd">    section itself).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">config</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">pysewer.config.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_config</span>
+
+        <span class="n">section</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">get_config</span><span class="p">()</span><span class="o">.</span><span class="n">optimization</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">config</span> <span class="o">!=</span> <span class="s2">&quot;bundle&quot;</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;config must be None, &#39;bundle&#39; or a config, got </span><span class="si">{</span><span class="n">config</span><span class="si">!r}</span><span class="s2">.&quot;</span>
+            <span class="p">)</span>
+        <span class="n">section</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">&quot;config&quot;</span><span class="p">][</span><span class="s2">&quot;optimization&quot;</span><span class="p">]</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">section</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;optimization&quot;</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">section</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s2">&quot;optimization&quot;</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+    <span class="n">get</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">get</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">section</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">section</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">))</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_THRESHOLDS</span><span class="p">})</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_rows</span><span class="p">(</span>
+    <span class="n">element_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">ids</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span>
+    <span class="n">check</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">severity</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">value</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">limit</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">message</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build the finding rows of one check (``message`` is a callable on value).&quot;&quot;&quot;</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">value</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">)</span>
+        <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;element_type&quot;</span><span class="p">:</span> <span class="n">element_type</span><span class="p">,</span>
+            <span class="s2">&quot;element_id&quot;</span><span class="p">:</span> <span class="n">ids</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">),</span>
+            <span class="s2">&quot;check&quot;</span><span class="p">:</span> <span class="n">check</span><span class="p">,</span>
+            <span class="s2">&quot;severity&quot;</span><span class="p">:</span> <span class="n">severity</span><span class="p">,</span>
+            <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="n">values</span><span class="p">,</span>
+            <span class="s2">&quot;limit&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">limit</span><span class="p">),</span>
+            <span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="n">unit</span><span class="p">,</span>
+            <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">message</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">],</span>
+        <span class="p">},</span>
+        <span class="n">columns</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">QUALITY_COLUMNS</span><span class="p">),</span>
+    <span class="p">)</span>
+
+
+<div class="viewcode-block" id="quality_checks">
+<a class="viewcode-back" href="../../api_reference/metrics.html#pysewer.metrics.quality_checks">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">quality_checks</span><span class="p">(</span>
+    <span class="n">bundle</span><span class="p">:</span> <span class="n">NetworkBundle</span> <span class="o">|</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    List the design findings of a network, one row per finding.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    bundle : NetworkBundle or networkx.DiGraph</span>
+<span class="sd">        A bundle, or a designed graph (converted with</span>
+<span class="sd">        :meth:`NetworkBundle.from_graph`).</span>
+<span class="sd">    config : None, &quot;bundle&quot;, Config or dict, optional</span>
+<span class="sd">        Source of the thresholds (``optimization`` section). None uses the</span>
+<span class="sd">        global configuration. ``&quot;bundle&quot;`` uses ``bundle.metadata[&quot;config&quot;]``,</span>
+<span class="sd">        the configuration of the run that made the bundle.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        Columns ``element_type`` (&quot;pipe&quot; or &quot;node&quot;), ``element_id``,</span>
+<span class="sd">        ``check``, ``severity`` (&quot;error&quot;, &quot;warning&quot; or &quot;info&quot;), ``value``,</span>
+<span class="sd">        ``limit``, ``unit`` and ``message``. Sorted by severity (error,</span>
+<span class="sd">        warning, info), then ``element_id``. Empty (with the columns) when</span>
+<span class="sd">        there is no finding. Missing (NaN) values never give a finding.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Checks on gravity pipes: ``depth_exceeds_tmax`` (error; end depth above</span>
+<span class="sd">    ``tmax``), ``cover_below_min`` (warning; cover over the pipe crown,</span>
+<span class="sd">    ground minus crown, below ``min_cover``; the design step lays each pipe</span>
+<span class="sd">    at ``max(tmin, min_cover + diameter)``, so a finding means other</span>
+<span class="sd">    settings or a network designed before that rule), ``velocity_low`` (warning; only when the</span>
+<span class="sd">    peak flow is at least ``small_sewer_flow_threshold``), ``velocity_high``</span>
+<span class="sd">    (warning), ``fill_above_target`` (error; ``d_over_D`` above</span>
+<span class="sd">    ``max_depth_ratio``), ``invert_rises`` (error; positive invert slope).</span>
+<span class="sd">    Checks on all pipes: ``short_pipe`` (info; length below</span>
+<span class="sd">    ``min_pipe_length``), ``engine_violation`` (warning; one row per item in</span>
+<span class="sd">    ``hydraulic_violations`` and ``constraint_violations``, check name</span>
+<span class="sd">    ``&quot;engine:&lt;item&gt;&quot;``) and ``undesigned_pipe`` (info). Node check:</span>
+<span class="sd">    ``unrouted_building`` (error).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">_as_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">_thresholds</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+    <span class="n">pipes</span><span class="p">,</span> <span class="n">nodes</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">pipes</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">nodes</span>
+    <span class="n">gravity</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;pipe_type&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;gravity&quot;</span><span class="p">]</span>
+    <span class="n">gid</span> <span class="o">=</span> <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;pipe_id&quot;</span><span class="p">]</span>
+    <span class="n">parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">):</span>
+            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+
+    <span class="c1"># depth above the trench-depth limit</span>
+    <span class="n">depth</span> <span class="o">=</span> <span class="n">gravity</span><span class="p">[[</span><span class="s2">&quot;depth_up&quot;</span><span class="p">,</span> <span class="s2">&quot;depth_down&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">depth</span> <span class="o">&gt;</span> <span class="n">t</span><span class="o">.</span><span class="n">tmax</span> <span class="o">+</span> <span class="n">_EPS</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+            <span class="n">gid</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="s2">&quot;depth_exceeds_tmax&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;error&quot;</span><span class="p">,</span>
+            <span class="n">depth</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="n">t</span><span class="o">.</span><span class="n">tmax</span><span class="p">,</span>
+            <span class="s2">&quot;m&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;Trench depth </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m is above the limit of </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">tmax</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m.&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="c1"># cover over crown (ground - crown) at the worse end</span>
+    <span class="n">cover</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;depth_up&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;diameter&quot;</span><span class="p">],</span>
+            <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;depth_down&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;diameter&quot;</span><span class="p">],</span>
+        <span class="p">],</span>
+        <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">cover</span> <span class="o">&lt;</span> <span class="n">t</span><span class="o">.</span><span class="n">min_cover</span> <span class="o">-</span> <span class="n">_EPS</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+            <span class="n">gid</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="s2">&quot;cover_below_min&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;warning&quot;</span><span class="p">,</span>
+            <span class="n">cover</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="n">t</span><span class="o">.</span><span class="n">min_cover</span><span class="p">,</span>
+            <span class="s2">&quot;m&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Cover over the pipe crown is </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m, below </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">min_cover</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m.&quot;</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="n">vel</span> <span class="o">=</span> <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;velocity&quot;</span><span class="p">]</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="p">(</span><span class="n">vel</span> <span class="o">&lt;</span> <span class="n">t</span><span class="o">.</span><span class="n">velocity_min</span> <span class="o">-</span> <span class="n">_EPS</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span>
+        <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;peak_flow&quot;</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">t</span><span class="o">.</span><span class="n">small_sewer_flow_threshold</span> <span class="o">-</span> <span class="n">_EPS</span>
+    <span class="p">)</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+            <span class="n">gid</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="s2">&quot;velocity_low&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;warning&quot;</span><span class="p">,</span>
+            <span class="n">vel</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="n">t</span><span class="o">.</span><span class="n">velocity_min</span><span class="p">,</span>
+            <span class="s2">&quot;m/s&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;Velocity </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m/s is below </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">velocity_min</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m/s.&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">vel</span> <span class="o">&gt;</span> <span class="n">t</span><span class="o">.</span><span class="n">velocity_max</span> <span class="o">+</span> <span class="n">_EPS</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+            <span class="n">gid</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="s2">&quot;velocity_high&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;warning&quot;</span><span class="p">,</span>
+            <span class="n">vel</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="n">t</span><span class="o">.</span><span class="n">velocity_max</span><span class="p">,</span>
+            <span class="s2">&quot;m/s&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;Velocity </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m/s is above </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">velocity_max</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m/s.&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="n">fill</span> <span class="o">=</span> <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;d_over_D&quot;</span><span class="p">]</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">fill</span> <span class="o">&gt;</span> <span class="n">t</span><span class="o">.</span><span class="n">max_depth_ratio</span> <span class="o">+</span> <span class="n">_EPS</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+            <span class="n">gid</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="s2">&quot;fill_above_target&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;error&quot;</span><span class="p">,</span>
+            <span class="n">fill</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="n">t</span><span class="o">.</span><span class="n">max_depth_ratio</span><span class="p">,</span>
+            <span class="s2">&quot;&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;Filling ratio d/D </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> is above </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">max_depth_ratio</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="n">slope</span> <span class="o">=</span> <span class="n">gravity</span><span class="p">[</span><span class="s2">&quot;invert_slope&quot;</span><span class="p">]</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">slope</span> <span class="o">&gt;</span> <span class="n">_EPS</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+            <span class="n">gid</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="s2">&quot;invert_rises&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;error&quot;</span><span class="p">,</span>
+            <span class="n">slope</span><span class="p">[</span><span class="n">m</span><span class="p">],</span>
+            <span class="mf">0.0</span><span class="p">,</span>
+            <span class="s2">&quot;m/m&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;The pipe invert rises in flow direction (slope </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> m/m).&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="n">m</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;length&quot;</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">t</span><span class="o">.</span><span class="n">min_pipe_length</span> <span class="o">-</span> <span class="n">_EPS</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+            <span class="n">pipes</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="s2">&quot;pipe_id&quot;</span><span class="p">],</span>
+            <span class="s2">&quot;short_pipe&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;info&quot;</span><span class="p">,</span>
+            <span class="n">pipes</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="s2">&quot;length&quot;</span><span class="p">],</span>
+            <span class="n">t</span><span class="o">.</span><span class="n">min_pipe_length</span><span class="p">,</span>
+            <span class="s2">&quot;m&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;Pipe length </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m is below </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">min_pipe_length</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m.&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="n">eng</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">pid</span><span class="p">,</span> <span class="n">hyd</span><span class="p">,</span> <span class="n">con</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+        <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;pipe_id&quot;</span><span class="p">],</span>
+        <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;hydraulic_violations&quot;</span><span class="p">],</span>
+        <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;constraint_violations&quot;</span><span class="p">],</span>
+        <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">_split</span><span class="p">(</span><span class="n">hyd</span><span class="p">)</span> <span class="o">+</span> <span class="n">_split</span><span class="p">(</span><span class="n">con</span><span class="p">)):</span>
+            <span class="n">eng</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">pid</span><span class="p">,</span> <span class="n">item</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">eng</span><span class="p">:</span>
+        <span class="n">add</span><span class="p">(</span>
+            <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s2">&quot;element_type&quot;</span><span class="p">:</span> <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;element_id&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">eng</span><span class="p">],</span>
+                    <span class="s2">&quot;check&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;engine:&quot;</span> <span class="o">+</span> <span class="n">i</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">eng</span><span class="p">],</span>
+                    <span class="s2">&quot;severity&quot;</span><span class="p">:</span> <span class="s2">&quot;warning&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+                    <span class="s2">&quot;limit&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+                    <span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="p">[</span>
+                        <span class="sa">f</span><span class="s2">&quot;The design engine flagged: </span><span class="si">{</span><span class="n">_engine_text</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2">.&quot;</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">eng</span>
+                    <span class="p">],</span>
+                <span class="p">},</span>
+                <span class="n">columns</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">QUALITY_COLUMNS</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="n">m</span> <span class="o">=</span> <span class="n">_unconnected_buildings</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;node&quot;</span><span class="p">,</span>
+            <span class="n">nodes</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="s2">&quot;node_id&quot;</span><span class="p">],</span>
+            <span class="s2">&quot;unrouted_building&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;error&quot;</span><span class="p">,</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+            <span class="s2">&quot;&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="s2">&quot;The building has no connection to the sewer.&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="n">m</span> <span class="o">=</span> <span class="n">pipes</span><span class="p">[</span><span class="s2">&quot;pipe_type&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;undesigned&quot;</span>
+    <span class="n">add</span><span class="p">(</span>
+        <span class="n">_rows</span><span class="p">(</span>
+            <span class="s2">&quot;pipe&quot;</span><span class="p">,</span>
+            <span class="n">pipes</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="s2">&quot;pipe_id&quot;</span><span class="p">],</span>
+            <span class="s2">&quot;undesigned_pipe&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;info&quot;</span><span class="p">,</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+            <span class="s2">&quot;&quot;</span><span class="p">,</span>
+            <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="s2">&quot;The pipe has no hydraulic design.&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+            <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">QUALITY_COLUMNS</span><span class="p">}</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">({</span><span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="s2">&quot;limit&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">})</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">[</span><span class="s2">&quot;_sev&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="s2">&quot;severity&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">_SEVERITY_ORDER</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">sort_values</span><span class="p">([</span><span class="s2">&quot;_sev&quot;</span><span class="p">,</span> <span class="s2">&quot;element_id&quot;</span><span class="p">,</span> <span class="s2">&quot;check&quot;</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">&quot;mergesort&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span>
+        <span class="n">columns</span><span class="o">=</span><span class="s2">&quot;_sev&quot;</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># Plain-language text for the violation names of the design engine.</span>
+<span class="n">_ENGINE_TEXT</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;max_slope&quot;</span><span class="p">:</span> <span class="s2">&quot;the slope is steeper than the maximum slope&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;min_slope&quot;</span><span class="p">:</span> <span class="s2">&quot;the slope is less than the minimum slope&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;min_cover&quot;</span><span class="p">:</span> <span class="s2">&quot;the cover is less than the minimum cover (engine check)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;min_pipe_length&quot;</span><span class="p">:</span> <span class="s2">&quot;the pipe is shorter than the minimum length (engine check)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;velocity_min&quot;</span><span class="p">:</span> <span class="s2">&quot;the velocity is below the minimum (engine check)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;velocity_max&quot;</span><span class="p">:</span> <span class="s2">&quot;the velocity is above the maximum (engine check)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;depth_ratio&quot;</span><span class="p">:</span> <span class="s2">&quot;the filling ratio d/D is above the target (engine check)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;no_diameter_meets_depth_ratio&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">&quot;no available diameter keeps the filling ratio d/D within the target&quot;</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;gradient_below_dts&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">&quot;the gradient is below the minimum gradient for small flows&quot;</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_engine_text</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_ENGINE_TEXT</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;the design engine reported </span><span class="si">{</span><span class="n">item</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="n">_CHECK_TEXT</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;depth_exceeds_tmax&quot;</span><span class="p">:</span> <span class="s2">&quot;the trench is deeper than tmax&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;velocity_low&quot;</span><span class="p">:</span> <span class="s2">&quot;the velocity is below the minimum&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;velocity_high&quot;</span><span class="p">:</span> <span class="s2">&quot;the velocity is above the maximum&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;fill_above_target&quot;</span><span class="p">:</span> <span class="s2">&quot;the filling ratio d/D is above the target&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;invert_rises&quot;</span><span class="p">:</span> <span class="s2">&quot;the invert rises in flow direction&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;short_pipe&quot;</span><span class="p">:</span> <span class="s2">&quot;the pipe is shorter than the minimum length&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;undesigned_pipe&quot;</span><span class="p">:</span> <span class="s2">&quot;the pipe has no hydraulic design&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;unrouted_building&quot;</span><span class="p">:</span> <span class="s2">&quot;the building has no connection to the sewer&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="summarize_findings">
+<a class="viewcode-back" href="../../api_reference/metrics.html#pysewer.metrics.summarize_findings">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">summarize_findings</span><span class="p">(</span>
+    <span class="n">findings</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">config</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">bundle</span><span class="p">:</span> <span class="n">NetworkBundle</span> <span class="o">|</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Summarise the output of :func:`quality_checks`, one entry per check.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    findings : pandas.DataFrame</span>
+<span class="sd">        Output of :func:`quality_checks`.</span>
+<span class="sd">    config : None, &quot;bundle&quot;, Config or dict, optional</span>
+<span class="sd">        Source of the thresholds named in the messages. Use the same value</span>
+<span class="sd">        as for :func:`quality_checks`.</span>
+<span class="sd">    bundle : NetworkBundle or networkx.DiGraph, optional</span>
+<span class="sd">        Needed only when ``config=&quot;bundle&quot;``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of dict</span>
+<span class="sd">        Keys ``check``, ``severity``, ``count`` and ``message``. Sorted by</span>
+<span class="sd">        severity (error, warning, info), then count (largest first), then</span>
+<span class="sd">        check name. Empty list for empty input.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">findings</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">findings</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">bundle</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;config=&#39;bundle&#39; needs the bundle argument.&quot;</span><span class="p">)</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">_thresholds</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">_as_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span> <span class="k">if</span> <span class="n">bundle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">groups</span> <span class="o">=</span> <span class="n">findings</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s2">&quot;check&quot;</span><span class="p">,</span> <span class="s2">&quot;severity&quot;</span><span class="p">,</span> <span class="s2">&quot;element_type&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">check</span><span class="p">,</span> <span class="n">severity</span><span class="p">,</span> <span class="n">etype</span><span class="p">),</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+        <span class="n">noun</span> <span class="o">=</span> <span class="n">etype</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">etype</span><span class="si">}</span><span class="s2">s&quot;</span>
+        <span class="n">has</span> <span class="o">=</span> <span class="s2">&quot;has&quot;</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">&quot;have&quot;</span>
+        <span class="k">if</span> <span class="n">check</span> <span class="o">==</span> <span class="s2">&quot;cover_below_min&quot;</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">noun</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">has</span><span class="si">}</span><span class="s2"> less than </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">min_cover</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> m cover over the crown. &quot;</span>
+                <span class="s2">&quot;The design step lays each pipe at least at max(tmin, min_cover + &quot;</span>
+                <span class="s2">&quot;diameter). Check the settings, or design the network again.&quot;</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">check</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;engine:&quot;</span><span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">noun</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">_engine_text</span><span class="p">(</span><span class="n">check</span><span class="p">[</span><span class="mi">7</span><span class="p">:])</span><span class="si">}</span><span class="s2">.&quot;</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">noun</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">_CHECK_TEXT</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">check</span><span class="p">,</span><span class="w"> </span><span class="n">check</span><span class="p">)</span><span class="si">}</span><span class="s2">.&quot;</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">&quot;check&quot;</span><span class="p">:</span> <span class="n">check</span><span class="p">,</span> <span class="s2">&quot;severity&quot;</span><span class="p">:</span> <span class="n">severity</span><span class="p">,</span> <span class="s2">&quot;count&quot;</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="n">msg</span><span class="p">})</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="p">(</span><span class="n">_SEVERITY_ORDER</span><span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="s2">&quot;severity&quot;</span><span class="p">]],</span> <span class="o">-</span><span class="n">d</span><span class="p">[</span><span class="s2">&quot;count&quot;</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;check&quot;</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">out</span></div>
+
+</pre></div>
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2022 - 2026, the pysewer developers from UFZ.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
