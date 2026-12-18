@@ -544,6 +544,7 @@ def route_and_design(
     max_iterations: int | None = None,
     *,
     strict: bool = False,
+    router=None,
     **design_kwargs,
 ) -> nx.DiGraph:
     """
@@ -555,7 +556,8 @@ def route_and_design(
     the route becomes more than ``tmax``. The routing weight does not
     include this trench depth. This function adds it in a loop:
 
-    1. Route the network (:func:`~pysewer.routing.rsph_tree`).
+    1. Route the network (``router``, by default
+       :func:`~pysewer.routing.rsph_tree`).
     2. Do the design step (:func:`estimate_peakflow` and
        :func:`calculate_hydraulic_parameters`).
     3. Add ``station_cost`` to the weight of each edge that starts at a
@@ -588,7 +590,14 @@ def route_and_design(
         ``optimization.station_max_iterations`` in the config (default 8).
         With 1, the result is the same as without this function.
     strict : bool, optional, keyword-only
-        Passed to :func:`~pysewer.routing.rsph_tree`.
+        Passed to the router.
+    router : callable, optional, keyword-only
+        The routing function, called as ``router(graph, sinks, strict=strict)``.
+        It returns a ``DiGraph`` like :func:`~pysewer.routing.rsph_tree` does:
+        edges point downstream, carry the connection-graph attributes and
+        ``sink_coords``, and ``graph["unrouted_terminals"]`` lists the
+        terminals without a path. If None, :func:`~pysewer.routing.rsph_tree`.
+        :func:`pysewer.steiner.make_steiner_router` gives a Steiner router.
     **design_kwargs
         Passed to :func:`calculate_hydraulic_parameters`.
 
@@ -598,8 +607,10 @@ def route_and_design(
         The designed network with the lowest cost.
         ``graph["station_aware"]["iterations"]`` holds one record per
         iteration: ``iteration``, ``pumping_stations``, ``lifting_stations``,
-        ``length`` [m] and ``cost`` [m]. ``graph["station_aware"]["best"]``
-        is the number of the returned iteration.
+        ``length`` [m], ``cost`` [m] and ``router`` (the ``graph["router"]``
+        record of the routed tree, if the router sets one).
+        ``graph["station_aware"]["best"]`` is the number of the returned
+        iteration.
     """
     config = get_config()
     station_cost = config.optimization.station_cost if station_cost is None else station_cost
@@ -618,7 +629,7 @@ def route_and_design(
     records = []
     best = None
     for iteration in range(max_iterations):
-        tree = rsph_tree(graph, sinks, strict=strict)
+        tree = (rsph_tree if router is None else router)(graph, sinks, strict=strict)
         designed = calculate_hydraulic_parameters(
             estimate_peakflow(tree), sinks=sinks, **design_kwargs
         )
@@ -632,6 +643,8 @@ def route_and_design(
             "length": length,
             "cost": length + station_cost * n_stations,
         }
+        if "router" in tree.graph:
+            record["router"] = dict(tree.graph["router"])
         records.append(record)
         logger.info(
             "Station-aware routing, iteration %d: %d pumping stations, "

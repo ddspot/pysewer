@@ -52,7 +52,7 @@ dtypes; :func:`coerce_dtypes` applies them (also for empty tables).
 
 ``metadata`` is ``json.dumps``-able (schema_version, name, pysewer_version,
 created_at, crs_wkt, crs_epsg, units, config, sinks, station_aware,
-unrouted_terminals, counts, population_attribute, provenance). Extra keys
+router, unrouted_terminals, counts, population_attribute, provenance). Extra keys
 passed in ``inputs`` are kept under ``provenance["extra"]``.
 """
 
@@ -718,6 +718,7 @@ class NetworkBundle:
             "station_aware": _jsonable(copy.deepcopy(station_aware))
             if station_aware is not None
             else None,
+            "router": _jsonable(copy.deepcopy(G.graph.get("router"))),
             "unrouted_terminals": sorted(ids[n] for n in unrouted),
             "counts": {"pipes": len(pipes), "nodes": len(nodes)},
             "population_attribute": pop_attr,
