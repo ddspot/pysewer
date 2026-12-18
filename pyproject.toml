@@ -55,6 +55,11 @@ fetch = [
     "osmnx>=2.0",
     "overturemaps>=2.0",
 ]
+# SteinerPy (MIT, pure Python + highspy) solves the directed Steiner tree
+# problem exactly, for pysewer.steiner (optional router and routing certificate)
+steiner = [
+    "steinerpy>=1.1,<1.2",
+]
 # core + plot + fetch
 all = [
     "pysewer[plot,fetch]",

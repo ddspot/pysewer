@@ -24,6 +24,7 @@ _LAZY_SUBMODULES = (
     "pipeline",
     "cli",
     "plotting",
+    "steiner",
 )
 
 # Public names of pysewer.plotting, reachable as pysewer.<name>.
@@ -34,7 +35,7 @@ _PLOTTING_NAMES = (
 )
 
 # Optional-dependency extra that provides the third-party imports of a submodule.
-_LAZY_EXTRAS = {"plotting": "plot", "viz": "plot", "sources": "fetch"}
+_LAZY_EXTRAS = {"plotting": "plot", "viz": "plot", "sources": "fetch", "steiner": "steiner"}
 
 
 def _import_lazy(name):
