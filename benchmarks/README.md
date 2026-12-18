@@ -98,6 +98,39 @@ lay.
   `sewer-outputs.gpkg`). Scenarios whose data is missing are skipped with a
   note. Contact the Elan team (or D. Despot) for access.
 
+## Routing study — RSPH against exact Steiner trees
+
+Three scripts compare the default router (RSPH) with exact routing and
+bounds (`pysewer.steiner`, extra `pysewer[steiner]`). The user-facing
+summary is the docs page "Routing: RSPH, exact trees and bounds".
+
+- `scripts/synthetic_cases.py` writes synthetic cases (DEM, roads,
+  buildings, `case.yaml`): street families `grid`, `organic`, `suburban`
+  (meshedness, cul-de-sacs, block sizes and building density as in real
+  towns), terrains `flat`, `slope`, `pockets`, any size and seed. They are
+  generated, so they can be published.
+- `scripts/steiner_study.py` runs the experiments on case files and
+  appends one JSON row per arm to `OUT/results.jsonl` (resumable; each arm
+  in its own process with a timeout):
+  - E1 routing optimality: RSPH, Wong's lower bound, SteinerPy exact (60 s,
+    300 s, and `mip_rel_gap=0`), on the routing weight and on
+    depth-weighted graphs;
+  - E2 design effect: `route_and_design` with the RSPH and the exact router,
+    with and without the station loop, with node-order shuffles as the
+    noise band;
+  - E3 near-optimal trees and the spread of their designs;
+  - E4 prize-collecting trees against a threshold rule.
+  `--summarize OUT` writes `OUT/summary.md`.
+- `scripts/export_steiner_instances.py` and `scripts/design_from_arcs.py`
+  exchange instances and solutions with external solvers (JSON).
+
+```shell
+python benchmarks/scripts/synthetic_cases.py --out work/benchmarks/synthetic \
+    --sizes 100 300 --seeds 0 1
+python benchmarks/scripts/steiner_study.py work/benchmarks/synthetic/*/case.yaml \
+    --out work/benchmarks/steiner_study/run1 --experiments E1
+```
+
 ## Adding a scenario
 
 Drop a YAML file into `scenarios/`:
