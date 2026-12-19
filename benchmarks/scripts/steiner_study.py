@@ -390,6 +390,43 @@ def arm_prize(G, sinks, prize, time_limit):
         **tree.graph["router"],
         "threshold_connected": threshold,
         "buildings": len(buildings),
+        **pruned_rsph(H, sinks, prize, buildings),
+    }
+
+
+def pruned_rsph(H, sinks, prize, buildings):
+    """Baseline a planner could use: route all buildings with RSPH on
+    ``cost_m``, then cut every branch whose pipes cost more than the prizes
+    of the buildings it serves (exact on the fixed tree, by dynamic
+    programming from the leaves)."""
+    import pysewer
+
+    W = H.copy()
+    for _, _, d in W.edges(data=True):
+        d["weight"] = d["cost_m"]
+    tree = pysewer.rsph_tree(W, sinks)
+    bset = set(buildings)
+    value: dict = {}
+    for v in nx.topological_sort(tree):
+        # tree arcs point downstream: v comes after all its upstream nodes
+        value[v] = (prize if v in bset else 0.0) + sum(
+            max(0.0, value[u] - tree[u][v]["cost_m"]) for u in tree.predecessors(v)
+        )
+    keep_edges = 0.0
+    connected = 0
+    stack = [s for s in sinks if s in tree]
+    while stack:
+        v = stack.pop()
+        connected += v in bset
+        for u in tree.predecessors(v):
+            if value[u] - tree[u][v]["cost_m"] > 0:
+                keep_edges += tree[u][v]["cost_m"]
+                stack.append(u)
+    unconnected = len(buildings) - connected
+    return {
+        "pruned_connected": connected,
+        "pruned_edge_cost": keep_edges,
+        "pruned_objective": keep_edges + prize * unconnected,
     }
 
 
@@ -403,8 +440,23 @@ ARMS = {
 }
 
 
+CONFIG_ENV = "STEINER_STUDY_CONFIG"
+
+
+def apply_config_overrides():
+    """Apply the settings overrides of ``--config`` (a YAML file, deep-merged
+    over the defaults). The path travels in an environment variable, so that
+    the spawned arm processes use the same settings as the parent."""
+    path = os.environ.get(CONFIG_ENV)
+    if path:
+        from pysewer.config.manager import set_config
+
+        set_config(custom_settings_dict=yaml.safe_load(Path(path).read_text()))
+
+
 def _child(queue, pickle_path, fn_name, kwargs):
     warnings.simplefilter("ignore")
+    apply_config_overrides()
     import logging
 
     logging.disable(logging.WARNING)
@@ -599,6 +651,8 @@ def run_case(case_path: Path, args, done: dict, out: Path):
             "tmin",
             "min_cover",
             "station_max_iterations",
+            "min_slope_model",
+            "min_slope",
         )
         meta = {
             "case": name,
@@ -606,11 +660,13 @@ def run_case(case_path: Path, args, done: dict, out: Path):
             "public": bool(case.get("public", False)),
             "control": bool(case.get("control", False)),
             "synthetic": case.get("synthetic"),
+            "perturbation": case.get("perturbation"),
             "build_s": build_s,
             **structure_stats(G, sinks),
             "pysewer_version": getattr(pysewer, "__version__", None),
             "pysewer_commit": pysewer_commit(),
             "settings": {k: getattr(opt, k, None) for k in keys},
+            "config_overrides": os.environ.get(CONFIG_ENV),
             "machine": {
                 "platform": platform.platform(),
                 "cpus": os.cpu_count(),
@@ -932,9 +988,14 @@ def summarize(out: Path, *more: Path) -> str:
         "",
         "## E4 Prize-collecting (prize = decentralised cost per building, m of sewer)",
         "",
-        "| case | prize | buildings | connected (optimal) | connected (threshold rule) "
-        "| edge cost | status |",
-        "|---|--:|--:|--:|--:|--:|---|",
+        "Total cost = sewer cost + prize x buildings left unconnected. 'pruned RSPH': "
+        "the RSPH tree with every branch cut that costs more than its prizes (a "
+        "baseline a planner could compute). Rows that are not proven optimal "
+        "('feasible') are no reference.",
+        "",
+        "| case | prize | buildings | connected (optimal) | connected (pruned RSPH) "
+        "| connected (threshold rule) | edge cost | total cost: pruned RSPH / optimal | status |",
+        "|---|--:|--:|--:|--:|--:|--:|--:|---|",
     ]
     for case in order:
         e4 = sorted(
@@ -945,8 +1006,11 @@ def summarize(out: Path, *more: Path) -> str:
             r = a.get("result") or {}
             lines.append(
                 f"| {case} | {a['params']['prize']:g} | {r.get('buildings', '')} "
-                f"| {r.get('connected', a['status'])} | {r.get('threshold_connected', '')} "
-                f"| {_fmt(r.get('edge_cost'), nd=0)} | {r.get('status', '')} |"
+                f"| {r.get('connected', a['status'])} | {r.get('pruned_connected', '-')} "
+                f"| {r.get('threshold_connected', '')} "
+                f"| {_fmt(r.get('edge_cost'), nd=0)} "
+                f"| {_fmt(r['pruned_objective'] / r['objective'], nd=3) if r.get('pruned_objective') and r.get('objective') else '-'} "
+                f"| {r.get('status', '')} |"
             )
     if more:
         lines += aggregate(by, metas)
@@ -1136,7 +1200,16 @@ def main():
         "--prizes", type=float, nargs="+", default=[25, 50, 100, 200, 400, 800]
     )
     p.add_argument("--min-timeout", type=float, default=300)
+    p.add_argument(
+        "--config",
+        type=Path,
+        help="YAML of settings overrides (deep-merged over the defaults); use a "
+        "separate --out per settings variant",
+    )
     args = p.parse_args()
+    if args.config:
+        os.environ[CONFIG_ENV] = str(args.config.resolve())
+        apply_config_overrides()
     if args.summarize:
         print(summarize(*args.summarize))
         return
