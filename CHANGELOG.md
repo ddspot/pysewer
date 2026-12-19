@@ -21,7 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `pysewer.steiner.steiner_tree` and `make_steiner_router`: the optimal
     tree with SteinerPy (directed Steiner arborescence), with a time limit,
     a solver status and a fallback to RSPH. Several sinks are handled with
-    a virtual root.
+    a virtual root. Every fallback is logged; `route_and_design` counts
+    them in `graph["station_aware"]["router_fallbacks"]`.
   - `pysewer.steiner.near_optimal_trees`: different trees within a given
     cost of the optimum, to compare their designs.
   - `pysewer.steiner.prize_collecting_tree`: connect a building only where
@@ -34,7 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     bundle keeps it in `metadata["router"]`.
   - Benchmarks: `benchmarks/scripts/steiner_study.py` (routing optimality
     and design effect) and `benchmarks/scripts/synthetic_cases.py`
-    (synthetic street networks of three families and three terrains).
+    (synthetic street networks of three families and four terrains). The
+    docs page summarises the results.
 
 - Tutorial notebook `notebooks/fetch_data.ipynb`: fetch roads, buildings
   and a DEM for a bounding box. It shows the source, grid and margin of the
