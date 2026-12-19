@@ -461,10 +461,10 @@ def steiner_tree(
     except (RuntimeError, NotImplementedError) as e:
         if fallback is None:
             raise
-        warnings.warn(
-            f"SteinerPy found no tree ({e}); using {getattr(fallback, '__name__', fallback)}",
-            stacklevel=2,
-        )
+        message = f"SteinerPy found no tree ({e}); using {getattr(fallback, '__name__', fallback)}"
+        # warnings show once per call site; the log records every fallback
+        logger.warning(message)
+        warnings.warn(message, stacklevel=2)
         tree = fallback(connection_graph, sinks, strict=strict)
         record = dict(tree.graph.get("router") or {})
         tree.graph["router"] = {

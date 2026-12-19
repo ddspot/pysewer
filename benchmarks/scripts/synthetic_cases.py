@@ -21,7 +21,10 @@ Terrains:
 * ``flat``: almost flat (noise of a few decimetres); gravity is hard.
 * ``slope``: a uniform fall of 0.5 % towards the sink side.
 * ``pockets``: the slope with steep hills and depressions of 10 to 25 m
-  (radius 40 to 100 m), so that some street directions need a pump.
+  (radius 40 to 100 m), so that some street directions need a pump. This is
+  a stress test: the hills are steeper than in most towns.
+* ``hollows``: the slope with gentle hills and closed depressions of 2 to 5 m
+  (radius 150 to 400 m), as in lowland towns.
 
 The cases go through the same pipeline as the real cases
 (``ModelDomain`` -> connection graph), so routing and design see realistic
@@ -59,7 +62,7 @@ FAMILIES = {
     "organic": {"p_loop": 0.4, "p_spur": 0.2, "block": 90.0, "cv": 0.5, "density": 20.0, "shape": 1.0},
     "suburban": {"p_loop": 0.15, "p_spur": 0.4, "block": 110.0, "cv": 0.4, "density": 10.0, "shape": 0.7},
 }
-TERRAINS = ("flat", "slope", "pockets")
+TERRAINS = ("flat", "slope", "pockets", "hollows")
 
 
 def _lognormal(rng: random.Random, median: float, cv: float) -> float:
@@ -137,6 +140,14 @@ def terrain(kind: str, x: np.ndarray, y: np.ndarray, size: float, rng: np.random
             cx, cy = rng.uniform(0, size, 2)
             r = rng.uniform(40, 100)
             h = rng.choice([-1.0, 1.0]) * rng.uniform(10.0, 25.0)
+            z += h * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r))
+        return z
+    if kind == "hollows":
+        z = base - 0.005 * (x + y) + 0.5 * noise
+        for _ in range(max(3, int((size / 500) ** 2))):
+            cx, cy = rng.uniform(0, size, 2)
+            r = rng.uniform(150, 400)
+            h = rng.choice([-1.0, 1.0]) * rng.uniform(2.0, 5.0)
             z += h * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r))
         return z
     raise ValueError(f"unknown terrain {kind!r}; one of {TERRAINS}")

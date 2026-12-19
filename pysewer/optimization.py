@@ -610,7 +610,9 @@ def route_and_design(
         ``length`` [m], ``cost`` [m] and ``router`` (the ``graph["router"]``
         record of the routed tree, if the router sets one).
         ``graph["station_aware"]["best"]`` is the number of the returned
-        iteration.
+        iteration; ``graph["station_aware"]["router_fallbacks"]`` counts the
+        iterations in which the router fell back (for example the exact
+        router at its time limit).
     """
     config = get_config()
     station_cost = config.optimization.station_cost if station_cost is None else station_cost
@@ -672,7 +674,17 @@ def route_and_design(
         penalized.update(new_edges)
 
     record, designed = best
-    designed.graph["station_aware"] = {"iterations": records, "best": record["iteration"]}
+    fallbacks = sum(bool((r.get("router") or {}).get("fell_back")) for r in records)
+    designed.graph["station_aware"] = {
+        "iterations": records,
+        "best": record["iteration"],
+        "router_fallbacks": fallbacks,
+    }
+    if fallbacks:
+        logger.warning(
+            "Station-aware routing: the router fell back in %d of %d iterations",
+            fallbacks, len(records),
+        )
     logger.info(
         "Station-aware routing: iteration %d has the lowest cost (%d pumping stations, "
         "%d lifting stations)",

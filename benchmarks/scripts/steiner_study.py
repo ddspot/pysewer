@@ -30,7 +30,7 @@ Usage::
 
     python benchmarks/scripts/steiner_study.py CASE.yaml [...] --out DIR \
         [--experiments E1 E2 E3 E4] [--lambdas 0 1 4] [--seeds 2]
-    python benchmarks/scripts/steiner_study.py --summarize DIR
+    python benchmarks/scripts/steiner_study.py --summarize DIR [DIR ...]
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ import os
 import pickle
 import platform
 import random
+import re
 import resource
 import sys
 import time
@@ -86,14 +87,22 @@ def structure_stats(G: nx.MultiDiGraph, sinks) -> dict:
     U = nx.Graph()
     U.add_nodes_from(G.nodes(data=True))
     U.add_edges_from((u, v) for u, v in G.edges() if u != v)
-    n, m, c = U.number_of_nodes(), U.number_of_edges(), nx.number_connected_components(U)
+    n, m, c = (
+        U.number_of_nodes(),
+        U.number_of_edges(),
+        nx.number_connected_components(U),
+    )
     buildings = [v for v, t in G.nodes(data="node_type") if t == "building"]
     bset = set(buildings)
     road = U.subgraph([v for v in U if v not in bset])
     deg = dict(road.degree())
     junctions = [v for v, k in deg.items() if k != 2]
     dead = sum(1 for v in junctions if deg[v] == 1)
-    cyc_road = road.number_of_edges() - road.number_of_nodes() + nx.number_connected_components(road)
+    cyc_road = (
+        road.number_of_edges()
+        - road.number_of_nodes()
+        + nx.number_connected_components(road)
+    )
     core = set(nx.k_core(nx.Graph(road), 2)) if road.number_of_edges() else set()
     on_core = sum(1 for b in buildings if any(nb in core for nb in U[b]))
     pump = sum(1 for *_, d in G.edges(data=True) if d.get("needs_pump"))
@@ -101,8 +110,12 @@ def structure_stats(G: nx.MultiDiGraph, sinks) -> dict:
     for u, v, d in G.edges(data=True):
         w[(u, v)] = min(w.get((u, v), math.inf), d["weight"])
     pairs = [a for a in w if a[0] < a[1] and (a[1], a[0]) in w]
-    asym = sum(1 for a in pairs if not math.isclose(w[a], w[(a[1], a[0])], rel_tol=0.01))
-    z = np.array([d.get("elevation", np.nan) for _, d in G.nodes(data=True)], dtype=float)
+    asym = sum(
+        1 for a in pairs if not math.isclose(w[a], w[(a[1], a[0])], rel_tol=0.01)
+    )
+    z = np.array(
+        [d.get("elevation", np.nan) for _, d in G.nodes(data=True)], dtype=float
+    )
     z = z[np.isfinite(z)]
     length = sum(
         d.get("distance", 0.0)
@@ -125,7 +138,9 @@ def structure_stats(G: nx.MultiDiGraph, sinks) -> dict:
         "buildings_per_km": len(buildings) / max(1e-9, length / 1000),
         "pump_arc_share": pump / max(1, G.number_of_edges()),
         "asymmetric_pair_share": asym / max(1, len(pairs)),
-        "relief_p5_p95_m": float(np.percentile(z, 95) - np.percentile(z, 5)) if z.size else None,
+        "relief_p5_p95_m": float(np.percentile(z, 95) - np.percentile(z, 5))
+        if z.size
+        else None,
         "sinks": len(set(sinks)),
         "pump_penalty": get_config().preprocessing.pump_penalty,
     }
@@ -180,9 +195,22 @@ def depth_weighted(G: nx.MultiDiGraph, lam: float) -> nx.MultiDiGraph:
     return H
 
 
-def _prepare(G, lam=0.0, seed=None):
+def jittered(G: nx.MultiDiGraph, seed: int, rel: float) -> nx.MultiDiGraph:
+    """A copy with each ``weight`` times ``1 + rel * U(-1, 1)``: input noise of
+    the size of measurement errors, to see which design differences survive
+    it (node-order shuffles change nothing, because exact ties are rare)."""
+    rng = random.Random(f"jitter-{seed}")
+    H = G.copy()
+    for _u, _v, data in H.edges(data=True):
+        if "weight" in data:
+            data["weight"] = data["weight"] * (1.0 + rel * rng.uniform(-1.0, 1.0))
+    return H
+
+
+def _prepare(G, lam=0.0, seed=None, jitter_seed=None, jitter_rel=0.005):
     H = shuffled(G, seed) if seed else G
-    return depth_weighted(H, lam) if lam else H
+    H = depth_weighted(H, lam) if lam else H
+    return jittered(H, jitter_seed, jitter_rel) if jitter_seed else H
 
 
 def _router(name: str, time_limit: float):
@@ -192,7 +220,9 @@ def _router(name: str, time_limit: float):
     if name == "rsph":
         return pysewer.rsph_tree
     if name == "exact":
-        return steiner.make_steiner_router(mode="exact", time_limit=time_limit, threads=1)
+        return steiner.make_steiner_router(
+            mode="exact", time_limit=time_limit, threads=1
+        )
     raise ValueError(name)
 
 
@@ -220,7 +250,11 @@ def _design_metrics(G, designed) -> dict:
     out["design_cost"] = float(design_cost(designed))
     out["unconnected"] = info.get("Unconnected Buildings")
     out["routing_cost"] = float(
-        sum(min(d["weight"] for d in G[u][v].values()) for u, v in designed.edges if G.has_edge(u, v))
+        sum(
+            min(d["weight"] for d in G[u][v].values())
+            for u, v in designed.edges
+            if G.has_edge(u, v)
+        )
     )
     out.update(_tree_lengths(G, designed))
     return out
@@ -251,7 +285,9 @@ def arm_bound(G, sinks, kind, lam=0.0):
         import steinerpy as sp
         from steinerpy.dual_ascent import dual_ascent
 
-        problem = sp.DirectedSteinerProblem(instance.graph, instance.root, instance.terminals)
+        problem = sp.DirectedSteinerProblem(
+            instance.graph, instance.root, instance.terminals
+        )
         lb = float(dual_ascent(problem).lower_bound)
     return {"lower_bound": lb, "runtime_s": time.perf_counter() - t0}
 
@@ -261,15 +297,31 @@ def arm_steiner(G, sinks, mode, time_limit, lam=0.0, mip_rel_gap=None):
 
     H = _prepare(G, lam)
     tree = steiner.steiner_tree(
-        H, sinks, mode=mode, time_limit=time_limit, fallback=None, threads=1, mip_rel_gap=mip_rel_gap
+        H,
+        sinks,
+        mode=mode,
+        time_limit=time_limit,
+        fallback=None,
+        threads=1,
+        mip_rel_gap=mip_rel_gap,
     )
     return {**tree.graph["router"], **_tree_lengths(G, tree)}
 
 
-def arm_design(G, sinks, router, lam, loop, time_limit, seed=None):
+def arm_design(
+    G,
+    sinks,
+    router,
+    lam,
+    loop,
+    time_limit,
+    seed=None,
+    jitter_seed=None,
+    jitter_rel=0.005,
+):
     import pysewer
 
-    H = _prepare(G, lam, seed)
+    H = _prepare(G, lam, seed, jitter_seed, jitter_rel)
     designed = pysewer.route_and_design(
         H, sinks, max_iterations=None if loop else 1, router=_router(router, time_limit)
     )
@@ -281,7 +333,9 @@ def arm_design(G, sinks, router, lam, loop, time_limit, seed=None):
         best_iteration=sa["best"],
         loop_cost=best["cost"],
         router_status=[(r.get("router") or {}).get("status") for r in sa["iterations"]],
-        fell_back=any((r.get("router") or {}).get("fell_back") for r in sa["iterations"]),
+        fell_back=any(
+            (r.get("router") or {}).get("fell_back") for r in sa["iterations"]
+        ),
     )
     return out
 
@@ -290,13 +344,17 @@ def arm_alternatives(G, sinks, epsilon, n, time_limit):
     import pysewer
     from pysewer import steiner
 
-    trees = steiner.near_optimal_trees(G, sinks, epsilon=epsilon, n=n, time_limit=time_limit)
+    trees = steiner.near_optimal_trees(
+        G, sinks, epsilon=epsilon, n=n, time_limit=time_limit
+    )
     rows = []
     for tree in trees:
         designed = pysewer.calculate_hydraulic_parameters(
             pysewer.estimate_peakflow(tree), sinks=sinks
         )
-        rows.append({"excess": tree.graph["router"]["excess"], **_design_metrics(G, designed)})
+        rows.append(
+            {"excess": tree.graph["router"]["excess"], **_design_metrics(G, designed)}
+        )
     return {"n_trees": len(trees), "trees": rows}
 
 
@@ -314,7 +372,9 @@ def arm_prize(G, sinks, prize, time_limit):
         geom = d.get("geometry")
         length = geom.length if geom is not None else d.get("distance", 0.0)
         d["cost_m"] = length + (station_cost if d.get("needs_pump") else 0.0)
-    tree = steiner.prize_collecting_tree(H, sinks, prize, time_limit=time_limit, weight="cost_m")
+    tree = steiner.prize_collecting_tree(
+        H, sinks, prize, time_limit=time_limit, weight="cost_m"
+    )
     # baseline: connect a building if its own shortest path costs less than the prize
     R = nx.DiGraph()
     for u, v, d in H.edges(data=True):
@@ -326,7 +386,11 @@ def arm_prize(G, sinks, prize, time_limit):
             dist[node] = min(dist.get(node, math.inf), dd)
     buildings = [v for v, t in H.nodes(data="node_type") if t == "building"]
     threshold = sum(1 for b in buildings if dist.get(b, math.inf) <= prize)
-    return {**tree.graph["router"], "threshold_connected": threshold, "buildings": len(buildings)}
+    return {
+        **tree.graph["router"],
+        "threshold_connected": threshold,
+        "buildings": len(buildings),
+    }
 
 
 ARMS = {
@@ -396,7 +460,9 @@ def plan(args, n_terminals):
     def unproven(tag):
         def cond(rows):
             r = rows.get(tag)
-            return not (r and r["status"] == "ok" and r["result"].get("status") == "optimal")
+            return not (
+                r and r["status"] == "ok" and r["result"].get("status") == "optimal"
+            )
 
         return cond
 
@@ -404,9 +470,17 @@ def plan(args, n_terminals):
         for lam in args.e1_lambdas:
             sfx = "" if lam == 0 else f"_lam{lam:g}"
             arms.append(("E1", f"rsph{sfx}", "rsph", {"lam": lam}, None))
-            arms.append(("E1", f"wong{sfx}", "bound", {"kind": "wong", "lam": lam}, None))
             arms.append(
-                ("E1", f"exact_60s{sfx}", "steiner", {"mode": "exact", "time_limit": 60, "lam": lam}, None)
+                ("E1", f"wong{sfx}", "bound", {"kind": "wong", "lam": lam}, None)
+            )
+            arms.append(
+                (
+                    "E1",
+                    f"exact_60s{sfx}",
+                    "steiner",
+                    {"mode": "exact", "time_limit": 60, "lam": lam},
+                    None,
+                )
             )
             arms.append(
                 (
@@ -419,8 +493,18 @@ def plan(args, n_terminals):
             )
             if lam == 0:
                 arms.append(("E1", "rsph_shuffle1", "rsph", {"seed": 1}, None))
-                arms.append(("E1", "steinerpy_da", "bound", {"kind": "steinerpy"}, None))
-                arms.append(("E1", "heuristic", "steiner", {"mode": "heuristic", "time_limit": 60}, None))
+                arms.append(
+                    ("E1", "steinerpy_da", "bound", {"kind": "steinerpy"}, None)
+                )
+                arms.append(
+                    (
+                        "E1",
+                        "heuristic",
+                        "steiner",
+                        {"mode": "heuristic", "time_limit": 60},
+                        None,
+                    )
+                )
                 if n_terminals <= args.confirm_max_terminals:
                     arms.append(
                         (
@@ -433,7 +517,7 @@ def plan(args, n_terminals):
                     )
     if "E2" in args.experiments:
         for lam in args.lambdas:
-            for router in ("rsph", "exact"):
+            for router in args.e2_routers:
                 for loop in (False, True):
                     for seed in range(args.seeds + 1):
                         if seed and not loop:
@@ -448,13 +532,33 @@ def plan(args, n_terminals):
                             "seed": seed or None,
                         }
                         arms.append(("E2", tag, "design", kwargs, None))
+                for k in range(1, args.jitter_seeds + 1):
+                    kwargs = {
+                        "router": router,
+                        "lam": lam,
+                        "loop": True,
+                        "time_limit": args.e2_time_limit,
+                        "jitter_seed": k,
+                        "jitter_rel": args.jitter_rel,
+                    }
+                    arms.append(
+                        (
+                            "E2",
+                            f"{router}_lam{lam:g}_loop_jitter{k}",
+                            "design",
+                            kwargs,
+                            None,
+                        )
+                    )
     if "E3" in args.experiments and n_terminals <= args.alt_max_terminals:
         for eps in args.epsilons:
             kwargs = {"epsilon": eps, "n": args.alt_n, "time_limit": 120}
             arms.append(("E3", f"alternatives_{eps:g}", "alternatives", kwargs, None))
     if "E4" in args.experiments and n_terminals <= args.alt_max_terminals:
         for p in args.prizes:
-            arms.append(("E4", f"prize_{p:g}", "prize", {"prize": p, "time_limit": 300}, None))
+            arms.append(
+                ("E4", f"prize_{p:g}", "prize", {"prize": p, "time_limit": 300}, None)
+            )
     return arms
 
 
@@ -487,7 +591,15 @@ def run_case(case_path: Path, args, done: dict, out: Path):
         from pysewer.config.manager import get_config
 
         opt = get_config().optimization
-        keys = ("design_method", "station_cost", "excavation_weight", "tmax", "tmin", "min_cover", "station_max_iterations")
+        keys = (
+            "design_method",
+            "station_cost",
+            "excavation_weight",
+            "tmax",
+            "tmin",
+            "min_cover",
+            "station_max_iterations",
+        )
         meta = {
             "case": name,
             "case_file": str(case_path),
@@ -531,8 +643,21 @@ def run_case(case_path: Path, args, done: dict, out: Path):
         with open(out / "results.jsonl", "a") as fh:
             fh.write(json.dumps(row, default=float) + "\n")
         res = row.get("result") if isinstance(row.get("result"), dict) else {}
-        keep = ("status", "objective", "lower_bound", "gap", "stations", "design_cost", "n_trees", "connected")
-        brief = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in res.items() if k in keep}
+        keep = (
+            "status",
+            "objective",
+            "lower_bound",
+            "gap",
+            "stations",
+            "design_cost",
+            "n_trees",
+            "connected",
+        )
+        brief = {
+            k: (round(v, 4) if isinstance(v, float) else v)
+            for k, v in res.items()
+            if k in keep
+        }
         print(
             f"   {exp} {arm}: {row['status']} {row.get('wall_s', 0):.1f}s {brief} "
             f"{row.get('error', '')[:120]}",
@@ -543,19 +668,30 @@ def run_case(case_path: Path, args, done: dict, out: Path):
 # --- summary ----------------------------------------------------------------
 
 
-def load(out: Path):
-    rows = [
-        json.loads(line)
-        for line in (out / "results.jsonl").read_text().splitlines()
-        if line.strip()
-    ]
-    metas = {
-        p.name.removesuffix(".meta.json"): json.loads(p.read_text())
-        for p in (out / "cache").glob("*.meta.json")
-    }
+def load(*outs: Path):
+    """Rows and case metadata of one or more output folders (shards)."""
+    rows, metas = [], {}
+    for out in outs:
+        if not (out / "results.jsonl").exists():
+            continue
+        rows += [
+            json.loads(line)
+            for line in (out / "results.jsonl").read_text().splitlines()
+            if line.strip()
+        ]
+        metas.update(
+            {
+                p.name.removesuffix(".meta.json"): json.loads(p.read_text())
+                for p in (out / "cache").glob("*.meta.json")
+            }
+        )
     by: dict = {}
     for r in rows:
-        by.setdefault(r["case"], {})[r["arm"]] = r
+        arms = by.setdefault(r["case"], {})
+        old = arms.get(r["arm"])
+        # shards may repeat an arm: a successful row wins over a failed one
+        if old is None or r["status"] == "ok" or old["status"] != "ok":
+            arms[r["arm"]] = r
     return by, metas
 
 
@@ -567,7 +703,7 @@ def e1_record(arms: dict, sfx: str = "") -> dict | None:
     rc = rs["result"]["objective"]
     wong_row = (arms.get(f"wong{sfx}") or {}).get("result") or {}
     wong = wong_row.get("lower_bound")
-    best = status = t_opt = None
+    best = status = t_opt = best_row = None
     lb = wong
     tags = [f"exact_60s{sfx}", f"exact_300s{sfx}"] + (["exact_gap0"] if not sfx else [])
     for tag in tags:
@@ -576,14 +712,16 @@ def e1_record(arms: dict, sfx: str = "") -> dict | None:
             continue
         r = a["result"]
         if best is None or r["objective"] < best:
-            best = r["objective"]
+            best, best_row = r["objective"], r
         if r.get("status") == "optimal":
             status = "optimal"
             t_opt = r["runtime_s"] if t_opt is None else min(t_opt, r["runtime_s"])
             lb = max(lb or 0.0, r.get("lower_bound") or 0.0)
         elif status is None:
             status = r.get("status")
-    if status is None and any(arms.get(t, {}).get("status") in ("timeout", "error") for t in tags):
+    if status is None and any(
+        arms.get(t, {}).get("status") in ("timeout", "error") for t in tags
+    ):
         status = "no tree"
     if best is not None and lb is not None:
         lb = min(lb, best)
@@ -591,7 +729,10 @@ def e1_record(arms: dict, sfx: str = "") -> dict | None:
         "rsph": rc,
         "rsph_s": rs["result"].get("runtime_s"),
         "wong": wong,
+        # the certificate as the user sees it: saving bound over the RSPH cost
         "wong_gap": (rc - wong) / rc if wong is not None and rc else None,
+        # the same over the bound: an upper bound of rsph_excess (same reference)
+        "wong_excess_bound": (rc - wong) / wong if wong else None,
         "wong_s": wong_row.get("runtime_s"),
         "best": best,
         "status": status,
@@ -604,16 +745,45 @@ def e1_record(arms: dict, sfx: str = "") -> dict | None:
         ),
         "pump_arcs_rsph": rs["result"].get("pump_arcs"),
         "length_rsph": rs["result"].get("pipe_length_m"),
+        "pump_arcs_best": (best_row or {}).get("pump_arcs"),
+        "length_best": (best_row or {}).get("pipe_length_m"),
     }
     if not sfx:
         sh = arms.get("rsph_shuffle1")
-        rec["tie"] = abs(sh["result"]["objective"] - rc) / rc if sh and sh["status"] == "ok" else None
+        rec["tie"] = (
+            abs(sh["result"]["objective"] - rc) / rc
+            if sh and sh["status"] == "ok"
+            else None
+        )
         spda = ((arms.get("steinerpy_da") or {}).get("result") or {}).get("lower_bound")
-        rec["steinerpy_da_gap"] = (best - spda) / best if spda is not None and best else None
-        rec["wong_vs_opt"] = (best - wong) / best if wong is not None and best and status == "optimal" else None
+        rec["steinerpy_da_gap"] = (
+            (best - spda) / best if spda is not None and best else None
+        )
+        rec["wong_vs_opt"] = (
+            (best - wong) / best
+            if wong is not None and best and status == "optimal"
+            else None
+        )
         h = (arms.get("heuristic") or {}).get("result") or {}
-        rec["heuristic_excess"] = (h["objective"] - best) / best if h.get("objective") and best else None
+        rec["heuristic_excess"] = (
+            (h["objective"] - best) / best if h.get("objective") and best else None
+        )
     return rec
+
+
+MIP_TOL = 1e-4  # HiGHS mip_rel_gap: "optimal" means within this of the bound
+
+
+def _excess(x):
+    """An excess over a proven optimum; below the solver tolerance it is not
+    resolved."""
+    if x is not None and abs(x) < MIP_TOL:
+        return "<= tol"
+    return _fmt(x, True, 2)
+
+
+def _diff(a, b):
+    return a - b if a is not None and b is not None else None
 
 
 def _fmt(x, pct=False, nd=1):
@@ -622,20 +792,31 @@ def _fmt(x, pct=False, nd=1):
     return f"{100 * x:.{nd + 1}f} %" if pct else f"{x:,.{nd}f}"
 
 
-def summarize(out: Path) -> str:
-    by, metas = load(out)
+def summarize(out: Path, *more: Path) -> str:
+    """Write ``summary.md`` into ``out``; with ``more`` folders, merge their
+    rows (shards of one study) and add the cross-case tables."""
+    by, metas = load(out, *more)
     order = sorted(
         by,
-        key=lambda c: (not metas.get(c, {}).get("synthetic"), metas.get(c, {}).get("terminals", 0), c),
+        key=lambda c: (
+            not metas.get(c, {}).get("synthetic"),
+            metas.get(c, {}).get("terminals", 0),
+            c,
+        ),
     )
     lines = [f"# Steiner study summary ({out})", ""]
     lines += [
         "## E1 Routing optimality (lambda = 0)",
         "",
+        "Gaps are on the routing weight (length x pump_penalty on pump arcs). "
+        "'RSPH above Wong' bounds 'RSPH above opt' from above (both over the "
+        "lower reference). '<= tol': below the HiGHS tolerance 1e-4. Node-order "
+        "shuffles never changed the RSPH tree, so they are not shown.",
+        "",
         "| case | T | cyc/100T | dead ends | pump arcs | RSPH | status | RSPH above opt "
-        "| bracket if not proven | Wong gap of RSPH | Wong below opt | SteinerPy DA below opt "
-        "| tie | t opt [s] | t Wong [s] | heuristic above opt |",
-        "|---|--:|--:|--:|--:|--:|---|--:|---|--:|--:|--:|--:|--:|--:|--:|",
+        "| bracket if not proven | RSPH above Wong | Wong below opt | SteinerPy DA below opt "
+        "| pump arcs RSPH/opt | length RSPH-opt [m] | t opt [s] | t Wong [s] | heuristic above opt |",
+        "|---|--:|--:|--:|--:|--:|---|--:|---|--:|--:|--:|--:|--:|--:|--:|--:|",
     ]
     for case in order:
         rec = e1_record(by[case])
@@ -648,13 +829,20 @@ def summarize(out: Path) -> str:
         lines.append(
             f"| {case} | {m.get('terminals')} | {_fmt(m.get('cyclomatic_per_100_terminals'))} "
             f"| {_fmt(m.get('road_dead_end_share'), True, 0)} | {_fmt(m.get('pump_arc_share'), True)} "
-            f"| {_fmt(rec['rsph'], nd=0)} | {rec['status']} | {_fmt(rec['rsph_excess'], True, 2)} | {br} "
-            f"| {_fmt(rec['wong_gap'], True, 2)} | {_fmt(rec['wong_vs_opt'], True, 2)} "
-            f"| {_fmt(rec['steinerpy_da_gap'], True, 0)} | {_fmt(rec['tie'], True, 2)} "
+            f"| {_fmt(rec['rsph'], nd=0)} | {rec['status']} | {_excess(rec['rsph_excess'])} | {br} "
+            f"| {_fmt(rec['wong_excess_bound'], True, 2)} | {_fmt(rec['wong_vs_opt'], True, 2)} "
+            f"| {_fmt(rec['steinerpy_da_gap'], True, 0)} "
+            f"| {rec['pump_arcs_rsph']}/{rec['pump_arcs_best'] if rec['pump_arcs_best'] is not None else '-'} "
+            f"| {_fmt(_diff(rec['length_rsph'], rec['length_best']), nd=0)} "
             f"| {_fmt(rec['t_opt'])} | {_fmt(rec['wong_s'], nd=2)} | {_fmt(rec['heuristic_excess'], True, 1)} |"
         )
     lams = sorted(
-        {float(a.split("_lam")[1]) for arms in by.values() for a in arms if a.startswith("rsph_lam")}
+        {
+            float(m.group(1))
+            for arms in by.values()
+            for a in arms
+            if (m := re.fullmatch(r"rsph_lam([0-9.]+)", a))
+        }
     )
     for lam in lams:
         sfx = f"_lam{lam:g}"
@@ -662,8 +850,9 @@ def summarize(out: Path) -> str:
             "",
             f"## E1 on depth-weighted graphs (lambda = {lam:g})",
             "",
-            "| case | RSPH | status | RSPH above opt | bracket if not proven | Wong gap of RSPH |",
-            "|---|--:|---|--:|---|--:|",
+            "| case | RSPH | status | RSPH above opt | bracket if not proven | RSPH above Wong "
+            "| pump arcs RSPH/opt |",
+            "|---|--:|---|--:|---|--:|--:|",
         ]
         for case in order:
             rec = e1_record(by[case], sfx)
@@ -673,7 +862,8 @@ def summarize(out: Path) -> str:
                     br = f"[{_fmt(rec['bracket'][0], True)}, {_fmt(rec['bracket'][1], True)}]"
                 lines.append(
                     f"| {case} | {_fmt(rec['rsph'], nd=0)} | {rec['status']} "
-                    f"| {_fmt(rec['rsph_excess'], True, 2)} | {br} | {_fmt(rec['wong_gap'], True, 2)} |"
+                    f"| {_excess(rec['rsph_excess'])} | {br} | {_fmt(rec['wong_excess_bound'], True, 2)} "
+                    f"| {rec['pump_arcs_rsph']}/{rec['pump_arcs_best'] if rec['pump_arcs_best'] is not None else '-'} |"
                 )
 
     lines += ["", "## E2 Design effect", ""]
@@ -691,7 +881,9 @@ def summarize(out: Path) -> str:
         for n in sorted(e2):
             a = e2[n]
             if a["status"] != "ok":
-                lines.append(f"| {n} | {a['status']} {a.get('error', '')[:60]} | | | | | | | | | |")
+                lines.append(
+                    f"| {n} | {a['status']} {a.get('error', '')[:60]} | | | | | | | | | |"
+                )
                 continue
             r = a["result"]
             lines.append(
@@ -715,13 +907,19 @@ def summarize(out: Path) -> str:
             if a["experiment"] != "E3":
                 continue
             if a["status"] != "ok":
-                lines.append(f"| {case} | {a['params']['epsilon']} | {a['status']} | | | | |")
+                lines.append(
+                    f"| {case} | {a['params']['epsilon']} | {a['status']} | | | | |"
+                )
                 continue
             t = a["result"]["trees"]
 
             def rng(k, nd=0, t=t):
                 vals = [x[k] for x in t if x.get(k) is not None]
-                return f"{_fmt(min(vals), nd=nd)}-{_fmt(max(vals), nd=nd)}" if vals else "-"
+                return (
+                    f"{_fmt(min(vals), nd=nd)}-{_fmt(max(vals), nd=nd)}"
+                    if vals
+                    else "-"
+                )
 
             excess = max((x["excess"] for x in t), default=None)
             lines.append(
@@ -750,30 +948,197 @@ def summarize(out: Path) -> str:
                 f"| {r.get('connected', a['status'])} | {r.get('threshold_connected', '')} "
                 f"| {_fmt(r.get('edge_cost'), nd=0)} | {r.get('status', '')} |"
             )
+    if more:
+        lines += aggregate(by, metas)
     text = "\n".join(lines) + "\n"
     (out / "summary.md").write_text(text)
     return text
+
+
+def _median(xs):
+    xs = sorted(x for x in xs if x is not None)
+    if not xs:
+        return None
+    k = len(xs) // 2
+    return xs[k] if len(xs) % 2 else (xs[k - 1] + xs[k]) / 2
+
+
+def _e2_pair(arms: dict, lam: float):
+    """RSPH and exact arms of E2 at one lambda: stations and design cost of
+    the plain run, and of the loop with its shuffles and weight jitters (the
+    noise band)."""
+    out = {}
+    for router in ("rsph", "exact"):
+        base = f"{router}_lam{lam:g}"
+        loops = [
+            a["result"]
+            for n, a in arms.items()
+            if a["status"] == "ok"
+            and (
+                n == f"{base}_loop"
+                or n.startswith((f"{base}_loop_shuffle", f"{base}_loop_jitter"))
+            )
+        ]
+        once = arms.get(f"{base}_once")
+        out[router] = {
+            "once": once["result"] if once and once["status"] == "ok" else None,
+            "loops": loops,
+            "fell_back": any(
+                r.get("fell_back")
+                for r in loops
+                + ([once["result"]] if once and once["status"] == "ok" else [])
+            ),
+            "missing": [
+                n for n, a in arms.items() if n.startswith(base) and a["status"] != "ok"
+            ],
+        }
+    return out
+
+
+def aggregate(by: dict, metas: dict) -> list:
+    """Cross-case tables: E1 by family, terrain and size; scaling of the exact
+    solve; the E2 decision rule."""
+    lines = ["", "# Cross-case tables", "", "## E1 by class (lambda = 0)", ""]
+    lines += [
+        "| family | terrain | size | cases | optimum proven | RSPH above opt: median / max "
+        "| RSPH above Wong: median / max | extra pump arcs of RSPH: median / max "
+        "| exact no tree | median t Wong [s] | median t opt [s] |",
+        "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|",
+    ]
+    groups: dict = {}
+    for case, arms in by.items():
+        syn = metas.get(case, {}).get("synthetic")
+        rec = e1_record(arms)
+        if not rec:
+            continue
+        key = (
+            (syn["family"], syn["terrain"], syn["buildings"])
+            if syn
+            else ("real", case, metas.get(case, {}).get("terminals", 0))
+        )
+        groups.setdefault(key, []).append(rec)
+    for key in sorted(groups, key=lambda k: (k[0] == "real", k[0], k[1], k[2])):
+        recs = groups[key]
+        ex = [r["rsph_excess"] for r in recs if r["rsph_excess"] is not None]
+        ex = [0.0 if abs(x) < MIP_TOL else x for x in ex]
+        wg = [r["wong_excess_bound"] for r in recs]
+        xp = [
+            r["pump_arcs_rsph"] - r["pump_arcs_best"]
+            for r in recs
+            if r["status"] == "optimal" and r["pump_arcs_best"] is not None
+        ]
+        lines.append(
+            f"| {key[0]} | {key[1]} | {key[2]} | {len(recs)} | {len(ex)} "
+            f"| {_fmt(_median(ex), True, 2)} / {_fmt(max(ex, default=None), True, 2)} "
+            f"| {_fmt(_median(wg), True, 2)} / {_fmt(max((w for w in wg if w is not None), default=None), True, 2)} "
+            f"| {_fmt(_median(xp), nd=0)} / {_fmt(max(xp, default=None), nd=0)} "
+            f"| {sum(r['status'] == 'no tree' for r in recs)} "
+            f"| {_fmt(_median([r['wong_s'] for r in recs]), nd=2)} | {_fmt(_median([r['t_opt'] for r in recs]), nd=1)} |"
+        )
+
+    lines += [
+        "",
+        "## E2 decision rule (loop = route_and_design station loop, lambda = 0)",
+        "",
+        "Material: exact - RSPH stations at most -max(2, 10 % of RSPH) **and** design "
+        "cost ratio at most 0.97, with the loop bands (plain, shuffles, weight jitter) "
+        "not overlapping; a material loss is the mirror image. Cases where the exact "
+        "router fell back to RSPH, or where both routers need fewer than 2 stations, "
+        "are excluded. 'E3 spread': the station range over trees within 0.5 % of the "
+        "optimal routing weight (single design pass), a scale for design noise. "
+        "'iters (best)': loop iterations of the exact loop and the best one; 8 is "
+        "the cap.",
+        "",
+        "| case | RSPH once | exact once | RSPH loop band | exact loop band | stations exact - RSPH "
+        "| design cost exact/RSPH | E3 spread | iters (best) | verdict |",
+        "|---|--:|--:|--:|--:|--:|--:|--:|--:|---|",
+    ]
+    tally: dict = {}
+    for case in sorted(by):
+        if not any(a["experiment"] == "E2" for a in by[case].values()):
+            continue
+        pr = _e2_pair(by[case], 0.0)
+        r, e = pr["rsph"], pr["exact"]
+        if not r["loops"] or not e["loops"]:
+            lines.append(f"| {case} | incomplete | | | | | | | | |")
+            continue
+        rs = [x["stations"] for x in r["loops"]]
+        es = [x["stations"] for x in e["loops"]]
+        rmed, emed = _median(rs), _median(es)
+        ratio = _median([x["design_cost"] for x in e["loops"]]) / _median(
+            [x["design_cost"] for x in r["loops"]]
+        )
+        e3 = (by[case].get("alternatives_0.005") or {}).get("result") or {}
+        st3 = [t["stations"] for t in e3.get("trees", [])]
+        spread = f"{min(st3)}-{max(st3)}" if st3 else "-"
+        loop0 = next((x for x in e["loops"]), {})
+        iters = f"{loop0.get('iterations')} ({loop0.get('best_iteration')})"
+        need = max(2.0, 0.1 * rmed)
+        if e["fell_back"]:
+            verdict = "excluded: fallback"
+        elif max(rmed, emed) < 2:
+            verdict = "excluded: < 2 stations"
+        elif max(es) < min(rs) and emed - rmed <= -need and ratio <= 0.97:
+            verdict = "material win"
+        elif min(es) > max(rs) and emed - rmed >= need and ratio >= 1 / 0.97:
+            verdict = "material loss"
+        else:
+            verdict = "no material difference"
+        syn = metas.get(case, {}).get("synthetic")
+        group = syn["terrain"] if syn else "real"
+        tally.setdefault(group, []).append(verdict)
+        lines.append(
+            f"| {case} | {(r['once'] or {}).get('stations', '-')} | {(e['once'] or {}).get('stations', '-')} "
+            f"| {min(rs)}-{max(rs)} | {min(es)}-{max(es)} | {emed - rmed:+g} | {ratio:.3f} "
+            f"| {spread} | {iters} | {verdict} |"
+        )
+    lines += [
+        "",
+        "| group | cases | material win | no material difference | material loss | excluded |",
+        "|---|--:|--:|--:|--:|--:|",
+    ]
+    for group in sorted(tally):
+        v = tally[group]
+        lines.append(
+            f"| {group} | {len(v)} | {v.count('material win')} | {v.count('no material difference')} "
+            f"| {v.count('material loss')} | {sum(x.startswith('excluded') for x in v)} |"
+        )
+    return lines
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("cases", type=Path, nargs="*")
     p.add_argument("--out", type=Path)
-    p.add_argument("--summarize", type=Path)
+    p.add_argument(
+        "--summarize", type=Path, nargs="+", help="output folder(s); several are merged"
+    )
     p.add_argument("--experiments", nargs="+", default=["E1", "E2", "E3", "E4"])
     p.add_argument("--e1-lambdas", type=float, nargs="+", default=[0.0, 1.0, 4.0])
     p.add_argument("--lambdas", type=float, nargs="+", default=[0.0, 1.0, 4.0])
     p.add_argument("--e2-time-limit", type=int, default=120)
     p.add_argument("--seeds", type=int, default=2)
+    p.add_argument(
+        "--e2-routers", nargs="+", default=["rsph", "exact"], choices=["rsph", "exact"]
+    )
+    p.add_argument(
+        "--jitter-seeds",
+        type=int,
+        default=0,
+        help="E2 loops on weights with +-jitter-rel noise",
+    )
+    p.add_argument("--jitter-rel", type=float, default=0.005)
     p.add_argument("--confirm-max-terminals", type=int, default=1100)
     p.add_argument("--alt-max-terminals", type=int, default=1100)
     p.add_argument("--alt-n", type=int, default=8)
     p.add_argument("--epsilons", type=float, nargs="+", default=[0.005, 0.02])
-    p.add_argument("--prizes", type=float, nargs="+", default=[25, 50, 100, 200, 400, 800])
+    p.add_argument(
+        "--prizes", type=float, nargs="+", default=[25, 50, 100, 200, 400, 800]
+    )
     p.add_argument("--min-timeout", type=float, default=300)
     args = p.parse_args()
     if args.summarize:
-        print(summarize(args.summarize))
+        print(summarize(*args.summarize))
         return
     if not args.cases or not args.out:
         p.error("give CASE.yaml files and --out")
