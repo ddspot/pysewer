@@ -1,0 +1,456 @@
+{
+  "about/index": [],
+  "api_reference/config_settings": [
+    {
+      "source": "pysewer.set_custom_config(custom_path=\"my_settings.yaml\")  # 1st\nmd = pysewer.ModelDomain(dem, roads, buildings)            # 2nd",
+      "names": [],
+      "example": {
+        "document": "api_reference/config_settings",
+        "ref_id": "configuration-setting",
+        "headings": [
+          "Configuration Setting"
+        ]
+      },
+      "doc_lineno": 9
+    }
+  ],
+  "api_reference/depth_design": [],
+  "api_reference/export": [],
+  "api_reference/index": [],
+  "api_reference/metrics": [],
+  "api_reference/optimization": [
+    {
+      "source": "Hydraulic Design and Optimisation\n================================",
+      "names": [],
+      "example": {
+        "document": "api_reference/optimization",
+        "ref_id": "hydraulic-design-and-optimisation",
+        "headings": [
+          "Hydraulic Design and Optimisation"
+        ]
+      },
+      "doc_lineno": null
+    },
+    {
+      "source": "Calibration tip\n--------------",
+      "names": [],
+      "example": {
+        "document": "api_reference/optimization",
+        "ref_id": "returns",
+        "headings": [
+          "Hydraulic Design and Optimisation",
+          "Notes",
+          "Notes"
+        ]
+      },
+      "doc_lineno": null
+    },
+    {
+      "source": "Calibration tip\n--------------",
+      "names": [],
+      "example": {
+        "document": "api_reference/optimization",
+        "ref_id": "returns",
+        "headings": [
+          "Hydraulic Design and Optimisation",
+          "Notes",
+          "Notes"
+        ]
+      },
+      "doc_lineno": null
+    },
+    {
+      "source": "cost = gravity length + pressurized length\n       + station_cost * (pumping stations + lifting stations)",
+      "names": [],
+      "example": {
+        "document": "api_reference/optimization",
+        "ref_id": "returns",
+        "headings": [
+          "Hydraulic Design and Optimisation",
+          "Notes",
+          "Notes"
+        ]
+      },
+      "doc_lineno": 20
+    },
+    {
+      "source": "min_invert_depth = max(tmin, min_cover + diameter)",
+      "names": [
+        {
+          "import_components": [
+            "max"
+          ],
+          "code_str": "max",
+          "lineno": 1,
+          "end_lineno": 1,
+          "context": "none",
+          "resolved_location": "max"
+        }
+      ],
+      "example": {
+        "document": "api_reference/optimization",
+        "ref_id": "returns",
+        "headings": [
+          "Hydraulic Design and Optimisation",
+          "Notes",
+          "Notes",
+          "Notes"
+        ]
+      },
+      "doc_lineno": 8
+    },
+    {
+      "source": ">>> min_invert_depth(0.2, tmin=0.25, min_cover=0.25)\n0.45",
+      "names": [],
+      "example": {
+        "document": "api_reference/optimization",
+        "ref_id": "returns",
+        "headings": [
+          "Hydraulic Design and Optimisation",
+          "Notes",
+          "Notes",
+          "Notes"
+        ]
+      },
+      "doc_lineno": 25
+    }
+  ],
+  "api_reference/population": [],
+  "api_reference/preprocessing": [
+    {
+      "source": "Methods:\n-------",
+      "names": [],
+      "example": {
+        "document": "api_reference/preprocessing",
+        "ref_id": "methods",
+        "headings": [
+          "Preprocessing",
+          "Data import and preprocessing",
+          "Methods:"
+        ]
+      },
+      "doc_lineno": null
+    },
+    {
+      "source": ">>> G = nx.Graph()\n>>> G.add_node(1, road_network=True)\n>>> G.add_node(2, road_network=True)\n>>> G.add_node(3, road_network=False)\n>>> G.add_node(4, connection_node=True)\n>>> G.add_node(5, connection_node=False)\n>>> G.add_edge(1, 2)\n>>> G.add_edge(2, 3)\n>>> G.add_edge(2, 4)\n>>> G.add_edge(4, 5)\n>>> get_essential_nodes(G)\n[1, 2, 3, 5]",
+      "names": [],
+      "example": {
+        "document": "api_reference/preprocessing",
+        "ref_id": "simplfy-graph",
+        "headings": [
+          "Preprocessing",
+          "Simplfy Graph"
+        ]
+      },
+      "doc_lineno": 10
+    },
+    {
+      "source": ">>> network = Network()\n>>> network.connect_buildings(max_connection_length=50, clustering=\"centers\")",
+      "names": [],
+      "example": {
+        "document": "api_reference/preprocessing",
+        "ref_id": "generate-connection-graph",
+        "headings": [
+          "Preprocessing",
+          "Generate Connection Graph",
+          "Notes",
+          "Notes"
+        ]
+      },
+      "doc_lineno": 19
+    }
+  ],
+  "api_reference/routing_solver": [],
+  "api_reference/sources": [],
+  "api_reference/tradeoff": [],
+  "api_reference/utilities": [
+    {
+      "source": ">>> get_path_distance([(0, 0), (3, 4), (7, 1)])\n9.848857801796104",
+      "names": [],
+      "example": {
+        "document": "api_reference/utilities",
+        "ref_id": "utilities",
+        "headings": [
+          "Utilities"
+        ]
+      },
+      "doc_lineno": 10
+    }
+  ],
+  "api_reference/visualisation": [],
+  "examples/index": [],
+  "index": [],
+  "install": [],
+  "user_guide/cli": [],
+  "user_guide/dem": [
+    {
+      "source": "import geopandas as gpd\nimport rasterio\nfrom shapely.geometry import box\n\nwith rasterio.open(\"dem.tif\") as src:\n    inner = box(*src.bounds).buffer(-2 * max(src.res))  # two cells inside\n    crs = src.crs\n\nroads = gpd.read_file(\"roads.gpkg\").to_crs(crs).clip(inner)\nbuildings = gpd.read_file(\"buildings.gpkg\").to_crs(crs).clip(inner)",
+      "names": [
+        {
+          "import_components": [
+            "max"
+          ],
+          "code_str": "max",
+          "lineno": 6,
+          "end_lineno": 6,
+          "context": "none",
+          "resolved_location": "max"
+        }
+      ],
+      "example": {
+        "document": "user_guide/dem",
+        "ref_id": "clip-the-roads-to-the-dem",
+        "headings": [
+          "DEM: sources, fetching and checks",
+          "Errors and warnings",
+          "Clip the roads to the DEM"
+        ]
+      },
+      "doc_lineno": 258
+    }
+  ],
+  "user_guide/design_guide": [
+    {
+      "source": "from pysewer.tradeoff import lifetime_cost, weights_from_prices\n\n# construction 120 000, operation 5 000 each year, 30 years at 3 %\nstation = lifetime_cost(120_000, annual=5_000, years=30, rate=0.03)  # 218 002\nweights_from_prices(station, pipe_price_shallow=400, pipe_price_deep=1400)\n# {'station_cost': 608.4, 'excavation_weight': 0.116}",
+      "names": [
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff"
+          ],
+          "code_str": "pysewer.tradeoff",
+          "lineno": 1,
+          "end_lineno": 1,
+          "context": "import_from",
+          "resolved_location": "pysewer.tradeoff"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "lifetime_cost"
+          ],
+          "code_str": "lifetime_cost",
+          "lineno": 1,
+          "end_lineno": 1,
+          "context": "import_target",
+          "resolved_location": "pysewer.tradeoff.lifetime_cost"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "weights_from_prices"
+          ],
+          "code_str": "weights_from_prices",
+          "lineno": 1,
+          "end_lineno": 1,
+          "context": "import_target",
+          "resolved_location": "pysewer.tradeoff.weights_from_prices"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "lifetime_cost"
+          ],
+          "code_str": "lifetime_cost",
+          "lineno": 4,
+          "end_lineno": 4,
+          "context": "none",
+          "resolved_location": "pysewer.tradeoff.lifetime_cost"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "lifetime_cost",
+            "()"
+          ],
+          "code_str": "station",
+          "lineno": 4,
+          "end_lineno": 4,
+          "context": "none",
+          "resolved_location": "float"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "weights_from_prices"
+          ],
+          "code_str": "weights_from_prices",
+          "lineno": 5,
+          "end_lineno": 5,
+          "context": "none",
+          "resolved_location": "pysewer.tradeoff.weights_from_prices"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "lifetime_cost",
+            "()"
+          ],
+          "code_str": "station",
+          "lineno": 5,
+          "end_lineno": 5,
+          "context": "none",
+          "resolved_location": "float"
+        }
+      ],
+      "example": {
+        "document": "user_guide/design_guide",
+        "ref_id": "step-4-use-local-prices",
+        "headings": [
+          "Choosing a design: stations or depth",
+          "Step 4. Use local prices"
+        ]
+      },
+      "doc_lineno": 263
+    }
+  ],
+  "user_guide/design_rules": [
+    {
+      "source": "minimum depth = max(tmin, min_cover + diameter)",
+      "names": [],
+      "example": {
+        "document": "user_guide/design_rules",
+        "ref_id": "the-cover-rule",
+        "headings": [
+          "Trench depth, cover and stations",
+          "The cover rule"
+        ]
+      },
+      "doc_lineno": 84
+    },
+    {
+      "source": "from pysewer.tradeoff import design_tradeoff\n\nresult = design_tradeoff(G, sinks)  # G: routed, after estimate_peakflow\nprint(result.curve)\nprint(result.knee)",
+      "names": [
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff"
+          ],
+          "code_str": "pysewer.tradeoff",
+          "lineno": 1,
+          "end_lineno": 1,
+          "context": "import_from",
+          "resolved_location": "pysewer.tradeoff"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "design_tradeoff"
+          ],
+          "code_str": "design_tradeoff",
+          "lineno": 1,
+          "end_lineno": 1,
+          "context": "import_target",
+          "resolved_location": "pysewer.tradeoff.design_tradeoff"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "design_tradeoff"
+          ],
+          "code_str": "design_tradeoff",
+          "lineno": 3,
+          "end_lineno": 3,
+          "context": "none",
+          "resolved_location": "pysewer.tradeoff.design_tradeoff"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "design_tradeoff",
+            "()"
+          ],
+          "code_str": "result",
+          "lineno": 3,
+          "end_lineno": 3,
+          "context": "none",
+          "resolved_location": "pysewer.tradeoff.Tradeoff"
+        },
+        {
+          "import_components": [
+            "print"
+          ],
+          "code_str": "print",
+          "lineno": 4,
+          "end_lineno": 4,
+          "context": "none",
+          "resolved_location": "print"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "design_tradeoff",
+            "()",
+            "curve"
+          ],
+          "code_str": "result.curve",
+          "lineno": 4,
+          "end_lineno": 4,
+          "context": "none",
+          "resolved_location": "pysewer.tradeoff.Tradeoff.curve"
+        },
+        {
+          "import_components": [
+            "print"
+          ],
+          "code_str": "print",
+          "lineno": 5,
+          "end_lineno": 5,
+          "context": "none",
+          "resolved_location": "print"
+        },
+        {
+          "import_components": [
+            "pysewer",
+            "tradeoff",
+            "design_tradeoff",
+            "()",
+            "knee"
+          ],
+          "code_str": "result.knee",
+          "lineno": 5,
+          "end_lineno": 5,
+          "context": "none",
+          "resolved_location": "pysewer.tradeoff.Tradeoff.knee"
+        }
+      ],
+      "example": {
+        "document": "user_guide/design_rules",
+        "ref_id": "the-trade-off-curve",
+        "headings": [
+          "Trench depth, cover and stations",
+          "The cover rule",
+          "Depth-aware placement of lifting stations",
+          "The trade-off curve"
+        ]
+      },
+      "doc_lineno": 349
+    }
+  ],
+  "user_guide/index": [],
+  "user_guide/population": [
+    {
+      "source": "sum(population) - floor_area_population + unassigned_population\n    == total_grid_population",
+      "names": [],
+      "example": {
+        "document": "user_guide/population",
+        "ref_id": "method",
+        "headings": [
+          "Population estimate",
+          "Method"
+        ]
+      },
+      "doc_lineno": 111
+    }
+  ]
+}
