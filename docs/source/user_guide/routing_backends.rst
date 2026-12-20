@@ -24,8 +24,9 @@ The short answer
    stations, try the exact router (:func:`pysewer.steiner.steiner_tree`,
    with SteinerPy) inside the station loop of
    :func:`~pysewer.optimization.route_and_design`. On networks with many
-   stations it can give fewer stations and a cheaper design. It is practical
-   up to about 1000 buildings per sink.
+   stations it gives fewer stations and a cheaper design (on our networks up
+   to 40 % fewer stations and 10 % lower cost). It is practical up to about
+   2000 buildings per sink with ``time_limit=600``.
 
 What the routing problem is
 ---------------------------
@@ -168,8 +169,10 @@ How good is RSPH?
 
 We compared RSPH with the exact optimum on synthetic towns
 (``benchmarks/scripts/synthetic_cases.py``: three street patterns, four
-terrains, 100 to 3000 buildings, several seeds) and on the public test cases
-``small_test`` and ``example_case``. The scripts and the instructions are in
+terrains, 100 to 3000 buildings, several seeds), on the test cases
+``small_test`` and ``example_case``, and on four towns in Trinidad (Arima,
+Chaguanas, Couva, Wasweta II; OpenStreetMap roads and buildings, Copernicus
+GLO-30 DEM). The scripts and the instructions are in
 ``benchmarks/README.md`` (section "Routing study"). The routing weight is
 the default one (``pump_penalty`` 1000); the design uses the default
 settings (``gravity_first``, ``tmax`` 6 m, ``station_cost`` 200 m).
@@ -197,8 +200,10 @@ street patterns and seeds, at 300 and 1000 buildings:
      - 0.1 to 15 % (33 %)
      - 10 to 24 % (56 %)
 
-On ``small_test`` and ``example_case`` RSPH is optimal within the solver
-tolerance (0.01 %).
+On the real networks RSPH is close to the optimum: ``small_test`` and
+``example_case`` within the solver tolerance (0.01 %), Wasweta II 0.04 %,
+Chaguanas 0.03 %, Arima 0.5 %; on Couva (3000 buildings) the certificate
+shows at most 0.01 %.
 
 Where RSPH is far off, it routes through more pumped streets than needed:
 it picks the way out of a depression for the first building there and never
@@ -235,8 +240,42 @@ the spread of runs with ±0.5 to 2 % noise on the weights:
      - 3
      - 0
 
-The exact router never gave a material loss. On ``example_case`` it gives 36
-instead of 37 stations (design cost −1 %), not a material difference.
+The exact router never gave a material loss. On the real networks
+(station loop, 600 s per exact solve):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 20 20 30
+
+   * - Network
+     - RSPH
+     - exact
+     - design cost exact / RSPH
+   * - Wasweta II (1833 buildings)
+     - 100 stations
+     - 62 stations
+     - 0.91
+   * - Arima (603 buildings)
+     - 35 stations
+     - 24 stations
+     - 0.90
+   * - Chaguanas (955 buildings)
+     - 51 stations
+     - 52 stations
+     - 1.00
+   * - ``example_case`` (800 buildings)
+     - 37 stations
+     - 36 stations
+     - 0.99
+
+The difference is all in lifting stations; both designs connect every
+building. It is not an accident of the input: we added a random,
+spatially correlated error of 0.5 m and 2 m to the DEM (10 copies each, 5
+for Wasweta II) and designed each copy with both routers. The station count
+of each router moves a lot with the error, but the exact router gave fewer
+stations on 105 of 110 copies and a lower design cost on 102. It also held
+for other design settings (``tmax`` 5 and 8 m, ``station_cost`` 100 and
+1000, ``excavation_weight`` 0.05 and 0.2, a uniform 1:150 gradient).
 
 In short: the exact router matters where the design needs many stations,
 and much less where gravity drains the network. A routing that is cheaper
@@ -262,8 +301,8 @@ Roadmap
      - Next.
    * - R2
      - Router choice in ``pipeline.generate`` and the CLI (opt-in).
-     - When the exact router runs without fallback on large real networks
-       (warm start from RSPH, reductions) and wins on several of them.
+     - Opt-in now justified by the study. Before it is a default: no
+       fallback on large networks (warm start from RSPH, reductions).
    * - R3
      - The same routers in pysewer-storm (stormwater and combined sewers).
      - After R2.
@@ -272,4 +311,5 @@ Roadmap
      - Research. A simple depth penalty on the arcs gave mixed results.
    * - R5
      - A planning mode for central versus decentralised sanitation.
-     - Research; needs real costs of on-site treatment.
+     - Research; needs real costs of on-site treatment. A pruned RSPH
+       tree came within 0 to 5 % of the optimal prize-collecting tree.
