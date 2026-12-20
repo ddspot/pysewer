@@ -1156,6 +1156,7 @@ def aggregate(by: dict, metas: dict) -> list:
             f"| {min(rs)}-{max(rs)} | {min(es)}-{max(es)} | {emed - rmed:+g} | {ratio:.3f} "
             f"| {spread} | {iters} | {verdict} |"
         )
+    lines += paired_perturbation(by, metas)
     lines += [
         "",
         "| group | cases | material win | no material difference | material loss | excluded |",
@@ -1167,6 +1168,80 @@ def aggregate(by: dict, metas: dict) -> list:
             f"| {group} | {len(v)} | {v.count('material win')} | {v.count('no material difference')} "
             f"| {v.count('material loss')} | {sum(x.startswith('excluded') for x in v)} |"
         )
+    return lines
+
+
+def _verdict(rs, es, rc, ec):
+    """The materiality rule of the E2 table for one pair of station loops."""
+    need, ratio = max(2.0, 0.1 * rs), ec / rc
+    if max(rs, es) < 2:
+        return "excluded"
+    if es - rs <= -need and ratio <= 0.97:
+        return "material win"
+    if es - rs >= need and ratio >= 1 / 0.97:
+        return "material loss"
+    return "no material difference"
+
+
+def paired_perturbation(by: dict, metas: dict) -> list:
+    """Cases made by ``perturb_case.py``: both routers on the same perturbed
+    DEM, so their difference is paired. One row per base case and sigma, and
+    a sign count over all pairs."""
+    groups: dict = {}
+    for case, arms in by.items():
+        pert = metas.get(case, {}).get("perturbation")
+        r, e = arms.get("rsph_lam0_loop"), arms.get("exact_lam0_loop")
+        if not pert or not r or not e or r["status"] != "ok" or e["status"] != "ok":
+            continue
+        if e["result"].get("fell_back"):
+            continue
+        r, e = r["result"], e["result"]
+        groups.setdefault((pert["base"], pert["sigma_m"]), []).append(
+            (
+                r["stations"],
+                e["stations"],
+                e["design_cost"] / r["design_cost"],
+                _verdict(
+                    r["stations"], e["stations"], r["design_cost"], e["design_cost"]
+                ),
+            )
+        )
+    if not groups:
+        return []
+    lines = [
+        "",
+        "## E2 under DEM noise (paired: both routers on each perturbed DEM)",
+        "",
+        "| case | sigma [m] | n | RSPH loop | exact loop | exact - RSPH: median [min, max] "
+        "| design cost exact/RSPH: median [min, max] | material wins |",
+        "|---|--:|--:|--:|--:|--:|--:|--:|",
+    ]
+    fewer = equal = more = cheaper = total = 0
+    for base, sigma in sorted(groups):
+        v = groups[(base, sigma)]
+        rs, es = [x[0] for x in v], [x[1] for x in v]
+        d, q = [x[1] - x[0] for x in v], [x[2] for x in v]
+        fewer += sum(x < 0 for x in d)
+        equal += sum(x == 0 for x in d)
+        more += sum(x > 0 for x in d)
+        cheaper += sum(x < 1 for x in q)
+        total += len(v)
+        lines.append(
+            f"| {base} | {sigma:g} | {len(v)} | {min(rs)}-{max(rs)} | {min(es)}-{max(es)} "
+            f"| {_median(d):+g} [{min(d)}, {max(d)}] | {_median(q):.3f} [{min(q):.3f}, {max(q):.3f}] "
+            f"| {sum(x[3] == 'material win' for x in v)} / {len(v)} |"
+        )
+    n = fewer + more
+    p = (
+        min(1.0, 2 * sum(math.comb(n, i) for i in range(min(fewer, more) + 1)) / 2**n)
+        if n
+        else 1.0
+    )
+    lines += [
+        "",
+        f"Over {total} pairs: exact fewer stations {fewer}, equal {equal}, more {more} "
+        f"(two-sided sign test p = {p:.1e}); lower design cost {cheaper}.",
+    ]
     return lines
 
 
