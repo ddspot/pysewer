@@ -219,7 +219,7 @@ def rsph_tree(
 
         edgesinpath = itertools.pairwise(path)
         for edge in edgesinpath:
-            attrs = connection_graph.get_edge_data(edge[0], edge[1])[0]
+            attrs = dict(connection_graph.get_edge_data(edge[0], edge[1])[0])
             path_dest_node = path[-1]
             try:
                 sink_node = str(sewer_graph.nodes(data=True)[path_dest_node]["sink_coords"])
@@ -249,7 +249,127 @@ def rsph_tree(
     )
 
     _report_unrouted(sewer_graph, unrouted, from_type, strict)
+    sewer_graph.graph["router"] = {"name": "rsph", "objective": tree_cost(sewer_graph)}
     return sewer_graph
+
+
+def tree_cost(tree: nx.DiGraph, weight: str = "weight") -> float:
+    """Sum of the edge ``weight`` of a routed tree (missing weights count as 1)."""
+    return float(sum(d.get(weight, 1) for _, _, d in tree.edges(data=True)))
+
+
+def tree_from_arcs(
+    connection_graph: nx.Graph,
+    sinks: list[NodeType],
+    arcs,
+    *,
+    weight: str = "weight",
+    from_type: str = "building",
+    unrouted=(),
+) -> nx.DiGraph:
+    """
+    Build the sewer graph that :func:`rsph_tree` would return for given arcs.
+
+    Use it to turn the arcs of an external router (for example a Steiner
+    solver) into a tree that the design step accepts.
+
+    Parameters
+    ----------
+    connection_graph : nx.Graph
+        The connection graph (usually a ``MultiDiGraph``).
+    sinks : list
+        The sink nodes. Each arc gets the ``sink_coords`` of the sink that its
+        downstream path reaches.
+    arcs : iterable of (u, v)
+        Arcs that point downstream, from the buildings towards a sink. Of
+        parallel edges, the one with the lowest ``weight`` is used.
+    weight : str, optional
+        The edge attribute that selects among parallel edges.
+    from_type : str, optional
+        The ``node_type`` of the terminals, by default "building".
+    unrouted : iterable, optional
+        Terminals that are known to have no path to a sink. They are not
+        required to be in the tree and go to ``graph["unrouted_terminals"]``.
+
+    Returns
+    -------
+    nx.DiGraph
+        The tree, with all nodes of the connection graph.
+
+    Raises
+    ------
+    ValueError
+        If an arc is not in the connection graph, or the arcs do not form an
+        in-forest that ends at the sinks and reaches every routed terminal.
+    """
+    tree = nx.DiGraph(nx.create_empty_copy(connection_graph))
+    multi = connection_graph.is_multigraph()
+    for u, v in arcs:
+        if not connection_graph.has_edge(u, v):
+            raise ValueError(f"arc {u} -> {v} is not in the connection graph")
+        if multi:
+            data = min(connection_graph[u][v].values(), key=lambda d: d.get(weight, 1))
+        else:
+            data = connection_graph[u][v]
+        tree.add_edge(u, v, **dict(data))
+    check_tree(connection_graph, sinks, tree, from_type=from_type, unrouted=unrouted)
+    # Label each node with the end of its downstream path (a sink)
+    outlet: dict = {}
+    for node in tree.nodes:
+        if tree.degree(node) == 0 or node in outlet:
+            continue
+        path = [node]
+        while path[-1] not in outlet and tree.out_degree(path[-1]):
+            path.append(next(iter(tree.successors(path[-1]))))
+        end = outlet.get(path[-1], path[-1])
+        for n in path:
+            outlet[n] = end
+    for node, end in outlet.items():
+        tree.nodes[node]["sink_coords"] = str(end)
+        for _, _, d in tree.out_edges(node, data=True):
+            d["sink_coords"] = str(end)
+    tree.graph["unrouted_terminals"] = sorted(set(unrouted), key=str)
+    return tree
+
+
+def check_tree(
+    connection_graph: nx.Graph,
+    sinks: list[NodeType],
+    tree: nx.DiGraph,
+    *,
+    from_type: str = "building",
+    unrouted=(),
+) -> None:
+    """
+    Check that ``tree`` is an in-forest that drains into the sinks.
+
+    Every node has at most one outgoing edge, there is no cycle, every node
+    without an outgoing edge is a sink, every node without an incoming edge
+    is a terminal of ``from_type`` (no branch serves nothing), and every
+    terminal that is not in ``unrouted`` is in the tree.
+
+    Raises
+    ------
+    ValueError
+        If one of the conditions does not hold.
+    """
+    sink_set = set(sinks)
+    T = tree.edge_subgraph(tree.edges)
+    split = [n for n in T if T.out_degree(n) > 1]
+    if split:
+        raise ValueError(f"{len(split)} node(s) have more than one outgoing edge: {split[:3]}")
+    if not nx.is_directed_acyclic_graph(T):
+        raise ValueError("the arcs contain a cycle")
+    ends = [n for n in T if T.out_degree(n) == 0 and n not in sink_set]
+    if ends:
+        raise ValueError(f"{len(ends)} path(s) end at a node that is not a sink: {ends[:3]}")
+    terminals = set(get_node_keys(connection_graph, field="node_type", value=from_type))
+    idle = [n for n in T if T.in_degree(n) == 0 and n not in terminals]
+    if idle:
+        raise ValueError(f"{len(idle)} branch(es) serve no {from_type} node: {idle[:3]}")
+    missing = terminals - set(T) - set(unrouted) - sink_set
+    if missing:
+        raise ValueError(f"the arcs do not reach {len(missing)} {from_type} node(s)")
 
 
 def _terminal_distance_rows(connection_graph, terminals, weight="weight"):

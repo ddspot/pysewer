@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Routing backends and routing bounds (`pysewer.steiner`, optional extra
+  `pysewer[steiner]` for SteinerPy). See the docs page "Routing: RSPH,
+  exact trees and bounds".
+  - `route_and_design(..., router=...)`: the routing function is a
+    parameter. The default is `rsph_tree`; the results do not change.
+  - `pysewer.steiner.routing_certificate`: a proven lower bound on the cost
+    of every tree (Wong's dual ascent, implemented in pysewer; no extra
+    package), and with it the largest possible gain over a given tree, for
+    example the RSPH tree. `method="exact"` uses the integer program.
+  - `pysewer.steiner.steiner_tree` and `make_steiner_router`: the optimal
+    tree with SteinerPy (directed Steiner arborescence), with a time limit,
+    a solver status and a fallback to RSPH. Several sinks are handled with
+    a virtual root. Every fallback is logged; `route_and_design` counts
+    them in `graph["station_aware"]["router_fallbacks"]`.
+  - `pysewer.steiner.near_optimal_trees`: different trees within a given
+    cost of the optimum, to compare their designs.
+  - `pysewer.steiner.prize_collecting_tree`: connect a building only where
+    the sewer costs less than a given alternative (for example on-site
+    treatment).
+  - `pysewer.routing.tree_from_arcs` and `check_tree`: build and check a
+    tree from the arcs of any external router (moved from
+    `benchmarks/scripts/design_from_arcs.py`, now with several sinks).
+  - Every routed tree records its router in `graph["router"]`; the network
+    bundle keeps it in `metadata["router"]`.
+  - Benchmarks: `benchmarks/scripts/steiner_study.py` (routing optimality
+    and design effect) and `benchmarks/scripts/synthetic_cases.py`
+    (synthetic street networks of three families and four terrains). The
+    docs page summarises the results.
+
 - Tutorial notebook `notebooks/fetch_data.ipynb`: fetch roads, buildings
   and a DEM for a bounding box. It shows the source, grid and margin of the
   fetched DEM, the provenance and attribution, the offline cache, Overture
@@ -549,6 +578,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `rsph_tree` no longer writes `sink_coords` into the edge attributes of
+  the input connection graph.
 - DEM: the steep-gradient warning (`preprocessing.max_plausible_gradient`)
   came on valid coarse DEMs. pysewer reads the nearest cell, so a profile
   steps by the whole cell-to-cell difference where it crosses into the next

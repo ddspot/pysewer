@@ -28,45 +28,11 @@ import json
 import math
 from pathlib import Path
 
-import networkx as nx
 from export_steiner_instances import build_case, node_ids
 
 import pysewer
 from pysewer.helper import get_sewer_info
-
-
-def tree_from_arcs(G, sinks, arcs) -> nx.DiGraph:
-    """The sewer graph that ``rsph_tree`` would return for these arcs.
-
-    ``arcs`` are ``(u, v)`` pairs of pysewer nodes. Of parallel edges, the
-    cheapest one is used, as in the instance.
-    """
-    tree = nx.DiGraph(nx.create_empty_copy(G))
-    sink = str(sinks[0])
-    for u, v in arcs:
-        if not G.has_edge(u, v):
-            raise ValueError(f"arc {u} -> {v} is not in the connection graph")
-        attrs = dict(min(G[u][v].values(), key=lambda d: d["weight"]))
-        attrs["sink_coords"] = sink
-        tree.add_edge(u, v, **attrs)
-        tree.nodes[u]["sink_coords"] = sink
-        tree.nodes[v]["sink_coords"] = sink
-    tree.graph["unrouted_terminals"] = []
-    check_tree(G, sinks[0], tree)
-    return tree
-
-
-def check_tree(G, root, tree) -> None:
-    """The arcs form an in-tree to the root that reaches every building."""
-    T = tree.edge_subgraph(tree.edges)
-    buildings = {n for n, d in G.nodes(data=True) if d.get("node_type") == "building"}
-    if not nx.is_arborescence(T.reverse(copy=False)):
-        raise ValueError("the arcs do not form an in-tree")
-    if root not in T or T.out_degree(root) != 0:
-        raise ValueError("the arcs do not end at the root")
-    missing = buildings - set(T)
-    if missing:
-        raise ValueError(f"the arcs do not reach {len(missing)} buildings")
+from pysewer.routing import tree_from_arcs
 
 
 def design(G, sinks, tree, label: str) -> dict:

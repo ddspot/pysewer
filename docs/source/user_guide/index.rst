@@ -17,6 +17,8 @@ decisions. Read them in this order when you start:
    stations.
 5. :doc:`design_guide`: how to choose between more stations and deeper
    trenches.
+6. :doc:`routing_backends`: how good the default routing is, how to prove
+   it, and the optional exact router.
 
 The tutorial notebooks on the :doc:`../examples/index` page show the same
 steps in Python.
@@ -59,6 +61,13 @@ steps in Python.
       The trade-off curve, its knee, and how to convert local prices into
       settings.
 
+   .. grid-item-card:: Routing: RSPH, exact trees and bounds
+      :link: routing_backends
+      :link-type: doc
+
+      The default router, the lower bound that checks it, the exact router
+      (SteinerPy), near-optimal and prize-collecting trees.
+
 .. toctree::
    :hidden:
 
@@ -67,3 +76,4 @@ steps in Python.
    population
    design_rules
    design_guide
+   routing_backends
