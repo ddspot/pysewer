@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pysewer.steiner &#8212; pysewer 0.4.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-codeautolink.css?v=b2176991" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=6c02275b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=5ae071a5"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pysewer/steiner';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">pysewer 0.4.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../install.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api_reference/index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.ufz.de/index.php?en=51198">
+    UFZ WASP
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/ddspot/pysewer" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">pysewer.steiner</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <h1>Source code for pysewer.steiner</h1><div class="highlight"><pre>
+<span></span><span class="c1"># SPDX-FileCopyrightText: 2023 Helmholtz Centre for Environmental Research (UFZ)</span>
+<span class="c1"># SPDX-License-Identifier: GPL-3.0-only</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Steiner-tree routing: exact routing with SteinerPy, and optimality bounds.</span>
+
+<span class="sd">pysewer routes the sewer network on the connection graph: every building must</span>
+<span class="sd">drain into a sink, along arcs that point downstream, at the lowest total</span>
+<span class="sd">``weight``. This is the directed Steiner tree problem (the Steiner</span>
+<span class="sd">arborescence problem). :func:`~pysewer.routing.rsph_tree` solves it with a</span>
+<span class="sd">heuristic. This module</span>
+
+<span class="sd">* proves how far any tree can be from the optimum</span>
+<span class="sd">  (:func:`routing_certificate`). The default bound, Wong&#39;s dual ascent, is</span>
+<span class="sd">  implemented here and needs no extra package;</span>
+<span class="sd">* solves the problem exactly with `SteinerPy &lt;https://steinerpy.readthedocs.io&gt;`_</span>
+<span class="sd">  (:func:`steiner_tree`, :func:`make_steiner_router` for</span>
+<span class="sd">  :func:`~pysewer.optimization.route_and_design`);</span>
+<span class="sd">* finds alternative trees within a given cost of the optimum</span>
+<span class="sd">  (:func:`near_optimal_trees`), and decides which buildings are worth a</span>
+<span class="sd">  sewer connection (:func:`prize_collecting_tree`).</span>
+
+<span class="sd">Several sinks are handled with a virtual root that has an arc of weight 0 to</span>
+<span class="sd">each sink; arcs out of a sink are dropped, so no catchment drains *through* a</span>
+<span class="sd">sink. Of parallel edges, the one with the lowest ``weight`` is used, as</span>
+<span class="sd">:func:`~pysewer.routing.tree_from_arcs` does.</span>
+
+<span class="sd">Install SteinerPy with ``pip install &quot;pysewer[steiner]&quot;``.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">contextlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">heapq</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.helper</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_node_keys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.routing</span><span class="w"> </span><span class="kn">import</span> <span class="n">_report_unrouted</span><span class="p">,</span> <span class="n">rsph_tree</span><span class="p">,</span> <span class="n">tree_cost</span><span class="p">,</span> <span class="n">tree_from_arcs</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">MODES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;exact&quot;</span><span class="p">,</span> <span class="s2">&quot;heuristic&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_steinerpy</span><span class="p">():</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">steinerpy</span>
+    <span class="k">except</span> <span class="ne">ModuleNotFoundError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># pragma: no cover - depends on the env</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
+            <span class="s2">&quot;this function needs SteinerPy. Install it with &quot;</span>
+            <span class="s2">&quot;&#39;pip install </span><span class="se">\&quot;</span><span class="s2">pysewer[steiner]</span><span class="se">\&quot;</span><span class="s2">&#39; (or &#39;pip install steinerpy&#39;).&quot;</span>
+        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+    <span class="k">return</span> <span class="n">steinerpy</span>
+
+
+<span class="c1"># --- the instance -------------------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="RoutingInstance">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.RoutingInstance">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RoutingInstance</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The routing problem as an arborescence problem on integer ids.</span>
+
+<span class="sd">    ``graph`` is a ``DiGraph`` with the arcs *reversed* (root -&gt; buildings), as</span>
+<span class="sd">    an arborescence points away from its root. ``root`` is a virtual node with</span>
+<span class="sd">    an arc of weight 0 to every sink.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">graph</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span>
+    <span class="n">root</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">terminals</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>
+    <span class="n">node_of</span><span class="p">:</span> <span class="nb">list</span>  <span class="c1"># id -&gt; pysewer node</span>
+    <span class="n">unrouted</span><span class="p">:</span> <span class="nb">list</span>  <span class="c1"># pysewer terminals without a path to a sink</span>
+    <span class="n">sinks</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+
+<div class="viewcode-block" id="RoutingInstance.arcs_downstream">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.RoutingInstance.arcs_downstream">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">arcs_downstream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reversed_arcs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;pysewer arcs (downstream) from arborescence arcs (root -&gt; buildings).&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">node_of</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">node_of</span><span class="p">[</span><span class="n">a</span><span class="p">])</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">reversed_arcs</span> <span class="k">if</span> <span class="n">a</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span>
+        <span class="p">]</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="build_instance">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.build_instance">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_instance</span><span class="p">(</span>
+    <span class="n">connection_graph</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">,</span>
+    <span class="n">sinks</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">weight</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;weight&quot;</span><span class="p">,</span>
+    <span class="n">from_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;building&quot;</span><span class="p">,</span>
+    <span class="n">skip_nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RoutingInstance</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Build the arborescence instance of a routing problem.</span>
+
+<span class="sd">    Only nodes that can reach a sink are kept. Terminals that cannot reach a</span>
+<span class="sd">    sink are listed in ``unrouted``, as :func:`~pysewer.routing.rsph_tree`</span>
+<span class="sd">    reports them. Node ids follow the node order of the connection graph.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If a sink is not in the graph or a ``weight`` is negative or not</span>
+<span class="sd">        finite.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">sinks</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">sinks</span><span class="p">))</span>
+    <span class="n">sink_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">sinks</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">sink</span> <span class="ow">in</span> <span class="n">sinks</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">sink</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">connection_graph</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Sink </span><span class="si">{</span><span class="n">sink</span><span class="si">}</span><span class="s2"> not found in the connection graph.&quot;</span><span class="p">)</span>
+    <span class="c1"># Cheapest parallel arc; no self-loops; no arc out of a sink (the sewer</span>
+    <span class="c1"># ends there)</span>
+    <span class="n">cheapest</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">connection_graph</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">u</span> <span class="o">==</span> <span class="n">v</span> <span class="ow">or</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">sink_set</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">w</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">w</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;arc </span><span class="si">{</span><span class="n">u</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2"> has weight </span><span class="si">{</span><span class="n">w</span><span class="si">}</span><span class="s2">; Steiner routing needs finite weights &gt;= 0&quot;</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">w</span> <span class="o">&lt;</span> <span class="n">cheapest</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">),</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">):</span>
+            <span class="n">cheapest</span><span class="p">[(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)]</span> <span class="o">=</span> <span class="n">w</span>
+    <span class="n">downstream</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">()</span>
+    <span class="n">downstream</span><span class="o">.</span><span class="n">add_nodes_from</span><span class="p">(</span><span class="n">connection_graph</span><span class="p">)</span>
+    <span class="n">downstream</span><span class="o">.</span><span class="n">add_weighted_edges_from</span><span class="p">(((</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">),</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">cheapest</span><span class="o">.</span><span class="n">items</span><span class="p">()),</span> <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">)</span>
+    <span class="n">reach</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">sinks</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">sink</span> <span class="ow">in</span> <span class="n">sinks</span><span class="p">:</span>
+        <span class="n">reach</span> <span class="o">|=</span> <span class="n">nx</span><span class="o">.</span><span class="n">ancestors</span><span class="p">(</span><span class="n">downstream</span><span class="p">,</span> <span class="n">sink</span><span class="p">)</span>
+    <span class="n">skip</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">skip_nodes</span> <span class="ow">or</span> <span class="p">())</span>
+    <span class="n">terminals</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">t</span>
+        <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">get_node_keys</span><span class="p">(</span><span class="n">connection_graph</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s2">&quot;node_type&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">from_type</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">t</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sink_set</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">skip</span>
+    <span class="p">]</span>
+    <span class="n">unrouted</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">terminals</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">reach</span><span class="p">]</span>
+    <span class="n">routed</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">terminals</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">reach</span><span class="p">]</span>
+
+    <span class="n">node_of</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">connection_graph</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">reach</span><span class="p">]</span>
+    <span class="n">ids</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">node_of</span><span class="p">)}</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">node_of</span><span class="p">)</span>
+    <span class="n">R</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">()</span>
+    <span class="n">R</span><span class="o">.</span><span class="n">add_nodes_from</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">root</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">),</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">cheapest</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">ids</span> <span class="ow">and</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">:</span>
+            <span class="n">R</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">ids</span><span class="p">[</span><span class="n">v</span><span class="p">],</span> <span class="n">ids</span><span class="p">[</span><span class="n">u</span><span class="p">],</span> <span class="n">weight</span><span class="o">=</span><span class="n">w</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">sink</span> <span class="ow">in</span> <span class="n">sinks</span><span class="p">:</span>
+        <span class="n">R</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">ids</span><span class="p">[</span><span class="n">sink</span><span class="p">],</span> <span class="n">weight</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">RoutingInstance</span><span class="p">(</span>
+        <span class="n">graph</span><span class="o">=</span><span class="n">R</span><span class="p">,</span>
+        <span class="n">root</span><span class="o">=</span><span class="n">root</span><span class="p">,</span>
+        <span class="n">terminals</span><span class="o">=</span><span class="p">[</span><span class="n">ids</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">routed</span><span class="p">],</span>
+        <span class="n">node_of</span><span class="o">=</span><span class="n">node_of</span><span class="p">,</span>
+        <span class="n">unrouted</span><span class="o">=</span><span class="n">unrouted</span><span class="p">,</span>
+        <span class="n">sinks</span><span class="o">=</span><span class="n">sinks</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_clean_arborescence</span><span class="p">(</span><span class="n">graph</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">,</span> <span class="n">arcs</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">terminals</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The cheapest arborescence from ``root`` to ``terminals`` inside the</span>
+<span class="sd">    given arcs (shortest-path tree on their weights), without branches that</span>
+<span class="sd">    serve no terminal. Solvers may return more arcs than a tree needs.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If the arcs do not reach every terminal.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">chosen</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">()</span>
+    <span class="n">chosen</span><span class="o">.</span><span class="n">add_weighted_edges_from</span><span class="p">(</span>
+        <span class="p">((</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">graph</span><span class="p">[</span><span class="n">u</span><span class="p">][</span><span class="n">v</span><span class="p">][</span><span class="s2">&quot;weight&quot;</span><span class="p">])</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">arcs</span> <span class="k">if</span> <span class="n">graph</span><span class="o">.</span><span class="n">has_edge</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)),</span> <span class="n">weight</span><span class="o">=</span><span class="s2">&quot;weight&quot;</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">root</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">chosen</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">terminals</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;the solver arcs do not start at the root&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">pred</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">dijkstra_predecessor_and_distance</span><span class="p">(</span><span class="n">chosen</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">&quot;weight&quot;</span><span class="p">)</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">terminals</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">pred</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;the solver arcs do not reach </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s2"> terminal(s)&quot;</span><span class="p">)</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">terminals</span><span class="p">:</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="n">t</span>
+        <span class="k">while</span> <span class="n">node</span> <span class="o">!=</span> <span class="n">root</span> <span class="ow">and</span> <span class="n">node</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">keep</span><span class="p">:</span>
+            <span class="n">parent</span> <span class="o">=</span> <span class="n">pred</span><span class="p">[</span><span class="n">node</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">keep</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">parent</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="n">parent</span>
+    <span class="k">return</span> <span class="p">[(</span><span class="n">p</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">keep</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
+
+
+<span class="c1"># --- Wong&#39;s dual ascent (lower bound) ------------------------------------------</span>
+
+
+<div class="viewcode-block" id="dual_ascent_bound">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.dual_ascent_bound">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">dual_ascent_bound</span><span class="p">(</span><span class="n">instance</span><span class="p">:</span> <span class="n">RoutingInstance</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">eps</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-9</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Lower bound on the cost of every tree, by Wong&#39;s dual ascent (1984).</span>
+
+<span class="sd">    Each step takes the set ``W`` of nodes that reach an unconnected terminal</span>
+<span class="sd">    through saturated arcs (reduced cost 0): every tree needs an arc into</span>
+<span class="sd">    ``W``, so the smallest reduced cost of those arcs can be added to the</span>
+<span class="sd">    bound and subtracted from them. Among the unconnected terminals, the one</span>
+<span class="sd">    with the fewest arcs into ``W`` goes first (a lazy heap), as in Wong&#39;s</span>
+<span class="sd">    method and its variants (Polzin &amp; Vahdati Daneshmand, 2001). The ascent</span>
+<span class="sd">    stops when the root reaches every terminal through saturated arcs.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">G</span> <span class="o">=</span> <span class="n">instance</span><span class="o">.</span><span class="n">graph</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="n">instance</span><span class="o">.</span><span class="n">root</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="p">{(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span> <span class="nb">float</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">&quot;weight&quot;</span><span class="p">])</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">)}</span>
+    <span class="n">tol</span> <span class="o">=</span> <span class="n">eps</span> <span class="o">*</span> <span class="nb">max</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">*</span><span class="n">c</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span>
+    <span class="n">in_arcs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{</span><span class="n">v</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">in_edges</span><span class="p">(</span><span class="n">v</span><span class="p">))</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">G</span><span class="p">}</span>
+    <span class="n">sat_pred</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{</span><span class="n">v</span><span class="p">:</span> <span class="nb">set</span><span class="p">()</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">G</span><span class="p">}</span>
+    <span class="n">sat_succ</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{</span><span class="n">v</span><span class="p">:</span> <span class="nb">set</span><span class="p">()</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">G</span><span class="p">}</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">),</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">w</span> <span class="o">&lt;=</span> <span class="n">tol</span><span class="p">:</span>
+            <span class="n">sat_pred</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
+            <span class="n">sat_succ</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+
+    <span class="n">connected</span> <span class="o">=</span> <span class="p">{</span><span class="n">root</span><span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">spread</span><span class="p">(</span><span class="n">stack</span><span class="p">):</span>
+        <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+            <span class="n">u</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">sat_succ</span><span class="p">[</span><span class="n">u</span><span class="p">]:</span>
+                <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">connected</span><span class="p">:</span>
+                    <span class="n">connected</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+                    <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+
+    <span class="n">spread</span><span class="p">([</span><span class="n">root</span><span class="p">])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">cut</span><span class="p">(</span><span class="n">t</span><span class="p">):</span>
+        <span class="n">W</span><span class="p">,</span> <span class="n">todo</span> <span class="o">=</span> <span class="p">{</span><span class="n">t</span><span class="p">},</span> <span class="p">[</span><span class="n">t</span><span class="p">]</span>
+        <span class="k">while</span> <span class="n">todo</span><span class="p">:</span>
+            <span class="n">v</span> <span class="o">=</span> <span class="n">todo</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">sat_pred</span><span class="p">[</span><span class="n">v</span><span class="p">]:</span>
+                <span class="k">if</span> <span class="n">u</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">W</span><span class="p">:</span>
+                    <span class="n">W</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
+                    <span class="n">todo</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">W</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">in_arcs</span><span class="p">[</span><span class="n">v</span><span class="p">]</span> <span class="k">if</span> <span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">W</span><span class="p">]</span>
+
+    <span class="n">lb</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">heap</span> <span class="o">=</span> <span class="p">[(</span><span class="nb">len</span><span class="p">(</span><span class="n">in_arcs</span><span class="p">[</span><span class="n">t</span><span class="p">]),</span> <span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">connected</span><span class="p">]</span>
+    <span class="n">heapq</span><span class="o">.</span><span class="n">heapify</span><span class="p">(</span><span class="n">heap</span><span class="p">)</span>
+    <span class="k">while</span> <span class="n">heap</span><span class="p">:</span>
+        <span class="n">size</span><span class="p">,</span> <span class="n">t</span> <span class="o">=</span> <span class="n">heapq</span><span class="o">.</span><span class="n">heappop</span><span class="p">(</span><span class="n">heap</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">connected</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">entering</span> <span class="o">=</span> <span class="n">cut</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">entering</span><span class="p">:</span>  <span class="c1"># t cannot be reached: the instance is infeasible</span>
+            <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">entering</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">size</span> <span class="ow">and</span> <span class="n">heap</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">entering</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">heap</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]:</span>
+            <span class="n">heapq</span><span class="o">.</span><span class="n">heappush</span><span class="p">(</span><span class="n">heap</span><span class="p">,</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">entering</span><span class="p">),</span> <span class="n">t</span><span class="p">))</span>  <span class="c1"># not the smallest cut any more</span>
+            <span class="k">continue</span>
+        <span class="n">delta</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">entering</span><span class="p">)</span>
+        <span class="n">lb</span> <span class="o">+=</span> <span class="n">delta</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">entering</span><span class="p">:</span>
+            <span class="n">c</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">-=</span> <span class="n">delta</span>
+            <span class="k">if</span> <span class="n">c</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">tol</span><span class="p">:</span>
+                <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">a</span>
+                <span class="n">sat_pred</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
+                <span class="n">sat_succ</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">connected</span> <span class="ow">and</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">connected</span><span class="p">:</span>
+                    <span class="n">connected</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+                    <span class="n">new</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+        <span class="n">spread</span><span class="p">(</span><span class="n">new</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">t</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">connected</span><span class="p">:</span>
+            <span class="n">heapq</span><span class="o">.</span><span class="n">heappush</span><span class="p">(</span><span class="n">heap</span><span class="p">,</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">entering</span><span class="p">),</span> <span class="n">t</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">lb</span></div>
+
+
+
+<span class="c1"># --- SteinerPy solves --------------------------------------------------------------</span>
+
+
+<span class="nd">@contextlib</span><span class="o">.</span><span class="n">contextmanager</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_highs_options</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Set extra HiGHS options on the models SteinerPy builds (SteinerPy has</span>
+<span class="sd">    no parameter for them).&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">options</span><span class="p">:</span>
+        <span class="k">yield</span>
+        <span class="k">return</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">steinerpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">mathematical_model</span> <span class="k">as</span> <span class="n">mm</span>
+
+    <span class="n">original</span> <span class="o">=</span> <span class="n">mm</span><span class="o">.</span><span class="n">make_model</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_model</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">original</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">model</span><span class="o">.</span><span class="n">setOptionValue</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">model</span>
+
+    <span class="n">mm</span><span class="o">.</span><span class="n">make_model</span> <span class="o">=</span> <span class="n">make_model</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">yield</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">mm</span><span class="o">.</span><span class="n">make_model</span> <span class="o">=</span> <span class="n">original</span>
+
+
+<div class="viewcode-block" id="SteinerResult">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.SteinerResult">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SteinerResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The result of one SteinerPy solve.&quot;&quot;&quot;</span>
+
+    <span class="n">arcs</span><span class="p">:</span> <span class="nb">list</span>  <span class="c1"># pysewer arcs, downstream</span>
+    <span class="n">objective</span><span class="p">:</span> <span class="nb">float</span>  <span class="c1"># cost of the arcs (sum of weight)</span>
+    <span class="n">lower_bound</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># proven lower bound on the optimum, if known</span>
+    <span class="n">gap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># (objective - lower_bound) / objective</span>
+    <span class="n">runtime_s</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># &quot;optimal&quot;, &quot;feasible&quot; (no proof) or &quot;heuristic&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="solve">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.solve">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span>
+    <span class="n">instance</span><span class="p">:</span> <span class="n">RoutingInstance</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;exact&quot;</span><span class="p">,</span>
+    <span class="n">time_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
+    <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;highs&quot;</span><span class="p">,</span>
+    <span class="n">dual_ascent</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">threads</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">mip_rel_gap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SteinerResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Solve a routing instance with SteinerPy.</span>
+
+<span class="sd">    ``status`` is &quot;optimal&quot; when the MIP solver proved optimality (within its</span>
+<span class="sd">    relative gap tolerance ``mip_rel_gap``; HiGHS default 1e-4), &quot;feasible&quot;</span>
+<span class="sd">    when the time limit stopped the solve with a tree but no proof (SteinerPy</span>
+<span class="sd">    then reports no bound, and the tree can be its dual-ascent tree), and</span>
+<span class="sd">    &quot;heuristic&quot; for ``mode=&quot;heuristic&quot;``.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If SteinerPy finds no feasible tree (for example within the time</span>
+<span class="sd">        limit).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">MODES</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;mode must be one of </span><span class="si">{</span><span class="n">MODES</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">mode</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">sp</span> <span class="o">=</span> <span class="n">_steinerpy</span><span class="p">()</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">SteinerResult</span><span class="p">([],</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="s2">&quot;optimal&quot;</span><span class="p">)</span>
+    <span class="n">problem</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">DirectedSteinerProblem</span><span class="p">(</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">graph</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">&quot;weight&quot;</span>
+    <span class="p">)</span>
+    <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;time_limit&quot;</span><span class="p">:</span> <span class="n">time_limit</span><span class="p">,</span> <span class="s2">&quot;solver&quot;</span><span class="p">:</span> <span class="n">solver</span><span class="p">,</span> <span class="s2">&quot;exact&quot;</span><span class="p">:</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;exact&quot;</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">dual_ascent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;dual_ascent&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">dual_ascent</span>
+    <span class="k">if</span> <span class="n">threads</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;threads&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">threads</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">mip_rel_gap</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">solver</span> <span class="o">!=</span> <span class="s2">&quot;highs&quot;</span> <span class="k">else</span> <span class="p">{</span><span class="s2">&quot;mip_rel_gap&quot;</span><span class="p">:</span> <span class="n">mip_rel_gap</span><span class="p">}</span>
+    <span class="k">with</span> <span class="n">_highs_options</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">):</span>
+        <span class="n">solution</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_solution</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">runtime</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span>
+    <span class="n">arcs</span> <span class="o">=</span> <span class="n">_clean_arborescence</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">graph</span><span class="p">,</span> <span class="n">solution</span><span class="o">.</span><span class="n">edges</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">)</span>
+    <span class="n">objective</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="n">u</span><span class="p">][</span><span class="n">v</span><span class="p">][</span><span class="s2">&quot;weight&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">arcs</span><span class="p">))</span>
+    <span class="n">lower_bound</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">gap</span> <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">gap</span>
+    <span class="k">if</span> <span class="n">gap</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">gap</span><span class="p">):</span>
+        <span class="c1"># SteinerPy: gap = (UB - LB) / max(1, |UB|) for its objective; directed</span>
+        <span class="c1"># problems are not preprocessed, so there is no fixed cost to add.</span>
+        <span class="n">ub</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">solution</span><span class="o">.</span><span class="n">objective</span><span class="p">)</span>
+        <span class="n">lower_bound</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">ub</span> <span class="o">-</span> <span class="n">gap</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">ub</span><span class="p">)),</span> <span class="n">objective</span><span class="p">)</span>
+        <span class="n">gap</span> <span class="o">=</span> <span class="p">(</span><span class="n">objective</span> <span class="o">-</span> <span class="n">lower_bound</span><span class="p">)</span> <span class="o">/</span> <span class="n">objective</span> <span class="k">if</span> <span class="n">objective</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="s2">&quot;optimal&quot;</span> <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;exact&quot;</span> <span class="k">else</span> <span class="s2">&quot;heuristic&quot;</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">gap</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="s2">&quot;feasible&quot;</span> <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;exact&quot;</span> <span class="k">else</span> <span class="s2">&quot;heuristic&quot;</span>
+    <span class="k">return</span> <span class="n">SteinerResult</span><span class="p">(</span>
+        <span class="n">arcs</span><span class="o">=</span><span class="n">instance</span><span class="o">.</span><span class="n">arcs_downstream</span><span class="p">(</span><span class="n">arcs</span><span class="p">),</span>
+        <span class="n">objective</span><span class="o">=</span><span class="n">objective</span><span class="p">,</span>
+        <span class="n">lower_bound</span><span class="o">=</span><span class="n">lower_bound</span><span class="p">,</span>
+        <span class="n">gap</span><span class="o">=</span><span class="n">gap</span><span class="p">,</span>
+        <span class="n">runtime_s</span><span class="o">=</span><span class="n">runtime</span><span class="p">,</span>
+        <span class="n">mode</span><span class="o">=</span><span class="n">mode</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="steiner_tree">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.steiner_tree">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">steiner_tree</span><span class="p">(</span>
+    <span class="n">connection_graph</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">,</span>
+    <span class="n">sinks</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="n">from_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;building&quot;</span><span class="p">,</span>
+    <span class="n">skip_nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;exact&quot;</span><span class="p">,</span>
+    <span class="n">time_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
+    <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;highs&quot;</span><span class="p">,</span>
+    <span class="n">dual_ascent</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">threads</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">mip_rel_gap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fallback</span><span class="o">=</span><span class="n">rsph_tree</span><span class="p">,</span>
+    <span class="n">weight</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;weight&quot;</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Route the sewer network as a Steiner arborescence with SteinerPy.</span>
+
+<span class="sd">    The arguments up to ``strict`` and the result are those of</span>
+<span class="sd">    :func:`~pysewer.routing.rsph_tree`; the tree goes into the design step</span>
+<span class="sd">    unchanged.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    connection_graph : nx.Graph</span>
+<span class="sd">        The connection graph (``MultiDiGraph``). It is not changed.</span>
+<span class="sd">    sinks : list</span>
+<span class="sd">        The sink nodes.</span>
+<span class="sd">    from_type : str, optional</span>
+<span class="sd">        The ``node_type`` of the terminals, by default &quot;building&quot;.</span>
+<span class="sd">    skip_nodes : list, optional</span>
+<span class="sd">        Terminals not to route.</span>
+<span class="sd">    strict : bool, optional</span>
+<span class="sd">        Raise :class:`~pysewer.routing.UnroutedTerminalsError` if a terminal</span>
+<span class="sd">        cannot reach a sink.</span>
+<span class="sd">    mode : {&quot;exact&quot;, &quot;heuristic&quot;}, optional</span>
+<span class="sd">        &quot;exact&quot; solves the integer program within ``time_limit`` and returns</span>
+<span class="sd">        the best tree found (``graph[&quot;router&quot;][&quot;status&quot;]`` is &quot;optimal&quot; if</span>
+<span class="sd">        proven). &quot;heuristic&quot; returns SteinerPy&#39;s dual-ascent tree; it is</span>
+<span class="sd">        usually worse than RSPH and is meant for comparison only.</span>
+<span class="sd">    time_limit : float, optional</span>
+<span class="sd">        Seconds for the solver, by default 60.</span>
+<span class="sd">    solver : {&quot;highs&quot;, &quot;gurobi&quot;}, optional</span>
+<span class="sd">        The MIP solver, by default &quot;highs&quot;.</span>
+<span class="sd">    dual_ascent : bool, optional</span>
+<span class="sd">        Use dual ascent before the integer program (SteinerPy default if None).</span>
+<span class="sd">    threads : int, optional</span>
+<span class="sd">        Solver threads (SteinerPy default if None: all cores).</span>
+<span class="sd">    mip_rel_gap : float, optional</span>
+<span class="sd">        Relative MIP gap at which HiGHS stops (HiGHS default 1e-4). Use 0 for</span>
+<span class="sd">        a proof to the last digit.</span>
+<span class="sd">    fallback : callable or None, optional</span>
+<span class="sd">        Router used when SteinerPy finds no tree, by default</span>
+<span class="sd">        :func:`~pysewer.routing.rsph_tree`. With None, the error is raised.</span>
+<span class="sd">    weight : str, optional</span>
+<span class="sd">        The edge attribute to minimise, by default &quot;weight&quot;.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    nx.DiGraph</span>
+<span class="sd">        The routed tree. ``graph[&quot;router&quot;]`` records ``name``, ``status``,</span>
+<span class="sd">        ``objective`` (sum of ``weight``), ``lower_bound`` and ``gap``</span>
+<span class="sd">        (proven, or None), ``runtime_s`` and ``fell_back``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">instance</span> <span class="o">=</span> <span class="n">build_instance</span><span class="p">(</span>
+        <span class="n">connection_graph</span><span class="p">,</span> <span class="n">sinks</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span> <span class="n">from_type</span><span class="o">=</span><span class="n">from_type</span><span class="p">,</span> <span class="n">skip_nodes</span><span class="o">=</span><span class="n">skip_nodes</span>
+    <span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;steiner-</span><span class="si">{</span><span class="n">mode</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">solve</span><span class="p">(</span>
+            <span class="n">instance</span><span class="p">,</span>
+            <span class="n">mode</span><span class="o">=</span><span class="n">mode</span><span class="p">,</span>
+            <span class="n">time_limit</span><span class="o">=</span><span class="n">time_limit</span><span class="p">,</span>
+            <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">,</span>
+            <span class="n">dual_ascent</span><span class="o">=</span><span class="n">dual_ascent</span><span class="p">,</span>
+            <span class="n">threads</span><span class="o">=</span><span class="n">threads</span><span class="p">,</span>
+            <span class="n">mip_rel_gap</span><span class="o">=</span><span class="n">mip_rel_gap</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">NotImplementedError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">fallback</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;SteinerPy found no tree (</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">); using </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">fallback</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;__name__&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">fallback</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="c1"># warnings show once per call site; the log records every fallback</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">tree</span> <span class="o">=</span> <span class="n">fallback</span><span class="p">(</span><span class="n">connection_graph</span><span class="p">,</span> <span class="n">sinks</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">)</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;router&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="n">tree</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">&quot;router&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;fallback&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;objective&quot;</span><span class="p">:</span> <span class="n">tree_cost</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">weight</span><span class="p">),</span>
+            <span class="s2">&quot;lower_bound&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">&quot;gap&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">&quot;runtime_s&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">&quot;fell_back&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">&quot;fallback&quot;</span><span class="p">:</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fallback</span><span class="p">,</span> <span class="s2">&quot;__name__&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">fallback</span><span class="p">))),</span>
+            <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="k">return</span> <span class="n">tree</span>
+
+    <span class="n">tree</span> <span class="o">=</span> <span class="n">tree_from_arcs</span><span class="p">(</span>
+        <span class="n">connection_graph</span><span class="p">,</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">sinks</span><span class="p">,</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">arcs</span><span class="p">,</span>
+        <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span>
+        <span class="n">from_type</span><span class="o">=</span><span class="n">from_type</span><span class="p">,</span>
+        <span class="n">unrouted</span><span class="o">=</span><span class="p">[</span><span class="o">*</span><span class="n">instance</span><span class="o">.</span><span class="n">unrouted</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">skip_nodes</span> <span class="ow">or</span> <span class="p">())],</span>
+    <span class="p">)</span>
+    <span class="n">_report_unrouted</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">unrouted</span><span class="p">,</span> <span class="n">from_type</span><span class="p">,</span> <span class="n">strict</span><span class="p">)</span>
+    <span class="n">tree</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">&quot;router&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+        <span class="s2">&quot;objective&quot;</span><span class="p">:</span> <span class="n">tree_cost</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">weight</span><span class="p">),</span>
+        <span class="s2">&quot;lower_bound&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">lower_bound</span><span class="p">,</span>
+        <span class="s2">&quot;gap&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">gap</span><span class="p">,</span>
+        <span class="s2">&quot;runtime_s&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">runtime_s</span><span class="p">,</span>
+        <span class="s2">&quot;fell_back&quot;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s2">&quot;time_limit&quot;</span><span class="p">:</span> <span class="n">time_limit</span><span class="p">,</span>
+        <span class="s2">&quot;solver&quot;</span><span class="p">:</span> <span class="n">solver</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="s2">&quot;Steiner routing (</span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">): cost </span><span class="si">%.1f</span><span class="s2">, gap </span><span class="si">%s</span><span class="s2">, </span><span class="si">%.1f</span><span class="s2"> s&quot;</span><span class="p">,</span>
+        <span class="n">mode</span><span class="p">,</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">objective</span><span class="p">,</span>
+        <span class="s2">&quot;n/a&quot;</span> <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">gap</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">gap</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">runtime_s</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">tree</span></div>
+
+
+
+<div class="viewcode-block" id="make_steiner_router">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.make_steiner_router">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_steiner_router</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    A Steiner router for :func:`~pysewer.optimization.route_and_design`.</span>
+
+<span class="sd">    ``options`` are passed to :func:`steiner_tree`::</span>
+
+<span class="sd">        router = make_steiner_router(mode=&quot;exact&quot;, time_limit=120)</span>
+<span class="sd">        designed = pysewer.route_and_design(cg, sinks, router=router)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">router</span> <span class="o">=</span> <span class="n">functools</span><span class="o">.</span><span class="n">partial</span><span class="p">(</span><span class="n">steiner_tree</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+    <span class="n">router</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;steiner_tree(</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s1">=</span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s1">&#39;</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">())</span><span class="si">}</span><span class="s2">)&quot;</span>
+    <span class="k">return</span> <span class="n">router</span></div>
+
+
+
+<span class="c1"># --- certificate ---------------------------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="routing_certificate">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.routing_certificate">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">routing_certificate</span><span class="p">(</span>
+    <span class="n">connection_graph</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">,</span>
+    <span class="n">sinks</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="n">tree</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">weight</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;weight&quot;</span><span class="p">,</span>
+    <span class="n">from_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;building&quot;</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;dual_ascent&quot;</span><span class="p">,</span>
+    <span class="n">time_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
+    <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;highs&quot;</span><span class="p">,</span>
+    <span class="n">mip_rel_gap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Prove how far a routed tree can be from the optimum.</span>
+
+<span class="sd">    A lower bound holds for every tree that connects the routed terminals to</span>
+<span class="sd">    a sink: no tree can be cheaper. The gap of a tree to this bound is the</span>
+<span class="sd">    largest possible relative saving.</span>
+
+<span class="sd">    * ``method=&quot;dual_ascent&quot;``: Wong&#39;s dual ascent (:func:`dual_ascent_bound`).</span>
+<span class="sd">      Fast and needs no extra package.</span>
+<span class="sd">    * ``method=&quot;exact&quot;``: the integer program (SteinerPy) within</span>
+<span class="sd">      ``time_limit``. If the solver proves optimality, the bound is the</span>
+<span class="sd">      optimum (to the solver tolerance) and ``optimum`` is set; otherwise the</span>
+<span class="sd">      dual-ascent bound is reported.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    connection_graph : nx.Graph</span>
+<span class="sd">        The connection graph.</span>
+<span class="sd">    sinks : list</span>
+<span class="sd">        The sink nodes.</span>
+<span class="sd">    tree : nx.DiGraph, optional</span>
+<span class="sd">        A routed tree, for example from :func:`~pysewer.routing.rsph_tree`.</span>
+<span class="sd">        Its cost is the sum of the edge ``weight``.</span>
+<span class="sd">    weight : str, optional</span>
+<span class="sd">        The edge attribute, by default &quot;weight&quot;.</span>
+<span class="sd">    from_type : str, optional</span>
+<span class="sd">        The ``node_type`` of the terminals.</span>
+<span class="sd">    method : {&quot;dual_ascent&quot;, &quot;exact&quot;}, optional</span>
+<span class="sd">        How to compute the bound, by default &quot;dual_ascent&quot;.</span>
+<span class="sd">    time_limit : float, optional</span>
+<span class="sd">        Seconds for ``method=&quot;exact&quot;``.</span>
+<span class="sd">    solver : str, optional</span>
+<span class="sd">        MIP solver for ``method=&quot;exact&quot;``.</span>
+<span class="sd">    mip_rel_gap : float, optional</span>
+<span class="sd">        HiGHS relative gap for ``method=&quot;exact&quot;``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        ``method``, ``lower_bound``, ``status`` (exact), ``best_cost`` and</span>
+<span class="sd">        ``optimum`` (exact; ``optimum`` is None if not proven), ``runtime_s``,</span>
+<span class="sd">        ``terminals``, ``unrouted``; with ``tree``: ``tree_cost``,</span>
+<span class="sd">        ``gap = (tree_cost - lower_bound) / tree_cost`` (the largest possible</span>
+<span class="sd">        saving relative to the tree) and ``gap_abs`` (in ``weight`` units).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;dual_ascent&quot;</span><span class="p">,</span> <span class="s2">&quot;exact&quot;</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;method must be &#39;dual_ascent&#39; or &#39;exact&#39;, got </span><span class="si">{</span><span class="n">method</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">instance</span> <span class="o">=</span> <span class="n">build_instance</span><span class="p">(</span><span class="n">connection_graph</span><span class="p">,</span> <span class="n">sinks</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span> <span class="n">from_type</span><span class="o">=</span><span class="n">from_type</span><span class="p">)</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="n">method</span><span class="p">}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">:</span>
+        <span class="n">lower_bound</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;dual_ascent&quot;</span><span class="p">:</span>
+        <span class="n">lower_bound</span> <span class="o">=</span> <span class="n">dual_ascent_bound</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">solve</span><span class="p">(</span>
+            <span class="n">instance</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;exact&quot;</span><span class="p">,</span> <span class="n">time_limit</span><span class="o">=</span><span class="n">time_limit</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">,</span> <span class="n">mip_rel_gap</span><span class="o">=</span><span class="n">mip_rel_gap</span>
+        <span class="p">)</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">status</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">&quot;best_cost&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">objective</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">&quot;optimum&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">objective</span> <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;optimal&quot;</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">lower_bound</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">lower_bound</span>
+        <span class="k">if</span> <span class="n">lower_bound</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">lower_bound</span> <span class="o">=</span> <span class="n">dual_ascent_bound</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">&quot;method&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;exact (time limit; dual-ascent bound)&quot;</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+        <span class="n">lower_bound</span><span class="o">=</span><span class="n">lower_bound</span><span class="p">,</span>
+        <span class="n">runtime_s</span><span class="o">=</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span><span class="p">,</span>
+        <span class="n">terminals</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">),</span>
+        <span class="n">unrouted</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">unrouted</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">tree</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">cost</span> <span class="o">=</span> <span class="n">tree_cost</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">weight</span><span class="p">)</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">&quot;tree_cost&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">cost</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">&quot;gap_abs&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cost</span> <span class="o">-</span> <span class="n">lower_bound</span><span class="p">)</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">&quot;gap&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="s2">&quot;gap_abs&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="n">cost</span> <span class="k">if</span> <span class="n">cost</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span>
+    <span class="k">return</span> <span class="n">out</span></div>
+
+
+
+<span class="c1"># --- alternatives and prize-collecting -------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="near_optimal_trees">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.near_optimal_trees">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">near_optimal_trees</span><span class="p">(</span>
+    <span class="n">connection_graph</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">,</span>
+    <span class="n">sinks</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span>
+    <span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="n">penalty</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
+    <span class="n">max_rounds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">time_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">120.0</span><span class="p">,</span>
+    <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;highs&quot;</span><span class="p">,</span>
+    <span class="n">weight</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;weight&quot;</span><span class="p">,</span>
+    <span class="n">from_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;building&quot;</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Different trees that all cost at most ``(1 + epsilon)`` times the optimum.</span>
+
+<span class="sd">    Trees of almost the same routing cost can need different stations,</span>
+<span class="sd">    depths and diameters. This function generates alternatives in the manner</span>
+<span class="sd">    of modelling to generate alternatives (Brill, 1979): after each solve, the</span>
+<span class="sd">    weights of the arcs of that tree are raised by the factor</span>
+<span class="sd">    ``1 + penalty`` (cumulative), and the problem is solved again. A tree is</span>
+<span class="sd">    kept if it is new and its cost on the *original* weights is within</span>
+<span class="sd">    ``epsilon`` of the optimum. The search stops after ``n`` trees, after</span>
+<span class="sd">    ``max_rounds`` solves (default ``3 n``), or when a tree exceeds</span>
+<span class="sd">    ``epsilon``. The list is not exhaustive.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of nx.DiGraph</span>
+<span class="sd">        The optimal tree first. ``graph[&quot;router&quot;]`` holds ``objective``</span>
+<span class="sd">        (original weights), ``excess`` (relative to the optimum), ``round``</span>
+<span class="sd">        and ``status`` (of that solve).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">instance</span> <span class="o">=</span> <span class="n">build_instance</span><span class="p">(</span><span class="n">connection_graph</span><span class="p">,</span> <span class="n">sinks</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span> <span class="n">from_type</span><span class="o">=</span><span class="n">from_type</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">original</span> <span class="o">=</span> <span class="p">{(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;weight&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">instance</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">)}</span>
+    <span class="n">work</span> <span class="o">=</span> <span class="n">instance</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">work_instance</span> <span class="o">=</span> <span class="n">RoutingInstance</span><span class="p">(</span>
+        <span class="n">work</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">node_of</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">unrouted</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">sinks</span>
+    <span class="p">)</span>
+    <span class="n">ids</span> <span class="o">=</span> <span class="p">{</span><span class="n">node</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">node_of</span><span class="p">)}</span>
+    <span class="n">trees</span><span class="p">,</span> <span class="n">seen</span><span class="p">,</span> <span class="n">optimum</span> <span class="o">=</span> <span class="p">[],</span> <span class="nb">set</span><span class="p">(),</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_rounds</span> <span class="ow">or</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">n</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">solve</span><span class="p">(</span><span class="n">work_instance</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;exact&quot;</span><span class="p">,</span> <span class="n">time_limit</span><span class="o">=</span><span class="n">time_limit</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">)</span>
+        <span class="n">arcs</span> <span class="o">=</span> <span class="p">[(</span><span class="n">ids</span><span class="p">[</span><span class="n">v</span><span class="p">],</span> <span class="n">ids</span><span class="p">[</span><span class="n">u</span><span class="p">])</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">arcs</span><span class="p">]</span>  <span class="c1"># reversed ids</span>
+        <span class="n">cost</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">original</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">arcs</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">optimum</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">optimum</span> <span class="o">=</span> <span class="n">cost</span>
+        <span class="k">if</span> <span class="n">cost</span> <span class="o">&gt;</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">epsilon</span><span class="p">)</span> <span class="o">*</span> <span class="n">optimum</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">:</span>
+            <span class="k">break</span>  <span class="c1"># the penalties pushed the trees beyond epsilon</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">arcs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+            <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="n">tree</span> <span class="o">=</span> <span class="n">tree_from_arcs</span><span class="p">(</span>
+                <span class="n">connection_graph</span><span class="p">,</span>
+                <span class="n">instance</span><span class="o">.</span><span class="n">sinks</span><span class="p">,</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">arcs</span><span class="p">,</span>
+                <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span>
+                <span class="n">from_type</span><span class="o">=</span><span class="n">from_type</span><span class="p">,</span>
+                <span class="n">unrouted</span><span class="o">=</span><span class="n">instance</span><span class="o">.</span><span class="n">unrouted</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">tree</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">&quot;router&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;steiner-near-optimal&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;objective&quot;</span><span class="p">:</span> <span class="n">tree_cost</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">weight</span><span class="p">),</span>
+                <span class="s2">&quot;excess&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">cost</span> <span class="o">-</span> <span class="n">optimum</span><span class="p">)</span> <span class="o">/</span> <span class="n">optimum</span> <span class="k">if</span> <span class="n">optimum</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span>
+                <span class="s2">&quot;round&quot;</span><span class="p">:</span> <span class="n">k</span><span class="p">,</span>
+                <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="n">trees</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">trees</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">n</span><span class="p">:</span>
+                <span class="k">break</span>
+        <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">arcs</span><span class="p">:</span>
+            <span class="n">work</span><span class="p">[</span><span class="n">u</span><span class="p">][</span><span class="n">v</span><span class="p">][</span><span class="s2">&quot;weight&quot;</span><span class="p">]</span> <span class="o">*=</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">penalty</span>
+    <span class="k">return</span> <span class="n">trees</span></div>
+
+
+
+<div class="viewcode-block" id="prize_collecting_tree">
+<a class="viewcode-back" href="../../api_reference/routing_solver.html#pysewer.steiner.prize_collecting_tree">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">prize_collecting_tree</span><span class="p">(</span>
+    <span class="n">connection_graph</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">,</span>
+    <span class="n">sinks</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="n">prize</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">time_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
+    <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;highs&quot;</span><span class="p">,</span>
+    <span class="n">weight</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;weight&quot;</span><span class="p">,</span>
+    <span class="n">from_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;building&quot;</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Connect a building only where the sewer is cheaper than its alternative.</span>
+
+<span class="sd">    Solves the directed prize-collecting Steiner tree problem: minimise the</span>
+<span class="sd">    routing cost of the tree plus ``prize`` of every building that is not</span>
+<span class="sd">    connected. Read ``prize`` as the cost of a decentralised solution for the</span>
+<span class="sd">    building (for example a small treatment plant), in the unit of ``weight``.</span>
+<span class="sd">    The default routing ``weight`` multiplies pump edges by ``pump_penalty``</span>
+<span class="sd">    and is no cost; pass a cost attribute in metres of sewer, and convert</span>
+<span class="sd">    prices with :func:`pysewer.tradeoff.weights_from_prices`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    prize : float, dict or callable</span>
+<span class="sd">        The cost of not connecting a building: one value for all, a dict</span>
+<span class="sd">        ``{building: value}``, or a function ``f(node, data) -&gt; value``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    nx.DiGraph</span>
+<span class="sd">        The tree of the connected buildings. ``graph[&quot;decentralised&quot;]`` lists</span>
+<span class="sd">        the buildings left out (they stay as isolated nodes);</span>
+<span class="sd">        ``graph[&quot;router&quot;]`` records ``status``, ``objective`` (tree cost +</span>
+<span class="sd">        prizes), ``edge_cost``, ``penalties`` and ``gap`` (if proven).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">sp</span> <span class="o">=</span> <span class="n">_steinerpy</span><span class="p">()</span>
+    <span class="n">instance</span> <span class="o">=</span> <span class="n">build_instance</span><span class="p">(</span><span class="n">connection_graph</span><span class="p">,</span> <span class="n">sinks</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span> <span class="n">from_type</span><span class="o">=</span><span class="n">from_type</span><span class="p">)</span>
+    <span class="n">node_prizes</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">:</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="n">instance</span><span class="o">.</span><span class="n">node_of</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">prize</span><span class="p">):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">prize</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">connection_graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="p">])</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prize</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">prize</span><span class="p">[</span><span class="n">node</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">prize</span>
+        <span class="n">node_prizes</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="n">gap</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">if</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">:</span>
+        <span class="n">problem</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">DirectedPrizeCollectingProblem</span><span class="p">(</span>
+            <span class="n">instance</span><span class="o">.</span><span class="n">graph</span><span class="p">,</span> <span class="n">node_prizes</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="n">instance</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">&quot;weight&quot;</span>
+        <span class="p">)</span>
+        <span class="n">solution</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_solution</span><span class="p">(</span><span class="n">time_limit</span><span class="o">=</span><span class="n">time_limit</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">)</span>
+        <span class="n">selected</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">solution</span><span class="o">.</span><span class="n">selected_nodes</span><span class="p">)</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">selected</span><span class="p">]</span>
+        <span class="n">arcs</span> <span class="o">=</span> <span class="n">_clean_arborescence</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">graph</span><span class="p">,</span> <span class="n">solution</span><span class="o">.</span><span class="n">edges</span><span class="p">,</span> <span class="n">instance</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
+        <span class="n">gap</span> <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">gap</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">arcs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">runtime</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span>
+    <span class="n">connected</span> <span class="o">=</span> <span class="p">{</span><span class="n">v</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">arcs</span><span class="p">}</span>
+    <span class="n">dropped</span> <span class="o">=</span> <span class="p">[</span><span class="n">instance</span><span class="o">.</span><span class="n">node_of</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">connected</span><span class="p">]</span>
+    <span class="n">tree</span> <span class="o">=</span> <span class="n">tree_from_arcs</span><span class="p">(</span>
+        <span class="n">connection_graph</span><span class="p">,</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">sinks</span><span class="p">,</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">arcs_downstream</span><span class="p">(</span><span class="n">arcs</span><span class="p">),</span>
+        <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span>
+        <span class="n">from_type</span><span class="o">=</span><span class="n">from_type</span><span class="p">,</span>
+        <span class="n">unrouted</span><span class="o">=</span><span class="p">[</span><span class="o">*</span><span class="n">instance</span><span class="o">.</span><span class="n">unrouted</span><span class="p">,</span> <span class="o">*</span><span class="n">dropped</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="n">tree</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">&quot;unrouted_terminals&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">unrouted</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span>
+    <span class="n">tree</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">&quot;decentralised&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">dropped</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span>
+    <span class="n">edge_cost</span> <span class="o">=</span> <span class="n">tree_cost</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">weight</span><span class="p">)</span>
+    <span class="n">penalties</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">node_prizes</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">instance</span><span class="o">.</span><span class="n">terminals</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">connected</span><span class="p">))</span>
+    <span class="n">proven</span> <span class="o">=</span> <span class="n">gap</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">gap</span><span class="p">)</span>
+    <span class="n">tree</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">&quot;router&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;steiner-prize-collecting&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;optimal&quot;</span> <span class="k">if</span> <span class="n">proven</span> <span class="k">else</span> <span class="s2">&quot;feasible&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;objective&quot;</span><span class="p">:</span> <span class="n">edge_cost</span> <span class="o">+</span> <span class="n">penalties</span><span class="p">,</span>
+        <span class="s2">&quot;edge_cost&quot;</span><span class="p">:</span> <span class="n">edge_cost</span><span class="p">,</span>
+        <span class="s2">&quot;penalties&quot;</span><span class="p">:</span> <span class="n">penalties</span><span class="p">,</span>
+        <span class="s2">&quot;connected&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">terminals</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">dropped</span><span class="p">),</span>
+        <span class="s2">&quot;decentralised&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">dropped</span><span class="p">),</span>
+        <span class="s2">&quot;gap&quot;</span><span class="p">:</span> <span class="n">gap</span> <span class="k">if</span> <span class="n">proven</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">&quot;runtime_s&quot;</span><span class="p">:</span> <span class="n">runtime</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">tree</span></div>
+
+</pre></div>
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2022 - 2026, the pysewer developers from UFZ.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
